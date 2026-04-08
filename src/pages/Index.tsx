@@ -1,16 +1,26 @@
-// Update this page (the content is just a fallback if you fail to update the page)
-
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <p className="text-muted-foreground">Welcome to Adliq — your ad performance command center.</p>
+      </div>
+
+      {/* Placeholder metric cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {["Today's Spend", "ROAS", "Revenue", "Profit"].map((label) => (
+          <div key={label} className="rounded-xl border border-border bg-card p-5">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="mt-1 text-2xl font-bold">—</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
+        Charts and insights will appear here once data is connected.
+      </div>
     </div>
   );
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;

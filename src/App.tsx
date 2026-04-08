@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -22,11 +23,24 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+
+            {/* Protected app shell */}
+            <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+              <Route path="/" element={<Index />} />
+              {/* Future routes */}
+              <Route path="/ads" element={<PlaceholderPage title="Ads Performance" />} />
+              <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
+              <Route path="/landing-pages" element={<PlaceholderPage title="Landing Page Analytics" />} />
+              <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
+              <Route path="/leads" element={<PlaceholderPage title="Leads" />} />
+              <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+            </Route>
+
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
@@ -34,5 +48,14 @@ const App = () => (
     </TooltipProvider>
   </QueryClientProvider>
 );
+
+function PlaceholderPage({ title }: { title: string }) {
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <p className="mt-1 text-muted-foreground">Coming soon.</p>
+    </div>
+  );
+}
 
 export default App;
