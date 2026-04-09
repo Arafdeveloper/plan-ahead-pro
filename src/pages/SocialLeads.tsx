@@ -144,14 +144,20 @@ export default function SocialLeads() {
 
   // Group by sender_id + platform into threads
   const threads = useMemo(() => {
+    // First filter by selected page
+    let filtered = conversations;
+    if (selectedPageId !== "all") {
+      filtered = conversations.filter((c) => c.page_id === selectedPageId);
+    }
+
     const map = new Map<string, GroupedThread>();
-    for (const c of conversations) {
+    for (const c of filtered) {
       const key = `${c.platform}::${c.sender_id}`;
       if (!map.has(key)) {
         map.set(key, {
           sender_id: c.sender_id,
           platform: c.platform,
-          sender_name: c.sender_name || "Unknown",
+          sender_name: c.sender_name || c.sender_id,
           lastMessage: c.message,
           lastTime: c.created_at,
           unreadCount: 0,
@@ -183,7 +189,7 @@ export default function SocialLeads() {
       return new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime();
     });
     return arr;
-  }, [conversations, platformFilter, searchQuery, sortMode]);
+  }, [conversations, platformFilter, searchQuery, sortMode, selectedPageId]);
 
   const activeThread = threads.find((t) => `${t.platform}::${t.sender_id}` === selectedThread);
 
