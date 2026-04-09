@@ -27,6 +27,15 @@ interface Conversation {
   is_read: boolean;
   lead_id: string | null;
   created_at: string;
+  page_id: string | null;
+}
+
+interface ConnectedPage {
+  id: string;
+  page_id: string;
+  page_name: string | null;
+  page_picture_url: string | null;
+  platform: string;
 }
 
 interface GroupedThread {
