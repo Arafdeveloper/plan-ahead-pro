@@ -63,7 +63,7 @@ export function AppHeader() {
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
       <div className="flex items-center gap-3">
         <SidebarTrigger />
-        <span className="hidden text-lg font-bold sm:inline-block">AdSynq</span>
+        <span className="hidden text-lg font-bold sm:inline-block"><span className="hidden text-lg font-bold sm:inline-block">Adliq</span></span>
       </div>
 
       <div className="flex items-center gap-2">

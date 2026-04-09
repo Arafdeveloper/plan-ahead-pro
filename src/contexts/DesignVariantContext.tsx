@@ -13,19 +13,19 @@ const DesignVariantContext = createContext<DesignVariantContextType | null>(null
 
 export function DesignVariantProvider({ children }: { children: ReactNode }) {
   const [variant, setVariantState] = useState<DesignVariant>(() => {
-    return (localStorage.getItem("adsynq_variant") as DesignVariant) || "border";
+    return (localStorage.getItem("adliq_variant") as DesignVariant) || "border";
   });
 
   const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem("adsynq_theme") === "dark";
+    return localStorage.getItem("adliq_theme") === "dark";
   });
 
   useEffect(() => {
-    localStorage.setItem("adsynq_variant", variant);
+    localStorage.setItem("adliq_variant", variant);
   }, [variant]);
 
   useEffect(() => {
-    localStorage.setItem("adsynq_theme", isDark ? "dark" : "light");
+    localStorage.setItem("adliq_theme", isDark ? "dark" : "light");
     document.documentElement.classList.toggle("dark", isDark);
   }, [isDark]);
 
