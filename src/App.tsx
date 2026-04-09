@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { DesignVariantProvider } from "@/contexts/DesignVariantContext";
+import { DateRangeProvider } from "@/contexts/DateRangeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
@@ -21,6 +22,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <DesignVariantProvider>
+        <DateRangeProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -47,6 +49,7 @@ const App = () => (
             </Routes>
           </AuthProvider>
         </BrowserRouter>
+        </DateRangeProvider>
       </DesignVariantProvider>
     </TooltipProvider>
   </QueryClientProvider>

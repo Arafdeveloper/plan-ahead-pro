@@ -2,11 +2,13 @@ import { DashboardMetricCard } from "@/components/dashboard/DashboardMetricCard"
 import { DashboardChart } from "@/components/dashboard/DashboardChart";
 import { AiInsightsPanel } from "@/components/dashboard/AiInsightsPanel";
 import { useDashboardData } from "@/hooks/useDashboardData";
+import { useDateRange } from "@/contexts/DateRangeContext";
 import { Repeat, DollarSign, TrendingUp, Target, MousePointerClick, ShoppingCart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const Index = () => {
-  const { metrics, chartData, insights, loading } = useDashboardData();
+  const { from, to } = useDateRange();
+  const { metrics, chartData, insights, loading } = useDashboardData(from, to);
 
   const METRICS = [
     { label: "ROAS", value: metrics.avgRoas, format: "multiplier" as const, icon: Repeat, accentColor: "#7c3aed" },
@@ -24,7 +26,6 @@ const Index = () => {
         <p className="text-muted-foreground">Your ads intelligence at a glance.</p>
       </div>
 
-      {/* Metric cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
@@ -35,7 +36,6 @@ const Index = () => {
             ))}
       </div>
 
-      {/* Chart + AI Insights */}
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <DashboardChart data={chartData} loading={loading} />

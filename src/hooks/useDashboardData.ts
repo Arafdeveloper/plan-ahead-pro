@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
 
 interface DashboardMetrics {
   totalSpend: number;
@@ -43,14 +44,19 @@ const EMPTY_METRICS: DashboardMetrics = {
   avgCpa: 0, avgCtr: 0, netProfit: 0,
 };
 
-export function useDashboardData(): DashboardData {
+export function useDashboardData(from: Date, to: Date): DashboardData {
   const [metrics, setMetrics] = useState<DashboardMetrics>(EMPTY_METRICS);
   const [chartData, setChartData] = useState<DayData[]>([]);
   const [insights, setInsights] = useState<InsightData[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fromStr = format(from, "yyyy-MM-dd");
+  const toStr = format(to, "yyyy-MM-dd");
+
   useEffect(() => {
-    async function fetch() {
+    let cancelled = false;
+    async function fetchData() {
+      setLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
 
@@ -67,12 +73,20 @@ export function useDashboardData(): DashboardData {
         .from("ad_metrics")
         .select("*")
         .eq("workspace_id", wsId)
+        .gte("date", fromStr)
+        .lte("date", toStr)
         .order("date", { ascending: false })
         .limit(1000);
 
-      if (!rows || rows.length === 0) { setLoading(false); return; }
+      if (cancelled) return;
+      if (!rows || rows.length === 0) {
+        setMetrics(EMPTY_METRICS);
+        setChartData([]);
+        setInsights([]);
+        setLoading(false);
+        return;
+      }
 
-      // Aggregate metrics
       let totalSpend = 0, totalRevenue = 0, totalConversions = 0,
           totalClicks = 0, totalImpressions = 0;
 
@@ -91,7 +105,7 @@ export function useDashboardData(): DashboardData {
 
       setMetrics({ totalSpend, totalRevenue, totalConversions, totalClicks, totalImpressions, avgRoas, avgCpa, avgCtr, netProfit });
 
-      // Chart: group by date, last 7 days
+      // Chart: group by date
       const dayMap = new Map<string, { spend: number; revenue: number }>();
       for (const r of rows) {
         const existing = dayMap.get(r.date) || { spend: 0, revenue: 0 };
@@ -101,8 +115,7 @@ export function useDashboardData(): DashboardData {
       }
 
       const sortedDays = Array.from(dayMap.entries())
-        .sort(([a], [b]) => a.localeCompare(b))
-        .slice(-7);
+        .sort(([a], [b]) => a.localeCompare(b));
 
       const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
       const chart = sortedDays.map(([date, d]) => {
@@ -113,11 +126,11 @@ export function useDashboardData(): DashboardData {
       });
       setChartData(chart);
 
-      // Insights: pick notable campaigns
-      const campaignMap = new Map<string, { spend: number; revenue: number; conversions: number; clicks: number; impressions: number; signal: string; date: string }>();
+      // Insights
+      const campaignMap = new Map<string, { spend: number; revenue: number; conversions: number; signal: string; date: string }>();
       for (const r of rows) {
         const name = r.campaign_name || r.campaign_id || "Unknown";
-        const existing = campaignMap.get(name) || { spend: 0, revenue: 0, conversions: 0, clicks: 0, impressions: 0, signal: r.signal || "watch", date: r.date };
+        const existing = campaignMap.get(name) || { spend: 0, revenue: 0, conversions: 0, signal: r.signal || "watch", date: r.date };
         existing.spend += Number(r.spend) || 0;
         existing.revenue += Number(r.revenue) || 0;
         existing.conversions += Number(r.conversions) || 0;
@@ -146,8 +159,9 @@ export function useDashboardData(): DashboardData {
       setLoading(false);
     }
 
-    fetch();
-  }, []);
+    fetchData();
+    return () => { cancelled = true; };
+  }, [fromStr, toStr]);
 
   return { metrics, chartData, insights, loading };
 }

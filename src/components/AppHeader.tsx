@@ -1,7 +1,11 @@
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDesignVariant, type DesignVariant } from "@/contexts/DesignVariantContext";
+import { useDateRange } from "@/contexts/DateRangeContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,8 +13,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User, Moon, Sun, Bell, Calendar } from "lucide-react";
+import { LogOut, User, Moon, Sun, Bell, CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { format, subDays, startOfDay, endOfDay } from "date-fns";
+import type { DateRange } from "react-day-picker";
 
 const VARIANT_OPTIONS: { value: DesignVariant; label: string }[] = [
   { value: "border", label: "Border" },
@@ -18,9 +24,18 @@ const VARIANT_OPTIONS: { value: DesignVariant; label: string }[] = [
   { value: "glow", label: "Glow" },
 ];
 
+const PRESETS = [
+  { label: "Today", days: 0 },
+  { label: "Last 7 days", days: 6 },
+  { label: "Last 14 days", days: 13 },
+  { label: "Last 30 days", days: 29 },
+  { label: "Last 90 days", days: 89 },
+];
+
 export function AppHeader() {
   const { user, signOut } = useAuth();
   const { isDark, toggleDark, variant, setVariant } = useDesignVariant();
+  const { from, to, setRange } = useDateRange();
 
   const fullName =
     user?.user_metadata?.full_name ||
@@ -33,6 +48,17 @@ export function AppHeader() {
     .toUpperCase()
     .slice(0, 2);
 
+  const handleSelect = (range: DateRange | undefined) => {
+    if (range?.from) {
+      setRange(range.from, range.to || range.from);
+    }
+  };
+
+  const handlePreset = (days: number) => {
+    const now = new Date();
+    setRange(startOfDay(subDays(now, days)), endOfDay(now));
+  };
+
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
       <div className="flex items-center gap-3">
@@ -41,11 +67,38 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Date range display */}
-        <div className="hidden items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground md:flex">
-          <Calendar className="h-3.5 w-3.5" />
-          Apr 3 – Apr 9, 2026
-        </div>
+        {/* Date range picker */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="hidden gap-1.5 text-xs md:flex">
+              <CalendarIcon className="h-3.5 w-3.5" />
+              {format(from, "MMM d")} – {format(to, "MMM d, yyyy")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <div className="flex">
+              <div className="border-r border-border p-2 space-y-1">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    onClick={() => handlePreset(p.days)}
+                    className="block w-full rounded-md px-3 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <Calendar
+                mode="range"
+                selected={{ from, to }}
+                onSelect={handleSelect}
+                numberOfMonths={2}
+                disabled={(date) => date > new Date()}
+                className={cn("p-3 pointer-events-auto")}
+              />
+            </div>
+          </PopoverContent>
+        </Popover>
 
         {/* Design variant toggle */}
         <div className="hidden items-center gap-0.5 rounded-lg bg-muted p-0.5 sm:flex">
