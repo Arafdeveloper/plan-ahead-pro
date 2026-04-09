@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
             }
           }
         } else if (objectType === 'instagram') {
-          // Instagram DMs
+          const pageId = entry.id
           const messaging = entry.messaging || []
           for (const event of messaging) {
             if (event.message?.text) {
@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
                 platform: 'instagram',
                 direction: 'inbound',
                 is_read: false,
+                page_id: pageId,
               })
             }
           }
