@@ -80,7 +80,10 @@ export type Database = {
           platform: string
           revenue: number
           roas: number | null
+          signal: string | null
+          source: string | null
           spend: number
+          upload_id: string | null
           workspace_id: string
         }
         Insert: {
@@ -101,7 +104,10 @@ export type Database = {
           platform: string
           revenue?: number
           roas?: number | null
+          signal?: string | null
+          source?: string | null
           spend?: number
+          upload_id?: string | null
           workspace_id: string
         }
         Update: {
@@ -122,12 +128,66 @@ export type Database = {
           platform?: string
           revenue?: number
           roas?: number | null
+          signal?: string | null
+          source?: string | null
           spend?: number
+          upload_id?: string | null
           workspace_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "ad_metrics_upload_id_fkey"
+            columns: ["upload_id"]
+            isOneToOne: false
+            referencedRelation: "csv_uploads"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "ad_metrics_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csv_uploads: {
+        Row: {
+          created_at: string
+          date_range_end: string | null
+          date_range_start: string | null
+          filename: string | null
+          id: string
+          platform: string | null
+          row_count: number | null
+          uploaded_by: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          date_range_end?: string | null
+          date_range_start?: string | null
+          filename?: string | null
+          id?: string
+          platform?: string | null
+          row_count?: number | null
+          uploaded_by: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          date_range_end?: string | null
+          date_range_start?: string | null
+          filename?: string | null
+          id?: string
+          platform?: string | null
+          row_count?: number | null
+          uploaded_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csv_uploads_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -296,6 +356,7 @@ export type Database = {
           created_at: string
           date: string
           id: string
+          margin_pct: number | null
           order_ref: string | null
           profit: number | null
           revenue: number
@@ -310,6 +371,7 @@ export type Database = {
           created_at?: string
           date: string
           id?: string
+          margin_pct?: number | null
           order_ref?: string | null
           profit?: number | null
           revenue: number
@@ -324,6 +386,7 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          margin_pct?: number | null
           order_ref?: string | null
           profit?: number | null
           revenue?: number
