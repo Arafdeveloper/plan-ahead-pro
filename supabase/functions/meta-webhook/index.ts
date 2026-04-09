@@ -47,22 +47,24 @@ Deno.serve(async (req) => {
         const objectType = body.object // 'page', 'instagram', 'whatsapp_business_account'
 
         if (objectType === 'page') {
-          // Facebook Messenger
+          // Facebook Messenger — entry.id is the page ID
+          const pageId = entry.id
           const messaging = entry.messaging || []
           for (const event of messaging) {
             if (event.message?.text) {
               inserts.push({
                 sender_id: event.sender.id,
-                sender_name: null, // Will be enriched later
+                sender_name: null,
                 message: event.message.text,
                 platform: 'facebook',
                 direction: 'inbound',
                 is_read: false,
+                page_id: pageId,
               })
             }
           }
         } else if (objectType === 'instagram') {
-          // Instagram DMs
+          const pageId = entry.id
           const messaging = entry.messaging || []
           for (const event of messaging) {
             if (event.message?.text) {
@@ -73,6 +75,7 @@ Deno.serve(async (req) => {
                 platform: 'instagram',
                 direction: 'inbound',
                 is_read: false,
+                page_id: pageId,
               })
             }
           }

@@ -27,6 +27,15 @@ interface Conversation {
   is_read: boolean;
   lead_id: string | null;
   created_at: string;
+  page_id: string | null;
+}
+
+interface ConnectedPage {
+  id: string;
+  page_id: string;
+  page_name: string | null;
+  page_picture_url: string | null;
+  platform: string;
 }
 
 interface GroupedThread {
@@ -61,6 +70,9 @@ export default function SocialLeads() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [connectedPages, setConnectedPages] = useState<ConnectedPage[]>([]);
+  const [selectedPageId, setSelectedPageId] = useState<string>("all");
+  const [loadingPages, setLoadingPages] = useState(false);
 
   // Get workspace
   useEffect(() => {
@@ -75,6 +87,20 @@ export default function SocialLeads() {
         if (data) setWorkspaceId(data.workspace_id);
       });
   }, [session]);
+
+  // Fetch connected pages
+  useEffect(() => {
+    if (!workspaceId) return;
+    setLoadingPages(true);
+    supabase
+      .from("connected_pages")
+      .select("id, page_id, page_name, page_picture_url, platform")
+      .eq("workspace_id", workspaceId)
+      .then(({ data }) => {
+        setConnectedPages((data as ConnectedPage[]) || []);
+        setLoadingPages(false);
+      });
+  }, [workspaceId]);
 
   // Fetch conversations
   useEffect(() => {
@@ -118,14 +144,20 @@ export default function SocialLeads() {
 
   // Group by sender_id + platform into threads
   const threads = useMemo(() => {
+    // First filter by selected page
+    let filtered = conversations;
+    if (selectedPageId !== "all") {
+      filtered = conversations.filter((c) => c.page_id === selectedPageId);
+    }
+
     const map = new Map<string, GroupedThread>();
-    for (const c of conversations) {
+    for (const c of filtered) {
       const key = `${c.platform}::${c.sender_id}`;
       if (!map.has(key)) {
         map.set(key, {
           sender_id: c.sender_id,
           platform: c.platform,
-          sender_name: c.sender_name || "Unknown",
+          sender_name: c.sender_name || c.sender_id,
           lastMessage: c.message,
           lastTime: c.created_at,
           unreadCount: 0,
@@ -157,7 +189,7 @@ export default function SocialLeads() {
       return new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime();
     });
     return arr;
-  }, [conversations, platformFilter, searchQuery, sortMode]);
+  }, [conversations, platformFilter, searchQuery, sortMode, selectedPageId]);
 
   const activeThread = threads.find((t) => `${t.platform}::${t.sender_id}` === selectedThread);
 
@@ -231,6 +263,7 @@ export default function SocialLeads() {
                 if (!workspaceId) return;
                 setSyncing(true);
                 try {
+                  // Sync conversations
                   const { data, error } = await supabase
                     .from("social_conversations")
                     .select("*")
@@ -238,6 +271,33 @@ export default function SocialLeads() {
                     .order("created_at", { ascending: true });
                   if (error) throw error;
                   setConversations((data as Conversation[]) || []);
+
+                  // Also refresh pages
+                  const { data: { session: sess } } = await supabase.auth.getSession();
+                  if (sess?.access_token) {
+                    const res = await fetch(
+                      `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/facebook-list-pages`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: `Bearer ${sess.access_token}`,
+                          apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+                        },
+                        body: JSON.stringify({ workspace_id: workspaceId }),
+                      }
+                    );
+                    const pageData = await res.json();
+                    if (pageData.pages?.length) {
+                      // Refresh pages from DB
+                      const { data: pgs } = await supabase
+                        .from("connected_pages")
+                        .select("id, page_id, page_name, page_picture_url, platform")
+                        .eq("workspace_id", workspaceId);
+                      setConnectedPages((pgs as ConnectedPage[]) || []);
+                    }
+                  }
+
                   toast.success("Inbox synced!");
                 } catch {
                   toast.error("Sync failed");
@@ -249,6 +309,36 @@ export default function SocialLeads() {
               Sync
             </Button>
           </div>
+          {/* Page Selector */}
+          {connectedPages.length > 0 && (
+            <Select value={selectedPageId} onValueChange={setSelectedPageId}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="All Pages" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  <span className="flex items-center gap-2">
+                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold">All</span>
+                    All Pages
+                  </span>
+                </SelectItem>
+                {connectedPages.map((page) => (
+                  <SelectItem key={page.page_id} value={page.page_id}>
+                    <span className="flex items-center gap-2">
+                      {page.page_picture_url ? (
+                        <img src={page.page_picture_url} alt={page.page_name || ""} className="h-5 w-5 rounded-full object-cover" />
+                      ) : (
+                        <span className="h-5 w-5 rounded-full bg-[hsl(220,80%,95%)] text-[hsl(220,80%,52%)] flex items-center justify-center text-[9px] font-bold">
+                          {(page.page_name || "P")[0]}
+                        </span>
+                      )}
+                      <span className="truncate">{page.page_name || page.page_id}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input

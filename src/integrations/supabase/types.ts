@@ -151,6 +151,50 @@ export type Database = {
           },
         ]
       }
+      connected_pages: {
+        Row: {
+          access_token: string | null
+          created_at: string
+          id: string
+          page_id: string
+          page_name: string | null
+          page_picture_url: string | null
+          platform: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          access_token?: string | null
+          created_at?: string
+          id?: string
+          page_id: string
+          page_name?: string | null
+          page_picture_url?: string | null
+          platform?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          access_token?: string | null
+          created_at?: string
+          id?: string
+          page_id?: string
+          page_name?: string | null
+          page_picture_url?: string | null
+          platform?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connected_pages_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       csv_uploads: {
         Row: {
           created_at: string
@@ -544,6 +588,7 @@ export type Database = {
           is_read: boolean
           lead_id: string | null
           message: string
+          page_id: string | null
           platform: string
           sender_id: string
           sender_name: string | null
@@ -556,6 +601,7 @@ export type Database = {
           is_read?: boolean
           lead_id?: string | null
           message: string
+          page_id?: string | null
           platform: string
           sender_id: string
           sender_name?: string | null
@@ -568,6 +614,7 @@ export type Database = {
           is_read?: boolean
           lead_id?: string | null
           message?: string
+          page_id?: string | null
           platform?: string
           sender_id?: string
           sender_name?: string | null
