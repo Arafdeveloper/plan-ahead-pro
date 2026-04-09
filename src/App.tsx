@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { DesignVariantProvider } from "@/contexts/DesignVariantContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
@@ -18,33 +19,34 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+      <DesignVariantProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Protected app shell */}
-            <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-              <Route path="/" element={<Index />} />
-              {/* Future routes */}
-              <Route path="/ads" element={<PlaceholderPage title="Ads Performance" />} />
-              <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
-              <Route path="/landing-pages" element={<PlaceholderPage title="Landing Page Analytics" />} />
-              <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
-              <Route path="/leads" element={<PlaceholderPage title="Leads" />} />
-              <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
-            </Route>
+              {/* Protected app shell */}
+              <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+                <Route path="/" element={<Index />} />
+                <Route path="/ads" element={<PlaceholderPage title="Ads Performance" />} />
+                <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
+                <Route path="/landing-pages" element={<PlaceholderPage title="CRO Analytics" />} />
+                <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
+                <Route path="/leads" element={<PlaceholderPage title="Team" />} />
+                <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+              </Route>
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </DesignVariantProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

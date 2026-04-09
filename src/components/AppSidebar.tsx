@@ -24,11 +24,11 @@ import {
 
 const mainNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Ads Performance", url: "/ads", icon: BarChart3 },
-  { title: "Orders & Profit", url: "/orders", icon: ShoppingCart },
-  { title: "Landing Pages", url: "/landing-pages", icon: MousePointerClick },
+  { title: "Ads", url: "/ads", icon: BarChart3 },
+  { title: "Orders", url: "/orders", icon: ShoppingCart },
+  { title: "CRO", url: "/landing-pages", icon: MousePointerClick },
   { title: "AI Insights", url: "/insights", icon: Lightbulb },
-  { title: "Leads", url: "/leads", icon: Users },
+  { title: "Team", url: "/leads", icon: Users },
 ];
 
 const bottomNav = [
@@ -54,7 +54,7 @@ export function AppSidebar() {
           </div>
           {!collapsed && (
             <span className="text-lg font-bold text-sidebar-primary-foreground">
-              Adliq
+              AdSynq
             </span>
           )}
         </div>
