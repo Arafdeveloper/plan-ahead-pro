@@ -60,6 +60,7 @@ export default function SocialLeads() {
   const [leadStatus, setLeadStatus] = useState("new");
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   // Get workspace
   useEffect(() => {
