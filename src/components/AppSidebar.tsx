@@ -56,7 +56,7 @@ export function AppSidebar() {
           </div>
           {!collapsed && (
             <span className="text-lg font-bold text-sidebar-primary-foreground">
-              AdSynq
+              Adliq
             </span>
           )}
         </div>

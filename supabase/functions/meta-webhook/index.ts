@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
     const token = url.searchParams.get('hub.verify_token')
     const challenge = url.searchParams.get('hub.challenge')
 
-    const VERIFY_TOKEN = Deno.env.get('META_WEBHOOK_VERIFY_TOKEN') || 'adsynq_verify_2024'
+    const VERIFY_TOKEN = Deno.env.get('META_WEBHOOK_VERIFY_TOKEN') || 'const VERIFY_TOKEN = Deno.env.get('META_WEBHOOK_VERIFY_TOKEN') || 'adliq_verify_2024''
 
     if (mode === 'subscribe' && token === VERIFY_TOKEN) {
       console.log('Webhook verified')
