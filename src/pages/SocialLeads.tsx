@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Search, Send, MessageSquare, UserPlus, StickyNote, ChevronRight } from "lucide-react";
+import { Search, Send, MessageSquare, UserPlus, StickyNote, ChevronRight, RefreshCw, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 type Platform = "facebook" | "instagram" | "whatsapp";
