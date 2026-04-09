@@ -263,6 +263,7 @@ export default function SocialLeads() {
                 if (!workspaceId) return;
                 setSyncing(true);
                 try {
+                  // Sync conversations
                   const { data, error } = await supabase
                     .from("social_conversations")
                     .select("*")
@@ -270,6 +271,33 @@ export default function SocialLeads() {
                     .order("created_at", { ascending: true });
                   if (error) throw error;
                   setConversations((data as Conversation[]) || []);
+
+                  // Also refresh pages
+                  const { data: { session: sess } } = await supabase.auth.getSession();
+                  if (sess?.access_token) {
+                    const res = await fetch(
+                      `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/facebook-list-pages`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: `Bearer ${sess.access_token}`,
+                          apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+                        },
+                        body: JSON.stringify({ workspace_id: workspaceId }),
+                      }
+                    );
+                    const pageData = await res.json();
+                    if (pageData.pages?.length) {
+                      // Refresh pages from DB
+                      const { data: pgs } = await supabase
+                        .from("connected_pages")
+                        .select("id, page_id, page_name, page_picture_url, platform")
+                        .eq("workspace_id", workspaceId);
+                      setConnectedPages((pgs as ConnectedPage[]) || []);
+                    }
+                  }
+
                   toast.success("Inbox synced!");
                 } catch {
                   toast.error("Sync failed");
