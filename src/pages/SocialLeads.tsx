@@ -332,7 +332,7 @@ export default function SocialLeads() {
                     if (pageData.pages?.length) {
                       const { data: pgs } = await supabase
                         .from("connected_pages")
-                        .select("id, page_id, page_name, page_picture_url, platform")
+                        .select("id, page_id, page_name, page_picture_url, platform, fan_count, is_active")
                         .eq("workspace_id", workspaceId);
                       setConnectedPages((pgs as ConnectedPage[]) || []);
                     }
@@ -351,33 +351,30 @@ export default function SocialLeads() {
           </div>
           {/* Page Selector */}
           {connectedPages.length > 0 && (
-            <Select value={selectedPageId} onValueChange={setSelectedPageId}>
-              <SelectTrigger className="h-8 text-xs">
-                <SelectValue placeholder="All Pages" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  <span className="flex items-center gap-2">
-                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold">All</span>
-                    All Pages
-                  </span>
-                </SelectItem>
-                {connectedPages.map((page) => (
-                  <SelectItem key={page.page_id} value={page.page_id}>
-                    <span className="flex items-center gap-2">
-                      {page.page_picture_url ? (
-                        <img src={page.page_picture_url} alt={page.page_name || ""} className="h-5 w-5 rounded-full object-cover" />
-                      ) : (
-                        <span className="h-5 w-5 rounded-full bg-[hsl(220,80%,95%)] text-[hsl(220,80%,52%)] flex items-center justify-center text-[9px] font-bold">
-                          {(page.page_name || "P")[0]}
-                        </span>
-                      )}
-                      <span className="truncate">{page.page_name || page.page_id}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <PageSelector
+              pages={connectedPages}
+              selectedPageIds={selectedPageIds}
+              onTogglePage={(pageId) => {
+                if (pageId === "all") {
+                  setSelectedPageIds([]);
+                } else {
+                  setSelectedPageIds((prev) =>
+                    prev.includes(pageId)
+                      ? prev.filter((id) => id !== pageId)
+                      : [...prev, pageId]
+                  );
+                }
+              }}
+              unreadCounts={(() => {
+                const counts: Record<string, number> = {};
+                conversations.forEach((c) => {
+                  if (c.page_id && !c.is_read && c.direction === "inbound") {
+                    counts[c.page_id] = (counts[c.page_id] || 0) + 1;
+                  }
+                });
+                return counts;
+              })()}
+            />
           )}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
