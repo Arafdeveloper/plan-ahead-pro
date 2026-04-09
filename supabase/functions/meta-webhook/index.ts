@@ -136,14 +136,32 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Auto-register pages in connected_pages
+        // Auto-register pages in connected_pages with real names/pictures from Graph API
         const pageIds = [...new Set(inserts.filter(i => i.page_id).map(i => i.page_id))]
         for (const pid of pageIds) {
           const platform = inserts.find(i => i.page_id === pid)?.platform || 'facebook'
+          let pageName = `Page ${pid}`
+          let pagePictureUrl: string | null = null
+
+          // Try fetching real page info from Graph API
+          if (conn?.access_token) {
+            try {
+              const pageRes = await fetch(
+                `https://graph.facebook.com/v21.0/${pid}?fields=name,picture{url}&access_token=${conn.access_token}`
+              )
+              const pageData = await pageRes.json()
+              if (pageData.name) pageName = pageData.name
+              if (pageData.picture?.data?.url) pagePictureUrl = pageData.picture.data.url
+            } catch (e) {
+              console.log('Could not fetch page info:', e)
+            }
+          }
+
           await supabase.from('connected_pages').upsert({
             workspace_id,
             page_id: pid,
-            page_name: `Page ${pid}`,
+            page_name: pageName,
+            page_picture_url: pagePictureUrl,
             platform,
           }, { onConflict: 'workspace_id,page_id' }).then(() => {})
         }
