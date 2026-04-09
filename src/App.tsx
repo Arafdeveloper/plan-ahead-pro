@@ -10,6 +10,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
 import AdsPerformance from "./pages/AdsPerformance";
+import SocialLeads from "./pages/SocialLeads";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -38,6 +39,7 @@ const App = () => (
               <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                 <Route path="/" element={<Index />} />
                 <Route path="/ads" element={<AdsPerformance />} />
+                <Route path="/social-leads" element={<SocialLeads />} />
                 <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="/landing-pages" element={<PlaceholderPage title="CRO Analytics" />} />
                 <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
