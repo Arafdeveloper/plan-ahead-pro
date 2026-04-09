@@ -6,9 +6,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight } from "lucide-react";
 import { CampaignTable } from "@/components/dashboard/CampaignTable";
 import type { ParsedCampaign } from "@/lib/csv-parser";
+
+interface FbAdAccount {
+  id: string;
+  name: string;
+  status: number;
+}
 
 export default function AdsPerformance() {
   const { user } = useAuth();
@@ -19,6 +32,12 @@ export default function AdsPerformance() {
   const [syncing, setSyncing] = useState(false);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
+
+  // Account selector state
+  const [showAccountPicker, setShowAccountPicker] = useState(false);
+  const [adAccounts, setAdAccounts] = useState<FbAdAccount[]>([]);
+  const [loadingAccounts, setLoadingAccounts] = useState(false);
+  const [selectingAccount, setSelectingAccount] = useState<string | null>(null);
 
   // Handle OAuth callback params
   useEffect(() => {
@@ -53,7 +72,6 @@ export default function AdsPerformance() {
 
       setFbConnection(conn);
 
-      // Load metrics
       const { data: metricsData } = await supabase
         .from("ad_metrics")
         .select("*")
@@ -114,7 +132,6 @@ export default function AdsPerformance() {
       if (result.error) throw new Error(result.error);
       toast({ title: "Sync complete", description: `${result.rows_synced || 0} campaign rows synced.` });
 
-      // Reload metrics
       const { data: metricsData } = await supabase
         .from("ad_metrics")
         .select("*")
@@ -134,7 +151,56 @@ export default function AdsPerformance() {
     if (!fbConnection) return;
     await supabase.from("ad_connections").delete().eq("id", fbConnection.id);
     setFbConnection(null);
+    setMetrics([]);
     toast({ title: "Disconnected", description: "Facebook Ads account removed." });
+  };
+
+  const handleOpenAccountPicker = async () => {
+    if (!workspaceId) return;
+    setShowAccountPicker(true);
+    setLoadingAccounts(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/facebook-list-accounts`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+          },
+          body: JSON.stringify({ workspace_id: workspaceId }),
+        }
+      );
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setAdAccounts(data.accounts || []);
+    } catch (e: any) {
+      toast({ title: "Error loading accounts", description: e.message, variant: "destructive" });
+      setShowAccountPicker(false);
+    } finally {
+      setLoadingAccounts(false);
+    }
+  };
+
+  const handleSelectAccount = async (account: FbAdAccount) => {
+    if (!fbConnection) return;
+    setSelectingAccount(account.id);
+    try {
+      const { error } = await supabase
+        .from("ad_connections")
+        .update({ account_id: account.id, account_name: account.name })
+        .eq("id", fbConnection.id);
+      if (error) throw error;
+      setFbConnection({ ...fbConnection, account_id: account.id, account_name: account.name });
+      setShowAccountPicker(false);
+      toast({ title: "Account changed", description: `Now using "${account.name}".` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setSelectingAccount(null);
+    }
   };
 
   if (loading) {
@@ -190,16 +256,24 @@ export default function AdsPerformance() {
                 )}
               </div>
             </div>
-            {fbConnection ? (
-              <Button variant="ghost" size="sm" onClick={handleDisconnect} className="text-destructive hover:text-destructive">
-                Disconnect
-              </Button>
-            ) : (
-              <Button onClick={handleConnectFacebook} disabled={connecting} size="sm">
-                {connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Facebook className="mr-2 h-4 w-4" />}
-                Connect
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {fbConnection ? (
+                <>
+                  <Button variant="outline" size="sm" onClick={handleOpenAccountPicker}>
+                    <ArrowLeftRight className="mr-2 h-4 w-4" />
+                    Change Account
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleDisconnect} className="text-destructive hover:text-destructive">
+                    Disconnect
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={handleConnectFacebook} disabled={connecting} size="sm">
+                  {connecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Facebook className="mr-2 h-4 w-4" />}
+                  Connect
+                </Button>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -239,6 +313,52 @@ export default function AdsPerformance() {
           </CardContent>
         </Card>
       )}
+
+      {/* Account Picker Dialog */}
+      <Dialog open={showAccountPicker} onOpenChange={setShowAccountPicker}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Select Ad Account</DialogTitle>
+            <DialogDescription>Choose which Facebook ad account to use for syncing metrics.</DialogDescription>
+          </DialogHeader>
+          {loadingAccounts ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : adAccounts.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-6">No ad accounts found on this Facebook account.</p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {adAccounts.map((account) => {
+                const isCurrentAccount = fbConnection?.account_id === account.id;
+                return (
+                  <button
+                    key={account.id}
+                    onClick={() => !isCurrentAccount && handleSelectAccount(account)}
+                    disabled={selectingAccount !== null}
+                    className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors ${
+                      isCurrentAccount
+                        ? "border-primary/50 bg-primary/5"
+                        : "hover:bg-accent hover:border-accent-foreground/20 cursor-pointer"
+                    }`}
+                  >
+                    <div>
+                      <p className="font-medium text-sm">{account.name}</p>
+                      <p className="text-xs text-muted-foreground">ID: {account.id}</p>
+                    </div>
+                    {isCurrentAccount && (
+                      <Badge variant="outline" className="text-xs">Current</Badge>
+                    )}
+                    {selectingAccount === account.id && (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
