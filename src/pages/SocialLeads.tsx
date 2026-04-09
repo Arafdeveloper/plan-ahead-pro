@@ -281,6 +281,36 @@ export default function SocialLeads() {
               Sync
             </Button>
           </div>
+          {/* Page Selector */}
+          {connectedPages.length > 0 && (
+            <Select value={selectedPageId} onValueChange={setSelectedPageId}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="All Pages" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  <span className="flex items-center gap-2">
+                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold">All</span>
+                    All Pages
+                  </span>
+                </SelectItem>
+                {connectedPages.map((page) => (
+                  <SelectItem key={page.page_id} value={page.page_id}>
+                    <span className="flex items-center gap-2">
+                      {page.page_picture_url ? (
+                        <img src={page.page_picture_url} alt={page.page_name || ""} className="h-5 w-5 rounded-full object-cover" />
+                      ) : (
+                        <span className="h-5 w-5 rounded-full bg-[hsl(220,80%,95%)] text-[hsl(220,80%,52%)] flex items-center justify-center text-[9px] font-bold">
+                          {(page.page_name || "P")[0]}
+                        </span>
+                      )}
+                      <span className="truncate">{page.page_name || page.page_id}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
