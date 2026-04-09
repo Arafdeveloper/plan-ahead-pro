@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
     const errorParam = url.searchParams.get('error')
 
     // Base redirect URL (frontend)
-    const frontendUrl = Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '').replace('https://vwcrqqwbxgpazfpdidfp', 'https://id-preview--f667914a-4bd1-48df-bb69-ceb61f285f77.lovable.app') || 'http://localhost:5173'
+    const frontendUrl = 'https://id-preview--f667914a-4bd1-48df-bb69-ceb61f285f77.lovable.app'
 
     if (errorParam) {
       console.error('Facebook OAuth error:', errorParam)
