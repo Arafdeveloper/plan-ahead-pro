@@ -76,8 +76,19 @@ export function parseCsvFile(file: File): Promise<ParsedCampaign[]> {
         }
 
         if (!columnMap.campaign || !columnMap.spend) {
-          reject(new Error("Could not detect required columns (campaign, spend). Please check your CSV format."));
-          return;
+          // Try looser match: any header containing "campaign"
+          if (!columnMap.campaign) {
+            const campaignHeader = headers.find(h => h.toLowerCase().includes("campaign"));
+            if (campaignHeader) columnMap.campaign = campaignHeader;
+          }
+          if (!columnMap.spend) {
+            const spendHeader = headers.find(h => h.toLowerCase().includes("spent") || h.toLowerCase().includes("spend"));
+            if (spendHeader) columnMap.spend = spendHeader;
+          }
+          if (!columnMap.campaign || !columnMap.spend) {
+            reject(new Error("Could not detect required columns (campaign, spend). Please check your CSV format."));
+            return;
+          }
         }
 
         const detectedPlatform = detectPlatformFromFilename(file.name);
@@ -91,9 +102,10 @@ export function parseCsvFile(file: File): Promise<ParsedCampaign[]> {
             const conversions = Number(row[columnMap.conversions!]) || 0;
             const revenue = Number(row[columnMap.revenue!]) || 0;
 
-            const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
-            const cpa = conversions > 0 ? spend / conversions : 0;
-            const roas = spend > 0 ? revenue / spend : 0;
+            // Use pre-computed values from CSV if available, otherwise calculate
+            const ctr = columnMap.ctr ? (Number(row[columnMap.ctr!]) || 0) : (impressions > 0 ? (clicks / impressions) * 100 : 0);
+            const cpa = columnMap.cpa ? (Number(row[columnMap.cpa!]) || 0) : (conversions > 0 ? spend / conversions : 0);
+            const roas = columnMap.roas ? (Number(row[columnMap.roas!]) || 0) : (spend > 0 ? revenue / spend : 0);
 
             return {
               campaign: String(row[columnMap.campaign!]),
