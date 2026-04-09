@@ -88,6 +88,20 @@ export default function SocialLeads() {
       });
   }, [session]);
 
+  // Fetch connected pages
+  useEffect(() => {
+    if (!workspaceId) return;
+    setLoadingPages(true);
+    supabase
+      .from("connected_pages")
+      .select("id, page_id, page_name, page_picture_url, platform")
+      .eq("workspace_id", workspaceId)
+      .then(({ data }) => {
+        setConnectedPages((data as ConnectedPage[]) || []);
+        setLoadingPages(false);
+      });
+  }, [workspaceId]);
+
   // Fetch conversations
   useEffect(() => {
     if (!workspaceId) return;
