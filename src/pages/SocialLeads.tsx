@@ -70,6 +70,9 @@ export default function SocialLeads() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [connectedPages, setConnectedPages] = useState<ConnectedPage[]>([]);
+  const [selectedPageId, setSelectedPageId] = useState<string>("all");
+  const [loadingPages, setLoadingPages] = useState(false);
 
   // Get workspace
   useEffect(() => {
