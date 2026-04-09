@@ -136,6 +136,18 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Auto-register pages in connected_pages
+        const pageIds = [...new Set(inserts.filter(i => i.page_id).map(i => i.page_id))]
+        for (const pid of pageIds) {
+          const platform = inserts.find(i => i.page_id === pid)?.platform || 'facebook'
+          await supabase.from('connected_pages').upsert({
+            workspace_id,
+            page_id: pid,
+            page_name: `Page ${pid}`,
+            platform,
+          }, { onConflict: 'workspace_id,page_id' }).then(() => {})
+        }
+
         const rows = inserts.map((i) => ({ ...i, workspace_id }))
         const { error } = await supabase.from('social_conversations').insert(rows)
         if (error) console.error('Insert error:', error)
