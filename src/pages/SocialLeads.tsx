@@ -47,7 +47,15 @@ interface GroupedThread {
   unreadCount: number;
   messages: Conversation[];
   lead_id: string | null;
+  page_id: string | null;
 }
+
+const formatSenderName = (name: string | null, senderId: string): string => {
+  if (name && name !== senderId) return name;
+  // Show short friendly ID instead of raw PSID
+  if (senderId.length > 10) return `User #${senderId.slice(-5)}`;
+  return senderId;
+};
 
 const platformConfig: Record<Platform, { label: string; color: string; bg: string; icon: string }> = {
   facebook: { label: "Facebook", color: "text-[hsl(220,80%,52%)]", bg: "bg-[hsl(220,80%,95%)]", icon: "f" },
@@ -157,12 +165,13 @@ export default function SocialLeads() {
         map.set(key, {
           sender_id: c.sender_id,
           platform: c.platform,
-          sender_name: c.sender_name || c.sender_id,
+          sender_name: formatSenderName(c.sender_name, c.sender_id),
           lastMessage: c.message,
           lastTime: c.created_at,
           unreadCount: 0,
           messages: [],
           lead_id: c.lead_id,
+          page_id: c.page_id,
         });
       }
       const thread = map.get(key)!;
@@ -389,11 +398,22 @@ export default function SocialLeads() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
-                      <Badge variant="outline" className={`text-[9px] px-1 py-0 h-3.5 ${cfg.color} border-current/20`}>{cfg.label}</Badge>
+                     <Badge variant="outline" className={`text-[9px] px-1 py-0 h-3.5 ${cfg.color} border-current/20`}>{cfg.label}</Badge>
                       {thread.unreadCount > 0 && (
                         <span className="ml-auto h-2 w-2 rounded-full bg-primary shrink-0" />
                       )}
                     </div>
+                    {(() => {
+                      const page = connectedPages.find(p => p.page_id === thread.page_id);
+                      return page ? (
+                        <div className="flex items-center gap-1 mt-0.5">
+                          {page.page_picture_url ? (
+                            <img src={page.page_picture_url} alt="" className="h-3.5 w-3.5 rounded-full object-cover" />
+                          ) : null}
+                          <span className="text-[10px] text-muted-foreground truncate">{page.page_name}</span>
+                        </div>
+                      ) : null;
+                    })()}
                     <p className="text-xs text-muted-foreground truncate mt-0.5">{thread.lastMessage}</p>
                   </div>
                 </button>
@@ -421,10 +441,23 @@ export default function SocialLeads() {
                   {getInitials(activeThread.sender_name)}
                 </div>
                 <div>
-                  <span className="text-sm font-semibold text-foreground">{activeThread.sender_name}</span>
-                  <Badge variant="outline" className={`ml-2 text-[10px] ${platformConfig[activeThread.platform].color}`}>
-                    {platformConfig[activeThread.platform].label}
-                  </Badge>
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-semibold text-foreground">{activeThread.sender_name}</span>
+                    <Badge variant="outline" className={`ml-1 text-[10px] ${platformConfig[activeThread.platform].color}`}>
+                      {platformConfig[activeThread.platform].label}
+                    </Badge>
+                  </div>
+                  {(() => {
+                    const page = connectedPages.find(p => p.page_id === activeThread.page_id);
+                    return page ? (
+                      <div className="flex items-center gap-1 mt-0.5">
+                        {page.page_picture_url ? (
+                          <img src={page.page_picture_url} alt="" className="h-4 w-4 rounded-full object-cover" />
+                        ) : null}
+                        <span className="text-xs text-muted-foreground">{page.page_name}</span>
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
               </div>
               {!activeThread.lead_id && (
