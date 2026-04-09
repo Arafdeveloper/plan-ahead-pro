@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
 
     // Fetch pages from Facebook Graph API
     const fbRes = await fetch(
-      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,picture{url},access_token&access_token=${conn.access_token}`
+      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,picture{url},access_token,fan_count&access_token=${conn.access_token}`
     )
     const fbData = await fbRes.json()
 
@@ -80,6 +80,7 @@ Deno.serve(async (req) => {
       name: p.name,
       picture_url: p.picture?.data?.url || null,
       access_token: p.access_token,
+      fan_count: p.fan_count || null,
     }))
 
     // Upsert pages into connected_pages table
@@ -93,6 +94,8 @@ Deno.serve(async (req) => {
           page_picture_url: page.picture_url,
           platform: 'facebook',
           access_token: page.access_token,
+          fan_count: page.fan_count,
+          is_active: true,
         }, { onConflict: 'workspace_id,page_id' })
     }
 
