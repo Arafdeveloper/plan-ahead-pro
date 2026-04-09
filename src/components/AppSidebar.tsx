@@ -6,6 +6,7 @@ import {
   Lightbulb,
   Users,
   Settings,
+  MessageSquare,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -25,6 +26,7 @@ import {
 const mainNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Ads", url: "/ads", icon: BarChart3 },
+  { title: "Social Leads", url: "/social-leads", icon: MessageSquare },
   { title: "Orders", url: "/orders", icon: ShoppingCart },
   { title: "CRO", url: "/landing-pages", icon: MousePointerClick },
   { title: "AI Insights", url: "/insights", icon: Lightbulb },

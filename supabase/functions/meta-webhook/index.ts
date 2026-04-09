@@ -1,0 +1,132 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+Deno.serve(async (req) => {
+  // CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  const url = new URL(req.url)
+
+  // GET — Meta webhook verification
+  if (req.method === 'GET') {
+    const mode = url.searchParams.get('hub.mode')
+    const token = url.searchParams.get('hub.verify_token')
+    const challenge = url.searchParams.get('hub.challenge')
+
+    const VERIFY_TOKEN = Deno.env.get('META_WEBHOOK_VERIFY_TOKEN') || 'adsynq_verify_2024'
+
+    if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+      console.log('Webhook verified')
+      return new Response(challenge, { status: 200, headers: corsHeaders })
+    }
+    return new Response('Forbidden', { status: 403, headers: corsHeaders })
+  }
+
+  // POST — Incoming messages
+  if (req.method === 'POST') {
+    try {
+      const body = await req.json()
+      console.log('Webhook payload:', JSON.stringify(body).slice(0, 500))
+
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+      )
+
+      const entries = body.entry || []
+      const inserts: any[] = []
+
+      for (const entry of entries) {
+        // Determine platform from the object field
+        const objectType = body.object // 'page', 'instagram', 'whatsapp_business_account'
+
+        if (objectType === 'page') {
+          // Facebook Messenger
+          const messaging = entry.messaging || []
+          for (const event of messaging) {
+            if (event.message?.text) {
+              inserts.push({
+                sender_id: event.sender.id,
+                sender_name: null, // Will be enriched later
+                message: event.message.text,
+                platform: 'facebook',
+                direction: 'inbound',
+                is_read: false,
+              })
+            }
+          }
+        } else if (objectType === 'instagram') {
+          // Instagram DMs
+          const messaging = entry.messaging || []
+          for (const event of messaging) {
+            if (event.message?.text) {
+              inserts.push({
+                sender_id: event.sender.id,
+                sender_name: null,
+                message: event.message.text,
+                platform: 'instagram',
+                direction: 'inbound',
+                is_read: false,
+              })
+            }
+          }
+        } else if (objectType === 'whatsapp_business_account') {
+          // WhatsApp
+          const changes = entry.changes || []
+          for (const change of changes) {
+            const messages = change.value?.messages || []
+            const contacts = change.value?.contacts || []
+            for (const msg of messages) {
+              if (msg.type === 'text' && msg.text?.body) {
+                const contact = contacts.find((c: any) => c.wa_id === msg.from)
+                inserts.push({
+                  sender_id: msg.from,
+                  sender_name: contact?.profile?.name || null,
+                  message: msg.text.body,
+                  platform: 'whatsapp',
+                  direction: 'inbound',
+                  is_read: false,
+                })
+              }
+            }
+          }
+        }
+      }
+
+      if (inserts.length > 0) {
+        // Find the workspace with a Facebook connection to associate messages
+        const { data: conn } = await supabase
+          .from('ad_connections')
+          .select('workspace_id')
+          .eq('platform', 'facebook')
+          .limit(1)
+          .maybeSingle()
+
+        const workspace_id = conn?.workspace_id
+        if (!workspace_id) {
+          console.error('No workspace found with Facebook connection')
+          return new Response('OK', { status: 200, headers: corsHeaders })
+        }
+
+        const rows = inserts.map((i) => ({ ...i, workspace_id }))
+        const { error } = await supabase.from('social_conversations').insert(rows)
+        if (error) console.error('Insert error:', error)
+        else console.log(`Inserted ${rows.length} messages`)
+      }
+
+      // Always return 200 to Meta
+      return new Response('EVENT_RECEIVED', { status: 200, headers: corsHeaders })
+    } catch (error) {
+      console.error('Webhook processing error:', error)
+      return new Response('EVENT_RECEIVED', { status: 200, headers: corsHeaders })
+    }
+  }
+
+  return new Response('Method not allowed', { status: 405, headers: corsHeaders })
+})
