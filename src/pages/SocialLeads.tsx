@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Search, Send, MessageSquare, UserPlus, StickyNote, ChevronRight } from "lucide-react";
+import { Search, Send, MessageSquare, UserPlus, StickyNote, ChevronRight, RefreshCw, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 type Platform = "facebook" | "instagram" | "whatsapp";
@@ -60,6 +60,7 @@ export default function SocialLeads() {
   const [leadStatus, setLeadStatus] = useState("new");
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   // Get workspace
   useEffect(() => {
@@ -217,9 +218,37 @@ export default function SocialLeads() {
       {/* Column 1 — Conversation List */}
       <div className="w-[280px] shrink-0 border-r border-border flex flex-col">
         <div className="p-3 space-y-2">
-          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-primary" /> Social Leads
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-primary" /> Social Leads
+            </h2>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs gap-1"
+              disabled={syncing || !workspaceId}
+              onClick={async () => {
+                if (!workspaceId) return;
+                setSyncing(true);
+                try {
+                  const { data, error } = await supabase
+                    .from("social_conversations")
+                    .select("*")
+                    .eq("workspace_id", workspaceId)
+                    .order("created_at", { ascending: true });
+                  if (error) throw error;
+                  setConversations((data as Conversation[]) || []);
+                  toast.success("Inbox synced!");
+                } catch {
+                  toast.error("Sync failed");
+                }
+                setSyncing(false);
+              }}
+            >
+              {syncing ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+              Sync
+            </Button>
+          </div>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
