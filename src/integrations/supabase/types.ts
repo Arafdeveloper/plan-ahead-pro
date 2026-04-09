@@ -536,6 +536,60 @@ export type Database = {
           },
         ]
       }
+      social_conversations: {
+        Row: {
+          created_at: string
+          direction: string
+          id: string
+          is_read: boolean
+          lead_id: string | null
+          message: string
+          platform: string
+          sender_id: string
+          sender_name: string | null
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          direction?: string
+          id?: string
+          is_read?: boolean
+          lead_id?: string | null
+          message: string
+          platform: string
+          sender_id: string
+          sender_name?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          id?: string
+          is_read?: boolean
+          lead_id?: string | null
+          message?: string
+          platform?: string
+          sender_id?: string
+          sender_name?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_conversations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_conversations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
