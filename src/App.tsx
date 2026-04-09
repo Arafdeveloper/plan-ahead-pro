@@ -8,6 +8,7 @@ import { DesignVariantProvider } from "@/contexts/DesignVariantContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
+import AdsPerformance from "./pages/AdsPerformance";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -34,7 +35,7 @@ const App = () => (
               {/* Protected app shell */}
               <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                 <Route path="/" element={<Index />} />
-                <Route path="/ads" element={<PlaceholderPage title="Ads Performance" />} />
+                <Route path="/ads" element={<AdsPerformance />} />
                 <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="/landing-pages" element={<PlaceholderPage title="CRO Analytics" />} />
                 <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
