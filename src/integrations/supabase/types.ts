@@ -155,7 +155,9 @@ export type Database = {
         Row: {
           access_token: string | null
           created_at: string
+          fan_count: number | null
           id: string
+          is_active: boolean
           page_id: string
           page_name: string | null
           page_picture_url: string | null
@@ -166,7 +168,9 @@ export type Database = {
         Insert: {
           access_token?: string | null
           created_at?: string
+          fan_count?: number | null
           id?: string
+          is_active?: boolean
           page_id: string
           page_name?: string | null
           page_picture_url?: string | null
@@ -177,7 +181,9 @@ export type Database = {
         Update: {
           access_token?: string | null
           created_at?: string
+          fan_count?: number | null
           id?: string
+          is_active?: boolean
           page_id?: string
           page_name?: string | null
           page_picture_url?: string | null
