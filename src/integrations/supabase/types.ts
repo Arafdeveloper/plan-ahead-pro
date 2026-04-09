@@ -195,6 +195,45 @@ export type Database = {
           },
         ]
       }
+      conversation_labels: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          conversation_id: string
+          id: string
+          label_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          conversation_id: string
+          id?: string
+          label_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          conversation_id?: string
+          id?: string
+          label_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_labels_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "social_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_labels_label_id_fkey"
+            columns: ["label_id"]
+            isOneToOne: false
+            referencedRelation: "labels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       csv_uploads: {
         Row: {
           created_at: string
@@ -336,6 +375,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "insights_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      labels: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          icon: string
+          id: string
+          name: string
+          workspace_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          icon?: string
+          id?: string
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          icon?: string
+          id?: string
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "labels_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"

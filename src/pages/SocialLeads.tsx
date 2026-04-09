@@ -10,8 +10,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Search, Send, MessageSquare, UserPlus, StickyNote, ChevronRight, RefreshCw, Loader2 } from "lucide-react";
+import { Search, Send, MessageSquare, UserPlus, StickyNote, RefreshCw, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { LabelPill } from "@/components/social/LabelPill";
+import { LabelPickerDropdown } from "@/components/social/LabelPickerDropdown";
+import { LabelFilterBar } from "@/components/social/LabelFilterBar";
+import { CreateLabelModal } from "@/components/social/CreateLabelModal";
+import { useLabels } from "@/hooks/useLabels";
 
 type Platform = "facebook" | "instagram" | "whatsapp";
 type SortMode = "latest" | "unread";
@@ -52,7 +57,6 @@ interface GroupedThread {
 
 const formatSenderName = (name: string | null, senderId: string): string => {
   if (name && name !== senderId) return name;
-  // Show short friendly ID instead of raw PSID
   if (senderId.length > 10) return `User #${senderId.slice(-5)}`;
   return senderId;
 };
@@ -81,6 +85,18 @@ export default function SocialLeads() {
   const [connectedPages, setConnectedPages] = useState<ConnectedPage[]>([]);
   const [selectedPageId, setSelectedPageId] = useState<string>("all");
   const [loadingPages, setLoadingPages] = useState(false);
+
+  // Label state
+  const {
+    labels,
+    getLabelsForConversation,
+    getAppliedLabelIds,
+    toggleLabel,
+    createLabel,
+    conversationLabelCounts,
+  } = useLabels(workspaceId);
+  const [activeLabelFilter, setActiveLabelFilter] = useState<string | null>(null);
+  const [createLabelOpen, setCreateLabelOpen] = useState(false);
 
   // Get workspace
   useEffect(() => {
@@ -152,7 +168,6 @@ export default function SocialLeads() {
 
   // Group by sender_id + platform into threads
   const threads = useMemo(() => {
-    // First filter by selected page
     let filtered = conversations;
     if (selectedPageId !== "all") {
       filtered = conversations.filter((c) => c.page_id === selectedPageId);
@@ -185,11 +200,22 @@ export default function SocialLeads() {
     }
     let arr = Array.from(map.values());
 
-    // Filter
+    // Platform filter
     if (platformFilter !== "all") arr = arr.filter((t) => t.platform === platformFilter);
+
+    // Search filter
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       arr = arr.filter((t) => t.sender_name.toLowerCase().includes(q) || t.lastMessage.toLowerCase().includes(q));
+    }
+
+    // Label filter
+    if (activeLabelFilter) {
+      arr = arr.filter((thread) => {
+        const msgIds = thread.messages.map((m) => m.id);
+        const appliedIds = getAppliedLabelIds(msgIds);
+        return appliedIds.includes(activeLabelFilter);
+      });
     }
 
     // Sort
@@ -198,7 +224,7 @@ export default function SocialLeads() {
       return new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime();
     });
     return arr;
-  }, [conversations, platformFilter, searchQuery, sortMode, selectedPageId]);
+  }, [conversations, platformFilter, searchQuery, sortMode, selectedPageId, activeLabelFilter, getAppliedLabelIds]);
 
   const activeThread = threads.find((t) => `${t.platform}::${t.sender_id}` === selectedThread);
 
@@ -242,7 +268,6 @@ export default function SocialLeads() {
       }).select("id").single();
       if (error) throw error;
 
-      // Link conversations
       const ids = activeThread.messages.map((m) => m.id);
       await supabase.from("social_conversations").update({ lead_id: data.id }).in("id", ids);
       setConversations((prev) => prev.map((c) => ids.includes(c.id) ? { ...c, lead_id: data.id } : c));
@@ -253,6 +278,12 @@ export default function SocialLeads() {
   };
 
   const getInitials = (name: string) => name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+
+  const handleToggleLabel = (thread: GroupedThread, labelId: string) => {
+    if (!session?.user?.id) return;
+    const msgIds = thread.messages.map((m) => m.id);
+    toggleLabel(msgIds, labelId, session.user.id);
+  };
 
   return (
     <div className="flex h-[calc(100vh-4rem)] overflow-hidden rounded-xl border border-border bg-card">
@@ -272,7 +303,6 @@ export default function SocialLeads() {
                 if (!workspaceId) return;
                 setSyncing(true);
                 try {
-                  // Sync conversations
                   const { data, error } = await supabase
                     .from("social_conversations")
                     .select("*")
@@ -281,7 +311,6 @@ export default function SocialLeads() {
                   if (error) throw error;
                   setConversations((data as Conversation[]) || []);
 
-                  // Also refresh pages
                   const { data: { session: sess } } = await supabase.auth.getSession();
                   if (sess?.access_token) {
                     const res = await fetch(
@@ -298,7 +327,6 @@ export default function SocialLeads() {
                     );
                     const pageData = await res.json();
                     if (pageData.pages?.length) {
-                      // Refresh pages from DB
                       const { data: pgs } = await supabase
                         .from("connected_pages")
                         .select("id, page_id, page_name, page_picture_url, platform")
@@ -365,10 +393,18 @@ export default function SocialLeads() {
               <TabsTrigger value="whatsapp" className="text-xs flex-1">WA</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="flex gap-1">
+          <div className="flex items-center gap-1">
             <Button size="sm" variant={sortMode === "latest" ? "default" : "ghost"} className="text-xs h-6 px-2" onClick={() => setSortMode("latest")}>Latest</Button>
             <Button size="sm" variant={sortMode === "unread" ? "default" : "ghost"} className="text-xs h-6 px-2" onClick={() => setSortMode("unread")}>Unread</Button>
           </div>
+
+          {/* Label Filter Bar */}
+          <LabelFilterBar
+            labels={labels}
+            activeLabelId={activeLabelFilter}
+            onSelect={setActiveLabelFilter}
+            conversationLabelCounts={conversationLabelCounts}
+          />
         </div>
         <Separator />
         <ScrollArea className="flex-1">
@@ -381,6 +417,10 @@ export default function SocialLeads() {
               const key = `${thread.platform}::${thread.sender_id}`;
               const active = selectedThread === key;
               const cfg = platformConfig[thread.platform];
+              const threadMsgIds = thread.messages.map((m) => m.id);
+              const threadLabels = getLabelsForConversation(threadMsgIds);
+              const appliedIds = getAppliedLabelIds(threadMsgIds);
+
               return (
                 <button
                   key={key}
@@ -398,7 +438,7 @@ export default function SocialLeads() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
-                     <Badge variant="outline" className={`text-[9px] px-1 py-0 h-3.5 ${cfg.color} border-current/20`}>{cfg.label}</Badge>
+                      <Badge variant="outline" className={`text-[9px] px-1 py-0 h-3.5 ${cfg.color} border-current/20`}>{cfg.label}</Badge>
                       {thread.unreadCount > 0 && (
                         <span className="ml-auto h-2 w-2 rounded-full bg-primary shrink-0" />
                       )}
@@ -414,6 +454,20 @@ export default function SocialLeads() {
                         </div>
                       ) : null;
                     })()}
+                    {/* Label pills on conversation row */}
+                    {threadLabels.length > 0 && (
+                      <div className="flex flex-wrap gap-0.5 mt-1">
+                        {threadLabels.map((label) => (
+                          <LabelPill
+                            key={label.id}
+                            name={label.name}
+                            color={label.color}
+                            icon={label.icon}
+                            onRemove={() => handleToggleLabel(thread, label.id)}
+                          />
+                        ))}
+                      </div>
+                    )}
                     <p className="text-xs text-muted-foreground truncate mt-0.5">{thread.lastMessage}</p>
                   </div>
                 </button>
@@ -458,16 +512,44 @@ export default function SocialLeads() {
                       </div>
                     ) : null;
                   })()}
+                  {/* Labels in chat header */}
+                  {(() => {
+                    const msgIds = activeThread.messages.map((m) => m.id);
+                    const threadLabels = getLabelsForConversation(msgIds);
+                    const appliedIds = getAppliedLabelIds(msgIds);
+                    return (
+                      <div className="flex items-center gap-1 mt-1 flex-wrap">
+                        {threadLabels.map((label) => (
+                          <LabelPill
+                            key={label.id}
+                            name={label.name}
+                            color={label.color}
+                            icon={label.icon}
+                            size="md"
+                            onRemove={() => handleToggleLabel(activeThread, label.id)}
+                          />
+                        ))}
+                        <LabelPickerDropdown
+                          labels={labels}
+                          appliedLabelIds={appliedIds}
+                          onToggle={(labelId) => handleToggleLabel(activeThread, labelId)}
+                          onCreateNew={() => setCreateLabelOpen(true)}
+                        />
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
-              {!activeThread.lead_id && (
-                <Button size="sm" variant="outline" className="text-xs gap-1" onClick={handleConvertToLead}>
-                  <UserPlus className="h-3.5 w-3.5" /> Convert to Lead
-                </Button>
-              )}
-              {activeThread.lead_id && (
-                <Badge className="bg-primary/10 text-primary border-primary/20">Lead Created</Badge>
-              )}
+              <div className="flex items-center gap-2">
+                {!activeThread.lead_id && (
+                  <Button size="sm" variant="outline" className="text-xs gap-1" onClick={handleConvertToLead}>
+                    <UserPlus className="h-3.5 w-3.5" /> Convert to Lead
+                  </Button>
+                )}
+                {activeThread.lead_id && (
+                  <Badge className="bg-primary/10 text-primary border-primary/20">Lead Created</Badge>
+                )}
+              </div>
             </div>
 
             {/* Messages */}
@@ -528,6 +610,38 @@ export default function SocialLeads() {
                     First contact: {new Date(activeThread.messages[0]?.created_at).toLocaleDateString()}
                   </p>
                 </div>
+              </div>
+
+              <Separator />
+
+              {/* Labels section in side panel */}
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Labels</p>
+                {(() => {
+                  const msgIds = activeThread.messages.map((m) => m.id);
+                  const threadLabels = getLabelsForConversation(msgIds);
+                  const appliedIds = getAppliedLabelIds(msgIds);
+                  return (
+                    <div className="flex flex-wrap gap-1">
+                      {threadLabels.map((label) => (
+                        <LabelPill
+                          key={label.id}
+                          name={label.name}
+                          color={label.color}
+                          icon={label.icon}
+                          size="md"
+                          onRemove={() => handleToggleLabel(activeThread, label.id)}
+                        />
+                      ))}
+                      <LabelPickerDropdown
+                        labels={labels}
+                        appliedLabelIds={appliedIds}
+                        onToggle={(labelId) => handleToggleLabel(activeThread, labelId)}
+                        onCreateNew={() => setCreateLabelOpen(true)}
+                      />
+                    </div>
+                  );
+                })()}
               </div>
 
               <Separator />
@@ -597,6 +711,17 @@ export default function SocialLeads() {
           </ScrollArea>
         )}
       </div>
+
+      {/* Create Label Modal */}
+      <CreateLabelModal
+        open={createLabelOpen}
+        onOpenChange={setCreateLabelOpen}
+        onSave={(name, color, icon) => {
+          if (session?.user?.id) {
+            createLabel(name, color, icon, session.user.id);
+          }
+        }}
+      />
     </div>
   );
 }
