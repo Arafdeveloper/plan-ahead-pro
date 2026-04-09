@@ -117,21 +117,31 @@ Deno.serve(async (req) => {
           return new Response('OK', { status: 200, headers: corsHeaders })
         }
 
-        // Try to enrich sender names from Graph API
-        if (conn?.access_token) {
-          for (const insert of inserts) {
-            if (!insert.sender_name && insert.sender_id) {
-              try {
+        // Try to enrich sender names using Page Access Token (required for PSID lookups)
+        for (const insert of inserts) {
+          if (!insert.sender_name && insert.sender_id && insert.page_id) {
+            try {
+              // Get page-specific access token from connected_pages
+              const { data: pageData } = await supabase
+                .from('connected_pages')
+                .select('access_token')
+                .eq('workspace_id', workspace_id)
+                .eq('page_id', insert.page_id)
+                .maybeSingle()
+
+              const pageToken = pageData?.access_token || conn?.access_token
+              if (pageToken) {
                 const profileRes = await fetch(
-                  `https://graph.facebook.com/v21.0/${insert.sender_id}?fields=name&access_token=${conn.access_token}`
+                  `https://graph.facebook.com/v21.0/${insert.sender_id}?fields=name,profile_pic&access_token=${pageToken}`
                 )
                 const profile = await profileRes.json()
+                console.log('Profile lookup result:', JSON.stringify(profile))
                 if (profile.name) {
                   insert.sender_name = profile.name
                 }
-              } catch (e) {
-                console.log('Could not fetch sender name:', e)
               }
+            } catch (e) {
+              console.log('Could not fetch sender name:', e)
             }
           }
         }
