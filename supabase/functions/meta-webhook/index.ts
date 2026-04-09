@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
         // Find the workspace with a Facebook connection to associate messages
         const { data: conn } = await supabase
           .from('ad_connections')
-          .select('workspace_id')
+          .select('workspace_id, access_token')
           .eq('platform', 'facebook')
           .limit(1)
           .maybeSingle()
@@ -112,6 +112,25 @@ Deno.serve(async (req) => {
         if (!workspace_id) {
           console.error('No workspace found with Facebook connection')
           return new Response('OK', { status: 200, headers: corsHeaders })
+        }
+
+        // Try to enrich sender names from Graph API
+        if (conn?.access_token) {
+          for (const insert of inserts) {
+            if (!insert.sender_name && insert.sender_id) {
+              try {
+                const profileRes = await fetch(
+                  `https://graph.facebook.com/v21.0/${insert.sender_id}?fields=name&access_token=${conn.access_token}`
+                )
+                const profile = await profileRes.json()
+                if (profile.name) {
+                  insert.sender_name = profile.name
+                }
+              } catch (e) {
+                console.log('Could not fetch sender name:', e)
+              }
+            }
+          }
         }
 
         const rows = inserts.map((i) => ({ ...i, workspace_id }))
