@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
           return new Response('OK', { status: 200, headers: corsHeaders })
         }
 
-        // Try to enrich sender names using Page Access Token (required for PSID lookups)
+        // Try to enrich sender names using Page Access Token
         for (const insert of inserts) {
           if (!insert.sender_name && insert.sender_id && insert.page_id) {
             try {
@@ -131,13 +131,37 @@ Deno.serve(async (req) => {
 
               const pageToken = pageData?.access_token || conn?.access_token
               if (pageToken) {
-                const profileRes = await fetch(
-                  `https://graph.facebook.com/v21.0/${insert.sender_id}?fields=name,profile_pic&access_token=${pageToken}`
-                )
-                const profile = await profileRes.json()
-                console.log('Profile lookup result:', JSON.stringify(profile))
-                if (profile.name) {
-                  insert.sender_name = profile.name
+                // Method 1: Direct PSID lookup (requires pages_messaging)
+                let gotName = false
+                try {
+                  const profileRes = await fetch(
+                    `https://graph.facebook.com/v21.0/${insert.sender_id}?fields=name,profile_pic&access_token=${pageToken}`
+                  )
+                  const profile = await profileRes.json()
+                  if (profile.name) {
+                    insert.sender_name = profile.name
+                    gotName = true
+                    console.log('Got sender name via PSID:', profile.name)
+                  }
+                } catch (_e) { /* fallback below */ }
+
+                // Method 2: Conversations API fallback
+                if (!gotName) {
+                  try {
+                    const convRes = await fetch(
+                      `https://graph.facebook.com/v21.0/${insert.page_id}/conversations?user_id=${insert.sender_id}&fields=participants&access_token=${pageToken}`
+                    )
+                    const convData = await convRes.json()
+                    console.log('Conversations API result:', JSON.stringify(convData).slice(0, 500))
+                    const participants = convData?.data?.[0]?.participants?.data || []
+                    const sender = participants.find((p: any) => p.id === insert.sender_id)
+                    if (sender?.name) {
+                      insert.sender_name = sender.name
+                      console.log('Got sender name via Conversations API:', sender.name)
+                    }
+                  } catch (e2) {
+                    console.log('Conversations API fallback failed:', e2)
+                  }
                 }
               }
             } catch (e) {
