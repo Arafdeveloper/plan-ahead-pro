@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
 import { CampaignTable } from "@/components/dashboard/CampaignTable";
+import type { ParsedCampaign } from "@/lib/csv-parser";
 
 export default function AdsPerformance() {
   const { user } = useAuth();
@@ -210,7 +211,19 @@ export default function AdsPerformance() {
             <CardTitle className="text-base">Campaign Performance</CardTitle>
           </CardHeader>
           <CardContent>
-            <CampaignTable rows={metrics} />
+            <CampaignTable data={metrics.map((m): ParsedCampaign => ({
+              campaign: m.campaign_name || "Unknown",
+              platform: "Facebook",
+              spend: Number(m.spend),
+              impressions: Number(m.impressions),
+              clicks: Number(m.clicks),
+              conversions: Number(m.conversions),
+              revenue: Number(m.revenue),
+              ctr: Number(m.ctr || 0),
+              cpa: Number(m.cpa || 0),
+              roas: Number(m.roas || 0),
+              signal: (m.signal as "scale" | "watch" | "pause") || "watch",
+            }))} />
           </CardContent>
         </Card>
       )}
