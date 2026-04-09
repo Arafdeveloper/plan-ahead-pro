@@ -18,12 +18,16 @@ export interface ParsedCampaign {
 const COLUMN_ALIASES: Record<string, string[]> = {
   campaign: ["campaign", "campaignname", "adname", "adgroupname"],
   platform: ["platform", "source", "channel", "network"],
-  spend: ["spend", "amountspent", "cost", "totalcost"],
-  impressions: ["impressions", "impr", "views", "reach"],
+  spend: ["spend", "amountspent", "amountspentusd", "cost", "totalcost"],
+  impressions: ["impressions", "impr", "views", "reach", "frequency"],
   clicks: ["clicks", "linkclicks", "totalclicks"],
-  conversions: ["conversions", "results", "conv", "purchases", "leads"],
+  conversions: ["conversions", "results", "conv", "purchases", "leads", "orderscreated"],
   revenue: ["revenue", "purchasevalue", "value", "conversionvalue", "roasvalue"],
-  date: ["date", "day", "reportdate", "reportingperiod"],
+  date: ["date", "day", "reportdate", "reportingperiod", "reportingstarts"],
+  cpa: ["costperresults", "costperpurchaseusd", "cpa"],
+  ctr: ["ctrall", "ctr"],
+  roas: ["purchaseroasreturnonadspend", "purchaseroas", "roas"],
+  cpc: ["cpcallusd", "cpccostperlinkclickusd", "cpc"],
 };
 
 function normalizeKey(key: string): string {
