@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDateRange } from "@/contexts/DateRangeContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight } from "lucide-react";
 import { CampaignTable } from "@/components/dashboard/CampaignTable";
+import { format } from "date-fns";
 import type { ParsedCampaign } from "@/lib/csv-parser";
 
 interface FbAdAccount {
@@ -25,6 +27,7 @@ interface FbAdAccount {
 
 export default function AdsPerformance() {
   const { user } = useAuth();
+  const { from, to } = useDateRange();
   const [searchParams] = useSearchParams();
   const [fbConnection, setFbConnection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -33,13 +36,14 @@ export default function AdsPerformance() {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
 
-  // Account selector state
   const [showAccountPicker, setShowAccountPicker] = useState(false);
   const [adAccounts, setAdAccounts] = useState<FbAdAccount[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [selectingAccount, setSelectingAccount] = useState<string | null>(null);
 
-  // Handle OAuth callback params
+  const fromStr = format(from, "yyyy-MM-dd");
+  const toStr = format(to, "yyyy-MM-dd");
+
   useEffect(() => {
     if (searchParams.get("fb_connected") === "true") {
       toast({ title: "Facebook Ads connected!", description: "Your account has been linked successfully." });
@@ -49,10 +53,11 @@ export default function AdsPerformance() {
     }
   }, [searchParams]);
 
-  // Load workspace and connection
+  // Load workspace, connection, and metrics
   useEffect(() => {
     if (!user) return;
     (async () => {
+      setLoading(true);
       const { data: members } = await supabase
         .from("workspace_members")
         .select("workspace_id")
@@ -77,13 +82,15 @@ export default function AdsPerformance() {
         .select("*")
         .eq("workspace_id", wsId)
         .eq("platform", "facebook")
+        .gte("date", fromStr)
+        .lte("date", toStr)
         .order("date", { ascending: false })
-        .limit(100);
+        .limit(500);
 
       setMetrics(metricsData || []);
       setLoading(false);
     })();
-  }, [user, searchParams]);
+  }, [user, searchParams, fromStr, toStr]);
 
   const handleConnectFacebook = async () => {
     if (!workspaceId) return;
@@ -137,8 +144,10 @@ export default function AdsPerformance() {
         .select("*")
         .eq("workspace_id", workspaceId)
         .eq("platform", "facebook")
+        .gte("date", fromStr)
+        .lte("date", toStr)
         .order("date", { ascending: false })
-        .limit(100);
+        .limit(500);
       setMetrics(metricsData || []);
     } catch (e: any) {
       toast({ title: "Sync failed", description: e.message, variant: "destructive" });
@@ -216,7 +225,9 @@ export default function AdsPerformance() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Ads Performance</h1>
-          <p className="text-sm text-muted-foreground mt-1">Connect your ad accounts and monitor campaign metrics.</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Showing data from {format(from, "MMM d")} to {format(to, "MMM d, yyyy")}
+          </p>
         </div>
         {fbConnection && (
           <Button onClick={handleSyncMetrics} disabled={syncing} variant="outline" size="sm">
