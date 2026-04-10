@@ -28,6 +28,7 @@ interface Conversation {
   platform: Platform;
   sender_id: string;
   sender_name: string | null;
+  sender_profile_pic: string | null;
   message: string;
   direction: string;
   is_read: boolean;
@@ -50,6 +51,7 @@ interface GroupedThread {
   sender_id: string;
   platform: Platform;
   sender_name: string;
+  sender_profile_pic: string | null;
   lastMessage: string;
   lastTime: string;
   unreadCount: number;
@@ -184,6 +186,7 @@ export default function SocialLeads() {
           sender_id: c.sender_id,
           platform: c.platform,
           sender_name: formatSenderName(c.sender_name, c.sender_id),
+          sender_profile_pic: c.sender_profile_pic || null,
           lastMessage: c.message,
           lastTime: c.created_at,
           unreadCount: 0,
