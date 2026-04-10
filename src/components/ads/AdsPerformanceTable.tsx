@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -22,12 +28,14 @@ import {
   getPrimaryConversion,
   type AdColumnDef,
 } from "@/lib/ad-columns";
+import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { supabase } from "@/integrations/supabase/client";
 
 interface AdsPerformanceTableProps {
   data: any[];
   workspaceId: string | null;
+  signalFilter?: SignalLevel | "all";
 }
 
 function formatCurrency(v: number): string {
@@ -61,7 +69,6 @@ function aggregateByCampaign(rows: any[]): any[] {
         clicks: 0,
         conversions: 0,
         revenue: 0,
-        // Aggregate meta_raw actions
         _actions: {} as Record<string, number>,
         _action_values: {} as Record<string, number>,
         _cost_per_action: {} as Record<string, number>,
@@ -84,23 +91,19 @@ function aggregateByCampaign(rows: any[]): any[] {
     if (mr) {
       agg._reach += Number(mr.reach) || 0;
       agg._frequency_sum += Number(mr.frequency) || 0;
-
       for (const a of (mr.actions || [])) {
         agg._actions[a.action_type] = (agg._actions[a.action_type] || 0) + parseInt(a.value || '0');
       }
       for (const a of (mr.action_values || [])) {
         agg._action_values[a.action_type] = (agg._action_values[a.action_type] || 0) + parseFloat(a.value || '0');
       }
-      // Keep latest meta_raw for rankings etc.
       agg._meta_raw_latest = mr;
     }
   }
 
-  // Build final meta_raw for each campaign
   return Array.from(map.values()).map(agg => {
     const actions = Object.entries(agg._actions).map(([action_type, value]) => ({ action_type, value: String(value) }));
     const action_values = Object.entries(agg._action_values).map(([action_type, value]) => ({ action_type, value: String(value) }));
-    // Compute cost_per_action from spend / actions
     const cost_per_action_type = actions.map(a => ({
       action_type: a.action_type,
       value: String(parseInt(a.value) > 0 ? (agg.spend / parseInt(a.value)).toFixed(2) : '0'),
@@ -116,11 +119,10 @@ function aggregateByCampaign(rows: any[]): any[] {
       cpc: agg.clicks > 0 ? agg.spend / agg.clicks : 0,
       cpm: agg.impressions > 0 ? (agg.spend / agg.impressions) * 1000 : 0,
       ctr: agg.impressions > 0 ? (agg.clicks / agg.impressions) * 100 : 0,
-      unique_clicks: 0, // Can't sum unique
+      unique_clicks: 0,
       unique_ctr: 0,
     };
 
-    // Clean up temp
     delete agg._actions;
     delete agg._action_values;
     delete agg._cost_per_action;
@@ -132,6 +134,39 @@ function aggregateByCampaign(rows: any[]): any[] {
   });
 }
 
+function SignalBadgeInline({ row }: { row: any }) {
+  const signal = computeSignal(row);
+  if (signal.level === "none") return null;
+  const colors = SIGNAL_COLORS[signal.level];
+
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-px ml-1.5 shrink-0 cursor-default",
+              colors.bg, colors.text
+            )}
+            style={{ fontSize: "10px", maxWidth: "70px", fontWeight: 600 }}
+          >
+            {colors.dot} {signal.label}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent
+          side="bottom"
+          align="start"
+          className="max-w-[220px] rounded-lg border-0 px-3 py-2.5 shadow-xl"
+          style={{ backgroundColor: "#0f1117", color: "#fff", zIndex: 100 }}
+        >
+          <p className="text-xs font-medium leading-relaxed">{signal.reason}</p>
+          <p className="text-[11px] mt-1.5 opacity-80 leading-relaxed">{signal.recommendation}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 function renderCell(col: AdColumnDef, row: any): React.ReactNode {
   const mr = row.meta_raw || {};
 
@@ -140,9 +175,12 @@ function renderCell(col: AdColumnDef, row: any): React.ReactNode {
       return <Switch checked={row.effective_status === 'ACTIVE'} className="data-[state=checked]:bg-primary" />;
     case 'campaign_name':
       return (
-        <div className="max-w-[220px]">
-          <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
-          {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
+        <div className="flex items-center max-w-[220px]">
+          <div className="min-w-0">
+            <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
+            {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
+          </div>
+          <SignalBadgeInline row={row} />
         </div>
       );
     case 'results': {
@@ -191,7 +229,6 @@ function renderCell(col: AdColumnDef, row: any): React.ReactNode {
       break;
   }
 
-  // Format-based rendering
   switch (col.format) {
     case 'action':
       return formatNumber(getAction(mr, col.actionType!));
@@ -214,14 +251,14 @@ function renderCell(col: AdColumnDef, row: any): React.ReactNode {
     case 'ranking': {
       const v = col.metaRawKey ? mr[col.metaRawKey] : null;
       if (!v || v === 'UNKNOWN') return "—";
-      const colors: Record<string, string> = {
+      const colorMap: Record<string, string> = {
         'ABOVE_AVERAGE_35': 'text-success',
         'AVERAGE': 'text-warning',
         'BELOW_AVERAGE_35': 'text-destructive',
         'BELOW_AVERAGE_20': 'text-destructive',
         'BELOW_AVERAGE_10': 'text-destructive',
       };
-      return <span className={cn("text-xs font-medium", colors[v] || "")}>{v.replace(/_/g, ' ').toLowerCase()}</span>;
+      return <span className={cn("text-xs font-medium", colorMap[v] || "")}>{v.replace(/_/g, ' ').toLowerCase()}</span>;
     }
     case 'time': {
       const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : 0;
@@ -255,7 +292,7 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
   return Number(row[col.key]) || 0;
 }
 
-export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTableProps) {
+export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }: AdsPerformanceTableProps) {
   const [columnKeys, setColumnKeys] = useState<string[]>(DEFAULT_COLUMN_KEYS);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
@@ -263,7 +300,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [activePreset, setActivePreset] = useState("default");
 
-  // Load preferences from Supabase
   useEffect(() => {
     if (!workspaceId) return;
     (async () => {
@@ -282,7 +318,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
     })();
   }, [workspaceId]);
 
-  // Save preferences
   const savePreferences = async (keys: string[]) => {
     if (!workspaceId) return;
     const { data: { user } } = await supabase.auth.getUser();
@@ -312,15 +347,21 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
 
+  // Apply signal filter
+  const filtered = useMemo(() => {
+    if (signalFilter === "all") return aggregated;
+    return aggregated.filter(row => computeSignal(row).level === signalFilter);
+  }, [aggregated, signalFilter]);
+
   const sorted = useMemo(() => {
     const col = getColumnDef(sortKey);
-    if (!col) return aggregated;
-    return [...aggregated].sort((a, b) => {
+    if (!col) return filtered;
+    return [...filtered].sort((a, b) => {
       const aVal = getCellNumericValue(col, a);
       const bVal = getCellNumericValue(col, b);
       return sortAsc ? aVal - bVal : bVal - aVal;
     });
-  }, [aggregated, sortKey, sortAsc]);
+  }, [filtered, sortKey, sortAsc]);
 
   const columns = columnKeys.map(k => getColumnDef(k)).filter(Boolean) as AdColumnDef[];
   const stickyColumns = columns.filter(c => c.sticky);
@@ -344,7 +385,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
     else setSelectedRows(new Set(sorted.map(r => r.campaign_id || r.campaign_name)));
   };
 
-  // Summary row
   const summaryRow = useMemo(() => {
     if (sorted.length === 0) return null;
     const sum = { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0 };
@@ -358,7 +398,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
     return sum;
   }, [sorted]);
 
-  // CSV Export
   const handleExport = () => {
     const headers = columns.filter(c => c.key !== 'toggle').map(c => c.label);
     const csvRows = [headers.join(",")];
@@ -378,6 +417,16 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  // Compute signal counts for filter badge counts
+  const signalCounts = useMemo(() => {
+    const counts = { critical: 0, warning: 0, positive: 0, none: 0 };
+    for (const row of aggregated) {
+      const s = computeSignal(row);
+      counts[s.level]++;
+    }
+    return counts;
+  }, [aggregated]);
 
   return (
     <div className="space-y-3">
@@ -416,7 +465,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                {/* Checkbox */}
                 <th className="sticky left-0 z-20 bg-muted/30 px-3 py-2.5 w-10">
                   <Checkbox
                     checked={sorted.length > 0 && selectedRows.size === sorted.length}
@@ -424,7 +472,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
                     className="h-3.5 w-3.5"
                   />
                 </th>
-                {/* Sticky columns */}
                 {stickyColumns.map((col, i) => {
                   const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                   return (
@@ -444,7 +491,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
                     </th>
                   );
                 })}
-                {/* Scrollable columns */}
                 {scrollColumns.map(col => (
                   <th
                     key={col.key}
@@ -463,8 +509,19 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
               {sorted.map((row, idx) => {
                 const rowId = row.campaign_id || row.campaign_name;
                 const isSelected = selectedRows.has(rowId);
+                const signal = computeSignal(row);
+                const borderColor = SIGNAL_COLORS[signal.level].border;
                 return (
-                  <tr key={rowId + idx} className={cn("border-b border-border last:border-0 transition-colors", isSelected ? "bg-primary/5" : "hover:bg-muted/50")}>
+                  <tr
+                    key={rowId + idx}
+                    className={cn(
+                      "border-b border-border last:border-0 transition-colors",
+                      isSelected ? "bg-primary/5" : "hover:bg-muted/50"
+                    )}
+                    style={{
+                      borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
+                    }}
+                  >
                     <td className="sticky left-0 z-10 bg-card px-3 py-2.5">
                       <Checkbox
                         checked={isSelected}
@@ -496,7 +553,6 @@ export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTablePr
                 </tr>
               )}
             </tbody>
-            {/* Summary row */}
             {summaryRow && sorted.length > 0 && (
               <tfoot>
                 <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
