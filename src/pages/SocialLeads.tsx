@@ -87,6 +87,7 @@ export default function SocialLeads() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [syncingPages, setSyncingPages] = useState(false);
   const [connectedPages, setConnectedPages] = useState<ConnectedPage[]>([]);
   const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
   const [loadingPages, setLoadingPages] = useState(false);
@@ -330,9 +331,55 @@ export default function SocialLeads() {
                     .order("created_at", { ascending: true });
                   if (error) throw error;
                   setConversations((data as Conversation[]) || []);
-
-                  const { data: { session: sess } } = await supabase.auth.getSession();
-                  if (sess?.access_token) {
+                  toast.success("Inbox synced!");
+                } catch {
+                  toast.error("Sync failed");
+                }
+                setSyncing(false);
+              }}
+            >
+              {syncing ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+              Sync
+            </Button>
+          </div>
+          {/* Page Selector */}
+          {connectedPages.length > 0 && (
+            <div className="space-y-1">
+              <PageSelector
+                pages={connectedPages}
+                selectedPageIds={selectedPageIds}
+                onTogglePage={(pageId) => {
+                  if (pageId === "all") {
+                    setSelectedPageIds([]);
+                  } else {
+                    setSelectedPageIds((prev) =>
+                      prev.includes(pageId)
+                        ? prev.filter((id) => id !== pageId)
+                        : [...prev, pageId]
+                    );
+                  }
+                }}
+                unreadCounts={(() => {
+                  const counts: Record<string, number> = {};
+                  conversations.forEach((c) => {
+                    if (c.page_id && !c.is_read && c.direction === "inbound") {
+                      counts[c.page_id] = (counts[c.page_id] || 0) + 1;
+                    }
+                  });
+                  return counts;
+                })()}
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 text-[10px] gap-1 text-muted-foreground hover:text-foreground w-full"
+                disabled={syncingPages || !workspaceId}
+                onClick={async () => {
+                  if (!workspaceId) return;
+                  setSyncingPages(true);
+                  try {
+                    const { data: { session: sess } } = await supabase.auth.getSession();
+                    if (!sess?.access_token) throw new Error("Not authenticated");
                     const res = await fetch(
                       `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/facebook-list-pages`,
                       {
@@ -353,45 +400,17 @@ export default function SocialLeads() {
                         .eq("workspace_id", workspaceId);
                       setConnectedPages((pgs as ConnectedPage[]) || []);
                     }
+                    toast.success(`${pageData.pages?.length || 0} pages synced from Meta`);
+                  } catch {
+                    toast.error("Failed to sync pages");
                   }
-
-                  toast.success("Inbox synced!");
-                } catch {
-                  toast.error("Sync failed");
-                }
-                setSyncing(false);
-              }}
-            >
-              {syncing ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-              Sync
-            </Button>
-          </div>
-          {/* Page Selector */}
-          {connectedPages.length > 0 && (
-            <PageSelector
-              pages={connectedPages}
-              selectedPageIds={selectedPageIds}
-              onTogglePage={(pageId) => {
-                if (pageId === "all") {
-                  setSelectedPageIds([]);
-                } else {
-                  setSelectedPageIds((prev) =>
-                    prev.includes(pageId)
-                      ? prev.filter((id) => id !== pageId)
-                      : [...prev, pageId]
-                  );
-                }
-              }}
-              unreadCounts={(() => {
-                const counts: Record<string, number> = {};
-                conversations.forEach((c) => {
-                  if (c.page_id && !c.is_read && c.direction === "inbound") {
-                    counts[c.page_id] = (counts[c.page_id] || 0) + 1;
-                  }
-                });
-                return counts;
-              })()}
-            />
+                  setSyncingPages(false);
+                }}
+              >
+                {syncingPages ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <RefreshCw className="h-2.5 w-2.5" />}
+                Sync Pages from Meta
+              </Button>
+            </div>
           )}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
