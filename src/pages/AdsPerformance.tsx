@@ -15,9 +15,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight } from "lucide-react";
-import { CampaignTable } from "@/components/dashboard/CampaignTable";
+import { AdsPerformanceTable } from "@/components/ads/AdsPerformanceTable";
 import { format } from "date-fns";
-import type { ParsedCampaign } from "@/lib/csv-parser";
 
 interface FbAdAccount {
   id: string;
