@@ -344,30 +344,73 @@ export default function SocialLeads() {
           </div>
           {/* Page Selector */}
           {connectedPages.length > 0 && (
-            <PageSelector
-              pages={connectedPages}
-              selectedPageIds={selectedPageIds}
-              onTogglePage={(pageId) => {
-                if (pageId === "all") {
-                  setSelectedPageIds([]);
-                } else {
-                  setSelectedPageIds((prev) =>
-                    prev.includes(pageId)
-                      ? prev.filter((id) => id !== pageId)
-                      : [...prev, pageId]
-                  );
-                }
-              }}
-              unreadCounts={(() => {
-                const counts: Record<string, number> = {};
-                conversations.forEach((c) => {
-                  if (c.page_id && !c.is_read && c.direction === "inbound") {
-                    counts[c.page_id] = (counts[c.page_id] || 0) + 1;
+            <div className="space-y-1">
+              <PageSelector
+                pages={connectedPages}
+                selectedPageIds={selectedPageIds}
+                onTogglePage={(pageId) => {
+                  if (pageId === "all") {
+                    setSelectedPageIds([]);
+                  } else {
+                    setSelectedPageIds((prev) =>
+                      prev.includes(pageId)
+                        ? prev.filter((id) => id !== pageId)
+                        : [...prev, pageId]
+                    );
                   }
-                });
-                return counts;
-              })()}
-            />
+                }}
+                unreadCounts={(() => {
+                  const counts: Record<string, number> = {};
+                  conversations.forEach((c) => {
+                    if (c.page_id && !c.is_read && c.direction === "inbound") {
+                      counts[c.page_id] = (counts[c.page_id] || 0) + 1;
+                    }
+                  });
+                  return counts;
+                })()}
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 text-[10px] gap-1 text-muted-foreground hover:text-foreground w-full"
+                disabled={syncingPages || !workspaceId}
+                onClick={async () => {
+                  if (!workspaceId) return;
+                  setSyncingPages(true);
+                  try {
+                    const { data: { session: sess } } = await supabase.auth.getSession();
+                    if (!sess?.access_token) throw new Error("Not authenticated");
+                    const res = await fetch(
+                      `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/facebook-list-pages`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: `Bearer ${sess.access_token}`,
+                          apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+                        },
+                        body: JSON.stringify({ workspace_id: workspaceId }),
+                      }
+                    );
+                    const pageData = await res.json();
+                    if (pageData.pages?.length) {
+                      const { data: pgs } = await supabase
+                        .from("connected_pages")
+                        .select("id, page_id, page_name, page_picture_url, platform, fan_count, is_active")
+                        .eq("workspace_id", workspaceId);
+                      setConnectedPages((pgs as ConnectedPage[]) || []);
+                    }
+                    toast.success(`${pageData.pages?.length || 0} pages synced from Meta`);
+                  } catch {
+                    toast.error("Failed to sync pages");
+                  }
+                  setSyncingPages(false);
+                }}
+              >
+                {syncingPages ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <RefreshCw className="h-2.5 w-2.5" />}
+                Sync Pages from Meta
+              </Button>
+            </div>
           )}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
