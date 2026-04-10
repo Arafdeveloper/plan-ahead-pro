@@ -31,6 +31,7 @@ import {
 import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
 import { evaluateRules, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
+import { SignalDetailPanel } from "./SignalDetailPanel";
 import { supabase } from "@/integrations/supabase/client";
 
 interface AdsPerformanceTableProps {
@@ -146,7 +147,7 @@ function getRowSignal(row: any, signalRules?: SignalRule[]): { level: SignalLeve
   return computeSignal(row);
 }
 
-function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: SignalRule[] }) {
+function SignalBadgeInline({ row, signalRules, onClick }: { row: any; signalRules?: SignalRule[]; onClick?: (row: any, signal: any) => void }) {
   const signal = getRowSignal(row, signalRules);
   if (signal.level === "none") return null;
   const colors = SIGNAL_COLORS[signal.level];
@@ -156,8 +157,9 @@ function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: Signa
       <Tooltip>
         <TooltipTrigger asChild>
           <span
+            onClick={(e) => { e.stopPropagation(); onClick?.(row, signal); }}
             className={cn(
-              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-px ml-1.5 shrink-0 cursor-default",
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-px ml-1.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity",
               colors.bg, colors.text
             )}
             style={{ fontSize: "10px", maxWidth: "70px", fontWeight: 600 }}
@@ -179,7 +181,7 @@ function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: Signa
   );
 }
 
-function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[]): React.ReactNode {
+function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void): React.ReactNode {
   const mr = row.meta_raw || {};
 
   switch (col.key) {
@@ -192,7 +194,7 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[]): Rea
             <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
             {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
           </div>
-          <SignalBadgeInline row={row} signalRules={signalRules} />
+          <SignalBadgeInline row={row} signalRules={signalRules} onClick={onSignalClick} />
         </div>
       );
     case 'results': {
@@ -311,6 +313,13 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [activePreset, setActivePreset] = useState("default");
+  const [detailRow, setDetailRow] = useState<any | null>(null);
+  const [detailSignal, setDetailSignal] = useState<any | null>(null);
+
+  const handleSignalClick = (row: any, signal: any) => {
+    setDetailRow(row);
+    setDetailSignal(signal);
+  };
 
   useEffect(() => {
     if (!workspaceId) return;
@@ -545,13 +554,13 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                       return (
                         <td key={col.key} className="sticky z-10 bg-card px-3 py-2.5" style={{ left: leftOffset }}>
-                          {renderCell(col, row, signalRules)}
+                         {renderCell(col, row, signalRules, handleSignalClick)}
                         </td>
                       );
                     })}
                     {scrollColumns.map(col => (
                       <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
-                        {renderCell(col, row, signalRules)}
+                        {renderCell(col, row, signalRules, handleSignalClick)}
                       </td>
                     ))}
                   </tr>
@@ -602,6 +611,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
         onApply={handleApplyColumns}
       />
       {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
+
+      {/* Signal Detail Panel */}
+      <SignalDetailPanel
+        open={!!detailRow && !!detailSignal}
+        onClose={() => { setDetailRow(null); setDetailSignal(null); }}
+        row={detailRow}
+        signal={detailSignal || { level: "none", label: "", reason: "", recommendation: "" }}
+      />
     </div>
   );
 }
