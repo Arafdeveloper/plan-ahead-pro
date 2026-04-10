@@ -62,14 +62,15 @@ export function RuleBuilderModal({ open, onClose, onSave, editingRule }: RuleBui
 
   const metricConditions = conditions.filter((c): c is RuleCondition => !("logic" in c));
 
-  const updateCondition = (idx: number, field: keyof RuleCondition, value: any) => {
-    // Find the actual index in the conditions array
+  const updateCondition = (idx: number, field: keyof RuleCondition, value: string | number) => {
     let metricIdx = 0;
     const newConditions = [...conditions];
     for (let i = 0; i < newConditions.length; i++) {
       if (!("logic" in newConditions[i])) {
         if (metricIdx === idx) {
-          (newConditions[i] as RuleCondition)[field] = value;
+          const cond = { ...(newConditions[i] as RuleCondition) };
+          (cond as any)[field] = value;
+          newConditions[i] = cond;
           break;
         }
         metricIdx++;
