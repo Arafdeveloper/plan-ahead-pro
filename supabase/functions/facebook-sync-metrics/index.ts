@@ -14,8 +14,7 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'Not authenticated' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
@@ -28,26 +27,22 @@ Deno.serve(async (req) => {
     const { data: { user }, error: userError } = await supabaseUser.auth.getUser()
     if (userError || !user) {
       return new Response(JSON.stringify({ error: 'Invalid session' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
     const { workspace_id } = await req.json()
     if (!workspace_id) {
       return new Response(JSON.stringify({ error: 'workspace_id required' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    // Use service role to read connection (has access_token)
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    // Verify user is workspace member
     const { data: membership } = await supabase
       .from('workspace_members')
       .select('id')
@@ -57,8 +52,7 @@ Deno.serve(async (req) => {
 
     if (!membership) {
       return new Response(JSON.stringify({ error: 'Not a workspace member' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
@@ -71,12 +65,10 @@ Deno.serve(async (req) => {
 
     if (!connection?.access_token) {
       return new Response(JSON.stringify({ error: 'No Facebook connection found' }), {
-        status: 404,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    // Fetch campaigns from last 30 days
     const today = new Date()
     const thirtyDaysAgo = new Date(today)
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
@@ -88,23 +80,56 @@ Deno.serve(async (req) => {
       ? connection.account_id
       : `act_${connection.account_id}`
 
+    // Fetch all Meta API fields
+    const fields = [
+      'campaign_id', 'campaign_name', 'objective', 'spend', 'impressions',
+      'reach', 'frequency', 'clicks', 'unique_clicks', 'ctr', 'unique_ctr',
+      'cpc', 'cpm', 'cpp', 'actions', 'action_values', 'cost_per_action_type',
+      'unique_actions', 'cost_per_unique_action_type', 'website_purchase_roas',
+      'purchase_roas', 'outbound_clicks', 'outbound_clicks_ctr',
+      'cost_per_outbound_click', 'video_thruplay_watched_actions',
+      'video_p25_watched_actions', 'video_p50_watched_actions',
+      'video_p75_watched_actions', 'video_p100_watched_actions',
+      'video_avg_time_watched_actions', 'quality_ranking',
+      'engagement_rate_ranking', 'conversion_rate_ranking'
+    ].join(',')
+
     const insightsUrl = `https://graph.facebook.com/v21.0/${accountId}/insights?` +
-      `fields=campaign_id,campaign_name,spend,impressions,clicks,actions,action_values,ctr,cpc` +
+      `fields=${fields}` +
       `&time_range={"since":"${since}","until":"${until}"}` +
       `&time_increment=1` +
       `&level=campaign` +
       `&limit=500` +
       `&access_token=${connection.access_token}`
 
-    const insightsRes = await fetch(insightsUrl)
+    // Also fetch campaign statuses
+    const campaignsUrl = `https://graph.facebook.com/v21.0/${accountId}/campaigns?` +
+      `fields=id,name,status,effective_status,daily_budget,lifetime_budget,budget_remaining,objective` +
+      `&limit=500` +
+      `&access_token=${connection.access_token}`
+
+    const [insightsRes, campaignsRes] = await Promise.all([
+      fetch(insightsUrl),
+      fetch(campaignsUrl),
+    ])
+
     const insightsData = await insightsRes.json()
+    const campaignsData = await campaignsRes.json()
 
     if (insightsData.error) {
       console.error('Facebook API error:', insightsData.error)
       return new Response(JSON.stringify({ error: insightsData.error.message }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // Build campaign status map
+    const campaignStatusMap: Record<string, { effective_status: string; objective: string }> = {}
+    for (const c of (campaignsData.data || [])) {
+      campaignStatusMap[c.id] = {
+        effective_status: c.effective_status || c.status || 'UNKNOWN',
+        objective: c.objective || '',
+      }
     }
 
     const rows = (insightsData.data || []).map((row: any) => {
@@ -113,6 +138,7 @@ Deno.serve(async (req) => {
       const conversions = parseInt(purchases?.value || '0')
       const revenue = parseFloat(purchaseValue?.value || '0')
       const spend = parseFloat(row.spend || '0')
+      const campaignInfo = campaignStatusMap[row.campaign_id] || {}
 
       return {
         workspace_id,
@@ -126,11 +152,41 @@ Deno.serve(async (req) => {
         conversions,
         revenue,
         source: 'api',
+        objective: campaignInfo.objective || row.objective || null,
+        effective_status: campaignInfo.effective_status || null,
+        meta_raw: {
+          reach: parseInt(row.reach || '0'),
+          frequency: parseFloat(row.frequency || '0'),
+          unique_clicks: parseInt(row.unique_clicks || '0'),
+          ctr: parseFloat(row.ctr || '0'),
+          unique_ctr: parseFloat(row.unique_ctr || '0'),
+          cpc: parseFloat(row.cpc || '0'),
+          cpm: parseFloat(row.cpm || '0'),
+          cpp: parseFloat(row.cpp || '0'),
+          actions: row.actions || [],
+          action_values: row.action_values || [],
+          cost_per_action_type: row.cost_per_action_type || [],
+          unique_actions: row.unique_actions || [],
+          cost_per_unique_action_type: row.cost_per_unique_action_type || [],
+          website_purchase_roas: row.website_purchase_roas || [],
+          purchase_roas: row.purchase_roas || [],
+          outbound_clicks: row.outbound_clicks || [],
+          outbound_clicks_ctr: row.outbound_clicks_ctr || [],
+          cost_per_outbound_click: row.cost_per_outbound_click || [],
+          video_thruplay_watched_actions: row.video_thruplay_watched_actions || [],
+          video_p25_watched_actions: row.video_p25_watched_actions || [],
+          video_p50_watched_actions: row.video_p50_watched_actions || [],
+          video_p75_watched_actions: row.video_p75_watched_actions || [],
+          video_p100_watched_actions: row.video_p100_watched_actions || [],
+          video_avg_time_watched_actions: row.video_avg_time_watched_actions || [],
+          quality_ranking: row.quality_ranking || null,
+          engagement_rate_ranking: row.engagement_rate_ranking || null,
+          conversion_rate_ranking: row.conversion_rate_ranking || null,
+        },
       }
     })
 
     if (rows.length > 0) {
-      // Delete existing API-sourced data for this date range
       await supabase
         .from('ad_metrics')
         .delete()
@@ -147,21 +203,18 @@ Deno.serve(async (req) => {
       if (insertError) {
         console.error('Insert error:', insertError)
         return new Response(JSON.stringify({ error: 'Failed to save metrics' }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })
       }
     }
 
     return new Response(JSON.stringify({ success: true, rows_synced: rows.length }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error) {
     console.error('Sync error:', error)
     return new Response(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
 })

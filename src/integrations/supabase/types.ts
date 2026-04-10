@@ -75,8 +75,11 @@ export type Database = {
           created_at: string
           ctr: number | null
           date: string
+          effective_status: string | null
           id: string
           impressions: number
+          meta_raw: Json | null
+          objective: string | null
           platform: string
           revenue: number
           roas: number | null
@@ -99,8 +102,11 @@ export type Database = {
           created_at?: string
           ctr?: number | null
           date: string
+          effective_status?: string | null
           id?: string
           impressions?: number
+          meta_raw?: Json | null
+          objective?: string | null
           platform: string
           revenue?: number
           roas?: number | null
@@ -123,8 +129,11 @@ export type Database = {
           created_at?: string
           ctr?: number | null
           date?: string
+          effective_status?: string | null
           id?: string
           impressions?: number
+          meta_raw?: Json | null
+          objective?: string | null
           platform?: string
           revenue?: number
           roas?: number | null
@@ -144,6 +153,44 @@ export type Database = {
           },
           {
             foreignKeyName: "ad_metrics_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      column_preferences: {
+        Row: {
+          columns: Json
+          created_at: string
+          id: string
+          preset_name: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          columns?: Json
+          created_at?: string
+          id?: string
+          preset_name?: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          columns?: Json
+          created_at?: string
+          id?: string
+          preset_name?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "column_preferences_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"

@@ -1,0 +1,539 @@
+import { useState, useMemo, useEffect } from "react";
+import { cn } from "@/lib/utils";
+import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  ALL_COLUMNS,
+  DEFAULT_COLUMN_KEYS,
+  COLUMN_PRESETS,
+  getColumnDef,
+  getAction,
+  getActionValue,
+  getCostPerAction,
+  getMetaRawValue,
+  getPrimaryConversion,
+  type AdColumnDef,
+} from "@/lib/ad-columns";
+import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
+import { supabase } from "@/integrations/supabase/client";
+
+interface AdsPerformanceTableProps {
+  data: any[];
+  workspaceId: string | null;
+}
+
+function formatCurrency(v: number): string {
+  if (!v && v !== 0) return "—";
+  return "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatNumber(v: number): string {
+  if (!v && v !== 0) return "—";
+  return v.toLocaleString();
+}
+
+function formatPercent(v: number): string {
+  if (!v && v !== 0) return "—";
+  return v.toFixed(2) + "%";
+}
+
+// Aggregate metrics per campaign across all date rows
+function aggregateByCampaign(rows: any[]): any[] {
+  const map = new Map<string, any>();
+  for (const row of rows) {
+    const key = row.campaign_id || row.campaign_name || "Unknown";
+    if (!map.has(key)) {
+      map.set(key, {
+        campaign_id: row.campaign_id,
+        campaign_name: row.campaign_name || "Unknown",
+        objective: row.objective,
+        effective_status: row.effective_status,
+        spend: 0,
+        impressions: 0,
+        clicks: 0,
+        conversions: 0,
+        revenue: 0,
+        // Aggregate meta_raw actions
+        _actions: {} as Record<string, number>,
+        _action_values: {} as Record<string, number>,
+        _cost_per_action: {} as Record<string, number>,
+        _reach: 0,
+        _frequency_sum: 0,
+        _days: 0,
+        _meta_raw_latest: row.meta_raw,
+        meta_raw: null as any,
+      });
+    }
+    const agg = map.get(key)!;
+    agg.spend += Number(row.spend) || 0;
+    agg.impressions += Number(row.impressions) || 0;
+    agg.clicks += Number(row.clicks) || 0;
+    agg.conversions += Number(row.conversions) || 0;
+    agg.revenue += Number(row.revenue) || 0;
+    agg._days += 1;
+
+    const mr = row.meta_raw;
+    if (mr) {
+      agg._reach += Number(mr.reach) || 0;
+      agg._frequency_sum += Number(mr.frequency) || 0;
+
+      for (const a of (mr.actions || [])) {
+        agg._actions[a.action_type] = (agg._actions[a.action_type] || 0) + parseInt(a.value || '0');
+      }
+      for (const a of (mr.action_values || [])) {
+        agg._action_values[a.action_type] = (agg._action_values[a.action_type] || 0) + parseFloat(a.value || '0');
+      }
+      // Keep latest meta_raw for rankings etc.
+      agg._meta_raw_latest = mr;
+    }
+  }
+
+  // Build final meta_raw for each campaign
+  return Array.from(map.values()).map(agg => {
+    const actions = Object.entries(agg._actions).map(([action_type, value]) => ({ action_type, value: String(value) }));
+    const action_values = Object.entries(agg._action_values).map(([action_type, value]) => ({ action_type, value: String(value) }));
+    // Compute cost_per_action from spend / actions
+    const cost_per_action_type = actions.map(a => ({
+      action_type: a.action_type,
+      value: String(parseInt(a.value) > 0 ? (agg.spend / parseInt(a.value)).toFixed(2) : '0'),
+    }));
+
+    agg.meta_raw = {
+      ...(agg._meta_raw_latest || {}),
+      actions,
+      action_values,
+      cost_per_action_type,
+      reach: agg._reach,
+      frequency: agg._days > 0 ? (agg._frequency_sum / agg._days) : 0,
+      cpc: agg.clicks > 0 ? agg.spend / agg.clicks : 0,
+      cpm: agg.impressions > 0 ? (agg.spend / agg.impressions) * 1000 : 0,
+      ctr: agg.impressions > 0 ? (agg.clicks / agg.impressions) * 100 : 0,
+      unique_clicks: 0, // Can't sum unique
+      unique_ctr: 0,
+    };
+
+    // Clean up temp
+    delete agg._actions;
+    delete agg._action_values;
+    delete agg._cost_per_action;
+    delete agg._reach;
+    delete agg._frequency_sum;
+    delete agg._days;
+    delete agg._meta_raw_latest;
+    return agg;
+  });
+}
+
+function renderCell(col: AdColumnDef, row: any): React.ReactNode {
+  const mr = row.meta_raw || {};
+
+  switch (col.key) {
+    case 'toggle':
+      return <Switch checked={row.effective_status === 'ACTIVE'} className="data-[state=checked]:bg-primary" />;
+    case 'campaign_name':
+      return (
+        <div className="max-w-[220px]">
+          <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
+          {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
+        </div>
+      );
+    case 'results': {
+      const pc = getPrimaryConversion(mr, row.objective);
+      return (
+        <div>
+          <div className="font-medium text-sm">{formatNumber(pc.count)}</div>
+          <div className="text-[10px] text-muted-foreground">{pc.label}</div>
+        </div>
+      );
+    }
+    case 'cost_per_result': {
+      const pc = getPrimaryConversion(mr, row.objective);
+      const cost = pc.count > 0 ? row.spend / pc.count : 0;
+      return (
+        <div>
+          <div className="font-medium text-sm">{cost > 0 ? formatCurrency(cost) : '—'}</div>
+          <div className="text-[10px] text-muted-foreground">Per {pc.label}</div>
+        </div>
+      );
+    }
+    case 'spend':
+      return <span className="font-medium">{formatCurrency(row.spend)}</span>;
+    case 'impressions':
+      return formatNumber(row.impressions);
+    case 'clicks':
+      return formatNumber(row.clicks);
+    case 'roas': {
+      const roas = row.spend > 0 ? row.revenue / row.spend : 0;
+      const roasFromMeta = mr.website_purchase_roas?.[0]?.value;
+      const val = roasFromMeta ? parseFloat(roasFromMeta) : roas;
+      return (
+        <span className={cn("font-medium", val >= 3 ? "text-success" : val >= 1 ? "text-warning" : "text-destructive")}>
+          {val > 0 ? val.toFixed(2) + "x" : "—"}
+        </span>
+      );
+    }
+    case 'ctr':
+      return formatPercent(mr.ctr || (row.impressions > 0 ? (row.clicks / row.impressions) * 100 : 0));
+    case 'lpv_rate': {
+      const lpv = getAction(mr, 'landing_page_view');
+      const linkClicks = getAction(mr, 'link_click') || row.clicks;
+      return lpv && linkClicks ? formatPercent((lpv / linkClicks) * 100) : "—";
+    }
+    default:
+      break;
+  }
+
+  // Format-based rendering
+  switch (col.format) {
+    case 'action':
+      return formatNumber(getAction(mr, col.actionType!));
+    case 'cost_per_action': {
+      const cpa = getCostPerAction(mr, col.actionType!);
+      return cpa > 0 ? formatCurrency(cpa) : "—";
+    }
+    case 'currency': {
+      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      return formatCurrency(Number(v) || 0);
+    }
+    case 'number': {
+      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      return typeof v === 'number' ? formatNumber(Math.round(v)) : (v || "—");
+    }
+    case 'percent': {
+      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      return formatPercent(Number(v) || 0);
+    }
+    case 'ranking': {
+      const v = col.metaRawKey ? mr[col.metaRawKey] : null;
+      if (!v || v === 'UNKNOWN') return "—";
+      const colors: Record<string, string> = {
+        'ABOVE_AVERAGE_35': 'text-success',
+        'AVERAGE': 'text-warning',
+        'BELOW_AVERAGE_35': 'text-destructive',
+        'BELOW_AVERAGE_20': 'text-destructive',
+        'BELOW_AVERAGE_10': 'text-destructive',
+      };
+      return <span className={cn("text-xs font-medium", colors[v] || "")}>{v.replace(/_/g, ' ').toLowerCase()}</span>;
+    }
+    case 'time': {
+      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : 0;
+      if (!v) return "—";
+      return `${Math.round(Number(v))}s`;
+    }
+    default:
+      return "—";
+  }
+}
+
+function getCellNumericValue(col: AdColumnDef, row: any): number {
+  const mr = row.meta_raw || {};
+  switch (col.key) {
+    case 'spend': return row.spend;
+    case 'impressions': return row.impressions;
+    case 'clicks': return row.clicks;
+    case 'roas': return row.spend > 0 ? row.revenue / row.spend : 0;
+    case 'ctr': return mr.ctr || 0;
+    case 'results': return getPrimaryConversion(mr, row.objective).count;
+    case 'cost_per_result': {
+      const pc = getPrimaryConversion(mr, row.objective);
+      return pc.count > 0 ? row.spend / pc.count : 0;
+    }
+    default:
+      break;
+  }
+  if (col.format === 'action') return getAction(mr, col.actionType!);
+  if (col.format === 'cost_per_action') return getCostPerAction(mr, col.actionType!);
+  if (col.metaRawKey) return Number(getMetaRawValue(mr, col.metaRawKey)) || 0;
+  return Number(row[col.key]) || 0;
+}
+
+export function AdsPerformanceTable({ data, workspaceId }: AdsPerformanceTableProps) {
+  const [columnKeys, setColumnKeys] = useState<string[]>(DEFAULT_COLUMN_KEYS);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sortKey, setSortKey] = useState<string>("spend");
+  const [sortAsc, setSortAsc] = useState(false);
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const [activePreset, setActivePreset] = useState("default");
+
+  // Load preferences from Supabase
+  useEffect(() => {
+    if (!workspaceId) return;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: prefs } = await supabase
+        .from("column_preferences")
+        .select("columns, preset_name")
+        .eq("workspace_id", workspaceId)
+        .eq("user_id", user.id)
+        .eq("preset_name", "active")
+        .maybeSingle();
+      if (prefs?.columns && Array.isArray(prefs.columns)) {
+        setColumnKeys(prefs.columns as string[]);
+      }
+    })();
+  }, [workspaceId]);
+
+  // Save preferences
+  const savePreferences = async (keys: string[]) => {
+    if (!workspaceId) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from("column_preferences").upsert({
+      workspace_id: workspaceId,
+      user_id: user.id,
+      preset_name: "active",
+      columns: keys,
+    }, { onConflict: "workspace_id,user_id,preset_name" });
+  };
+
+  const handleApplyColumns = (keys: string[]) => {
+    setColumnKeys(keys);
+    setActivePreset("custom");
+    savePreferences(keys);
+  };
+
+  const handlePresetChange = (presetKey: string) => {
+    const preset = COLUMN_PRESETS[presetKey];
+    if (preset) {
+      setColumnKeys(preset.keys);
+      setActivePreset(presetKey);
+      savePreferences(preset.keys);
+    }
+  };
+
+  const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
+
+  const sorted = useMemo(() => {
+    const col = getColumnDef(sortKey);
+    if (!col) return aggregated;
+    return [...aggregated].sort((a, b) => {
+      const aVal = getCellNumericValue(col, a);
+      const bVal = getCellNumericValue(col, b);
+      return sortAsc ? aVal - bVal : bVal - aVal;
+    });
+  }, [aggregated, sortKey, sortAsc]);
+
+  const columns = columnKeys.map(k => getColumnDef(k)).filter(Boolean) as AdColumnDef[];
+  const stickyColumns = columns.filter(c => c.sticky);
+  const scrollColumns = columns.filter(c => !c.sticky);
+
+  const toggleSort = (key: string) => {
+    if (sortKey === key) setSortAsc(!sortAsc);
+    else { setSortKey(key); setSortAsc(false); }
+  };
+
+  const toggleRow = (id: string) => {
+    setSelectedRows(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedRows.size === sorted.length) setSelectedRows(new Set());
+    else setSelectedRows(new Set(sorted.map(r => r.campaign_id || r.campaign_name)));
+  };
+
+  // Summary row
+  const summaryRow = useMemo(() => {
+    if (sorted.length === 0) return null;
+    const sum = { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0 };
+    for (const r of sorted) {
+      sum.spend += r.spend;
+      sum.impressions += r.impressions;
+      sum.clicks += r.clicks;
+      sum.conversions += r.conversions;
+      sum.revenue += r.revenue;
+    }
+    return sum;
+  }, [sorted]);
+
+  // CSV Export
+  const handleExport = () => {
+    const headers = columns.filter(c => c.key !== 'toggle').map(c => c.label);
+    const csvRows = [headers.join(",")];
+    for (const row of sorted) {
+      const cells = columns.filter(c => c.key !== 'toggle').map(col => {
+        const val = getCellNumericValue(col, row);
+        if (col.key === 'campaign_name') return `"${row.campaign_name}"`;
+        return val;
+      });
+      csvRows.push(cells.join(","));
+    }
+    const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ads-performance.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                Columns: {COLUMN_PRESETS[activePreset]?.label || "Custom"}
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {Object.entries(COLUMN_PRESETS).map(([key, preset]) => (
+                <DropdownMenuItem key={key} onClick={() => handlePresetChange(key)} className={cn(activePreset === key && "bg-muted")}>
+                  {preset.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={handleExport}>
+            <Download className="h-3 w-3" /> Export
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => setSidebarOpen(true)}>
+            <Columns3 className="h-3 w-3" /> Columns
+          </Button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/30">
+                {/* Checkbox */}
+                <th className="sticky left-0 z-20 bg-muted/30 px-3 py-2.5 w-10">
+                  <Checkbox
+                    checked={sorted.length > 0 && selectedRows.size === sorted.length}
+                    onCheckedChange={toggleAll}
+                    className="h-3.5 w-3.5"
+                  />
+                </th>
+                {/* Sticky columns */}
+                {stickyColumns.map((col, i) => {
+                  const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                  return (
+                    <th
+                      key={col.key}
+                      onClick={() => col.format !== 'toggle' && toggleSort(col.key)}
+                      className={cn(
+                        "sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap",
+                        col.format !== 'toggle' && "cursor-pointer hover:text-foreground"
+                      )}
+                      style={{ left: leftOffset, width: col.width || 120 }}
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        {col.label}
+                        {col.format !== 'toggle' && <ArrowUpDown className="h-3 w-3" />}
+                      </span>
+                    </th>
+                  );
+                })}
+                {/* Scrollable columns */}
+                {scrollColumns.map(col => (
+                  <th
+                    key={col.key}
+                    onClick={() => toggleSort(col.key)}
+                    className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground"
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      {col.label}
+                      <ArrowUpDown className="h-3 w-3" />
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((row, idx) => {
+                const rowId = row.campaign_id || row.campaign_name;
+                const isSelected = selectedRows.has(rowId);
+                return (
+                  <tr key={rowId + idx} className={cn("border-b border-border last:border-0 transition-colors", isSelected ? "bg-primary/5" : "hover:bg-muted/50")}>
+                    <td className="sticky left-0 z-10 bg-card px-3 py-2.5">
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => toggleRow(rowId)}
+                        className="h-3.5 w-3.5"
+                      />
+                    </td>
+                    {stickyColumns.map((col, i) => {
+                      const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      return (
+                        <td key={col.key} className="sticky z-10 bg-card px-3 py-2.5" style={{ left: leftOffset }}>
+                          {renderCell(col, row)}
+                        </td>
+                      );
+                    })}
+                    {scrollColumns.map(col => (
+                      <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
+                        {renderCell(col, row)}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+              {sorted.length === 0 && (
+                <tr>
+                  <td colSpan={columns.length + 1} className="px-4 py-8 text-center text-muted-foreground text-sm">
+                    No campaign data available. Sync your Meta Ads to see performance.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            {/* Summary row */}
+            {summaryRow && sorted.length > 0 && (
+              <tfoot>
+                <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
+                  <td className="sticky left-0 z-10 bg-muted/30 px-3 py-2.5"></td>
+                  {stickyColumns.map((col, i) => {
+                    const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                    return (
+                      <td key={col.key} className="sticky z-10 bg-muted/30 px-3 py-2.5" style={{ left: leftOffset }}>
+                        {col.key === 'campaign_name' ? `${sorted.length} campaigns` : ''}
+                      </td>
+                    );
+                  })}
+                  {scrollColumns.map(col => (
+                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
+                      {col.key === 'spend' ? formatCurrency(summaryRow.spend) :
+                       col.key === 'impressions' ? formatNumber(summaryRow.impressions) :
+                       col.key === 'clicks' ? formatNumber(summaryRow.clicks) :
+                       col.key === 'roas' ? (summaryRow.spend > 0 ? (summaryRow.revenue / summaryRow.spend).toFixed(2) + 'x' : '—') :
+                       col.key === 'ctr' ? (summaryRow.impressions > 0 ? ((summaryRow.clicks / summaryRow.impressions) * 100).toFixed(2) + '%' : '—') :
+                       ''}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </div>
+
+      {/* Column Customizer Sidebar */}
+      <ColumnCustomizerSidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        selectedKeys={columnKeys}
+        onApply={handleApplyColumns}
+      />
+      {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
+    </div>
+  );
+}
