@@ -55,6 +55,7 @@ Deno.serve(async (req) => {
               inserts.push({
                 sender_id: event.sender.id,
                 sender_name: null,
+                sender_profile_pic: null,
                 message: event.message.text,
                 platform: 'facebook',
                 direction: 'inbound',
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
               inserts.push({
                 sender_id: event.sender.id,
                 sender_name: null,
+                sender_profile_pic: null,
                 message: event.message.text,
                 platform: 'instagram',
                 direction: 'inbound',
@@ -91,6 +93,7 @@ Deno.serve(async (req) => {
                 inserts.push({
                   sender_id: msg.from,
                   sender_name: contact?.profile?.name || null,
+                  sender_profile_pic: null,
                   message: msg.text.body,
                   platform: 'whatsapp',
                   direction: 'inbound',
@@ -142,6 +145,10 @@ Deno.serve(async (req) => {
                     insert.sender_name = profile.name
                     gotName = true
                     console.log('Got sender name via PSID:', profile.name)
+                  }
+                  if (profile.profile_pic) {
+                    insert.sender_profile_pic = profile.profile_pic
+                    console.log('Got sender profile pic via PSID')
                   }
                 } catch (_e) { /* fallback below */ }
 

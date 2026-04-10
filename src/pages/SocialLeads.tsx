@@ -28,6 +28,7 @@ interface Conversation {
   platform: Platform;
   sender_id: string;
   sender_name: string | null;
+  sender_profile_pic: string | null;
   message: string;
   direction: string;
   is_read: boolean;
@@ -50,6 +51,7 @@ interface GroupedThread {
   sender_id: string;
   platform: Platform;
   sender_name: string;
+  sender_profile_pic: string | null;
   lastMessage: string;
   lastTime: string;
   unreadCount: number;
@@ -184,6 +186,7 @@ export default function SocialLeads() {
           sender_id: c.sender_id,
           platform: c.platform,
           sender_name: formatSenderName(c.sender_name, c.sender_id),
+          sender_profile_pic: c.sender_profile_pic || null,
           lastMessage: c.message,
           lastTime: c.created_at,
           unreadCount: 0,
@@ -241,19 +244,33 @@ export default function SocialLeads() {
     if (!replyText.trim() || !activeThread || !workspaceId) return;
     setSending(true);
     try {
-      const { error } = await supabase.from("social_conversations").insert({
-        workspace_id: workspaceId,
-        platform: activeThread.platform,
-        sender_id: activeThread.sender_id,
-        sender_name: "You",
-        message: replyText.trim(),
-        direction: "outbound",
-        is_read: true,
-      });
-      if (error) throw error;
+      const { data: { session: sess } } = await supabase.auth.getSession();
+      if (!sess?.access_token) throw new Error("No session");
+
+      const res = await fetch(
+        `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/meta-reply`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sess.access_token}`,
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+          },
+          body: JSON.stringify({
+            platform: activeThread.platform,
+            recipient_id: activeThread.sender_id,
+            message: replyText.trim(),
+            workspace_id: workspaceId,
+            page_id: activeThread.page_id,
+          }),
+        }
+      );
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Send failed");
       setReplyText("");
-    } catch {
-      toast.error("Failed to send message");
+      toast.success("Message sent!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send message");
     }
     setSending(false);
   };
@@ -427,8 +444,14 @@ export default function SocialLeads() {
                   onClick={() => setSelectedThread(key)}
                   className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors border-b border-border/50 hover:bg-accent/50 ${active ? "bg-accent" : ""} ${thread.unreadCount > 0 ? "bg-primary/5" : ""}`}
                 >
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${cfg.bg} ${cfg.color}`}>
-                    {getInitials(thread.sender_name)}
+                  <div className="h-8 w-8 rounded-full shrink-0 overflow-hidden">
+                    {thread.sender_profile_pic ? (
+                      <img src={thread.sender_profile_pic} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className={`h-full w-full flex items-center justify-center text-xs font-bold ${cfg.bg} ${cfg.color}`}>
+                        {getInitials(thread.sender_name)}
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
@@ -491,8 +514,14 @@ export default function SocialLeads() {
             {/* Chat header */}
             <div className="px-4 py-3 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
-                  {getInitials(activeThread.sender_name)}
+                <div className="h-8 w-8 rounded-full overflow-hidden">
+                  {activeThread.sender_profile_pic ? (
+                    <img src={activeThread.sender_profile_pic} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className={`h-full w-full flex items-center justify-center text-xs font-bold ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
+                      {getInitials(activeThread.sender_name)}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <div className="flex items-center gap-1">
@@ -600,8 +629,14 @@ export default function SocialLeads() {
             <div className="p-4 space-y-4">
               {/* Sender info */}
               <div className="space-y-2">
-                <div className={`h-12 w-12 rounded-full flex items-center justify-center text-lg font-bold mx-auto ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
-                  {getInitials(activeThread.sender_name)}
+                <div className="h-12 w-12 rounded-full overflow-hidden mx-auto">
+                  {activeThread.sender_profile_pic ? (
+                    <img src={activeThread.sender_profile_pic} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className={`h-full w-full flex items-center justify-center text-lg font-bold ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
+                      {getInitials(activeThread.sender_name)}
+                    </div>
+                  )}
                 </div>
                 <div className="text-center">
                   <p className="font-semibold text-sm text-foreground">{activeThread.sender_name}</p>

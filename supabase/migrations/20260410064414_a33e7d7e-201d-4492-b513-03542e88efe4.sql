@@ -1,0 +1,1 @@
+ALTER TABLE public.social_conversations ADD COLUMN sender_profile_pic text DEFAULT NULL;

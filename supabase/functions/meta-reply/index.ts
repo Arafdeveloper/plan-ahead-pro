@@ -33,10 +33,10 @@ Deno.serve(async (req) => {
       })
     }
 
-    const { platform, recipient_id, message, workspace_id } = await req.json()
+    const { platform, recipient_id, message, workspace_id, page_id } = await req.json()
 
     if (!platform || !recipient_id || !message || !workspace_id) {
-      return new Response(JSON.stringify({ error: 'Missing required fields: platform, recipient_id, message, workspace_id' }), {
+      return new Response(JSON.stringify({ error: 'Missing required fields' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -47,42 +47,54 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    // Get access token
-    const { data: conn } = await serviceClient
-      .from('ad_connections')
-      .select('access_token')
-      .eq('workspace_id', workspace_id)
-      .eq('platform', 'facebook')
-      .maybeSingle()
+    // Try page-specific token first, then fall back to ad_connections token
+    let accessToken: string | null = null
 
-    if (!conn?.access_token) {
+    if (page_id) {
+      const { data: pageData } = await serviceClient
+        .from('connected_pages')
+        .select('access_token')
+        .eq('workspace_id', workspace_id)
+        .eq('page_id', page_id)
+        .maybeSingle()
+      accessToken = pageData?.access_token || null
+    }
+
+    if (!accessToken) {
+      const { data: conn } = await serviceClient
+        .from('ad_connections')
+        .select('access_token')
+        .eq('workspace_id', workspace_id)
+        .eq('platform', 'facebook')
+        .maybeSingle()
+      accessToken = conn?.access_token || null
+    }
+
+    if (!accessToken) {
       return new Response(JSON.stringify({ error: 'No Facebook connection found' }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    let apiUrl: string
-    let body: any
-
-    if (platform === 'facebook' || platform === 'instagram') {
-      apiUrl = `https://graph.facebook.com/v21.0/me/messages?access_token=${conn.access_token}`
-      body = {
-        recipient: { id: recipient_id },
-        message: { text: message },
-      }
-    } else if (platform === 'whatsapp') {
-      // WhatsApp Cloud API requires phone_number_id
-      // For now, return unsupported
+    if (platform === 'whatsapp') {
       return new Response(JSON.stringify({ error: 'WhatsApp replies require additional setup' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
-    } else {
+    }
+
+    if (platform !== 'facebook' && platform !== 'instagram') {
       return new Response(JSON.stringify({ error: 'Unsupported platform' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    const apiUrl = `https://graph.facebook.com/v21.0/me/messages?access_token=${accessToken}`
+    const body = {
+      recipient: { id: recipient_id },
+      message: { text: message },
     }
 
     const fbRes = await fetch(apiUrl, {
@@ -100,6 +112,18 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+
+    // Insert outbound message into DB
+    await serviceClient.from('social_conversations').insert({
+      workspace_id,
+      platform,
+      sender_id: recipient_id,
+      sender_name: 'You',
+      message,
+      direction: 'outbound',
+      is_read: true,
+      page_id: page_id || null,
+    })
 
     return new Response(JSON.stringify({ success: true, message_id: fbData.message_id }), {
       status: 200,

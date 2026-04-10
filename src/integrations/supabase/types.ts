@@ -675,6 +675,7 @@ export type Database = {
           platform: string
           sender_id: string
           sender_name: string | null
+          sender_profile_pic: string | null
           workspace_id: string
         }
         Insert: {
@@ -688,6 +689,7 @@ export type Database = {
           platform: string
           sender_id: string
           sender_name?: string | null
+          sender_profile_pic?: string | null
           workspace_id: string
         }
         Update: {
@@ -701,6 +703,7 @@ export type Database = {
           platform?: string
           sender_id?: string
           sender_name?: string | null
+          sender_profile_pic?: string | null
           workspace_id?: string
         }
         Relationships: [
