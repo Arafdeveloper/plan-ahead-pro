@@ -710,6 +710,62 @@ export type Database = {
           },
         ]
       }
+      signal_rules: {
+        Row: {
+          badge_label: string
+          campaign_type: string
+          conditions: Json
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          priority: number
+          signal_type: string
+          tooltip_message: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          badge_label?: string
+          campaign_type?: string
+          conditions?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          priority?: number
+          signal_type?: string
+          tooltip_message?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          badge_label?: string
+          campaign_type?: string
+          conditions?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          priority?: number
+          signal_type?: string
+          tooltip_message?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_rules_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_conversations: {
         Row: {
           created_at: string

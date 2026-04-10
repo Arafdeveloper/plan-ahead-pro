@@ -14,10 +14,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight } from "lucide-react";
+import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight, Zap } from "lucide-react";
 import { AdsPerformanceTable } from "@/components/ads/AdsPerformanceTable";
+import { useSignalRules } from "@/hooks/useSignalRules";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 import type { SignalLevel } from "@/lib/ad-signals";
 
 interface FbAdAccount {
@@ -37,6 +39,7 @@ export default function AdsPerformance() {
   const { user } = useAuth();
   const { from, to } = useDateRange();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [fbConnection, setFbConnection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
@@ -44,6 +47,7 @@ export default function AdsPerformance() {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
   const [signalFilter, setSignalFilter] = useState<SignalLevel | "all">("all");
+  const { rules: signalRules } = useSignalRules(workspaceId);
 
   const [showAccountPicker, setShowAccountPicker] = useState(false);
   const [adAccounts, setAdAccounts] = useState<FbAdAccount[]>([]);
@@ -300,28 +304,33 @@ export default function AdsPerformance() {
 
       {/* Signal Filter Chips */}
       {metrics.length > 0 && (
-        <div className="flex items-center gap-2">
-          {SIGNAL_FILTER_OPTIONS.map(opt => (
-            <button
-              key={opt.value}
-              onClick={() => setSignalFilter(opt.value)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors border",
-                signalFilter === opt.value
-                  ? cn(opt.activeClass, "border-transparent")
-                  : "bg-card text-muted-foreground border-border hover:bg-muted"
-              )}
-            >
-              {opt.dot && <span className="text-[10px]">{opt.dot}</span>}
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {SIGNAL_FILTER_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setSignalFilter(opt.value)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors border",
+                  signalFilter === opt.value
+                    ? cn(opt.activeClass, "border-transparent")
+                    : "bg-card text-muted-foreground border-border hover:bg-muted"
+                )}
+              >
+                {opt.dot && <span className="text-[10px]">{opt.dot}</span>}
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => navigate("/settings/signal-rules")}>
+            <Zap className="h-3 w-3" /> Manage Rules
+          </Button>
         </div>
       )}
 
       {/* Metrics Table */}
       {metrics.length > 0 && (
-        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} />
+        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} signalRules={signalRules} />
       )}
 
       {!fbConnection && metrics.length === 0 && (

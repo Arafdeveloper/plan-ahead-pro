@@ -29,6 +29,7 @@ import {
   type AdColumnDef,
 } from "@/lib/ad-columns";
 import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
+import { evaluateRules, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,6 +37,7 @@ interface AdsPerformanceTableProps {
   data: any[];
   workspaceId: string | null;
   signalFilter?: SignalLevel | "all";
+  signalRules?: SignalRule[];
 }
 
 function formatCurrency(v: number): string {
@@ -134,8 +136,18 @@ function aggregateByCampaign(rows: any[]): any[] {
   });
 }
 
-function SignalBadgeInline({ row }: { row: any }) {
-  const signal = computeSignal(row);
+function getRowSignal(row: any, signalRules?: SignalRule[]): { level: SignalLevel; label: string; reason: string; recommendation: string; ruleName?: string } {
+  if (signalRules && signalRules.length > 0) {
+    const match = evaluateRules(row, signalRules);
+    if (match) {
+      return { level: match.signal, label: match.badge, reason: match.tooltip, recommendation: `Matched rule: ${match.ruleName}`, ruleName: match.ruleName };
+    }
+  }
+  return computeSignal(row);
+}
+
+function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: SignalRule[] }) {
+  const signal = getRowSignal(row, signalRules);
   if (signal.level === "none") return null;
   const colors = SIGNAL_COLORS[signal.level];
 
@@ -167,7 +179,7 @@ function SignalBadgeInline({ row }: { row: any }) {
   );
 }
 
-function renderCell(col: AdColumnDef, row: any): React.ReactNode {
+function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[]): React.ReactNode {
   const mr = row.meta_raw || {};
 
   switch (col.key) {
@@ -180,7 +192,7 @@ function renderCell(col: AdColumnDef, row: any): React.ReactNode {
             <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
             {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
           </div>
-          <SignalBadgeInline row={row} />
+          <SignalBadgeInline row={row} signalRules={signalRules} />
         </div>
       );
     case 'results': {
@@ -292,7 +304,7 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
   return Number(row[col.key]) || 0;
 }
 
-export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }: AdsPerformanceTableProps) {
+export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", signalRules }: AdsPerformanceTableProps) {
   const [columnKeys, setColumnKeys] = useState<string[]>(DEFAULT_COLUMN_KEYS);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
@@ -350,8 +362,8 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }:
   // Apply signal filter
   const filtered = useMemo(() => {
     if (signalFilter === "all") return aggregated;
-    return aggregated.filter(row => computeSignal(row).level === signalFilter);
-  }, [aggregated, signalFilter]);
+    return aggregated.filter(row => getRowSignal(row, signalRules).level === signalFilter);
+  }, [aggregated, signalFilter, signalRules]);
 
   const sorted = useMemo(() => {
     const col = getColumnDef(sortKey);
@@ -422,7 +434,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }:
   const signalCounts = useMemo(() => {
     const counts = { critical: 0, warning: 0, positive: 0, none: 0 };
     for (const row of aggregated) {
-      const s = computeSignal(row);
+      const s = getRowSignal(row, signalRules);
       counts[s.level]++;
     }
     return counts;
@@ -509,7 +521,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }:
               {sorted.map((row, idx) => {
                 const rowId = row.campaign_id || row.campaign_name;
                 const isSelected = selectedRows.has(rowId);
-                const signal = computeSignal(row);
+                const signal = getRowSignal(row, signalRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
                 return (
                   <tr
@@ -533,13 +545,13 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }:
                       const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                       return (
                         <td key={col.key} className="sticky z-10 bg-card px-3 py-2.5" style={{ left: leftOffset }}>
-                          {renderCell(col, row)}
+                          {renderCell(col, row, signalRules)}
                         </td>
                       );
                     })}
                     {scrollColumns.map(col => (
                       <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
-                        {renderCell(col, row)}
+                        {renderCell(col, row, signalRules)}
                       </td>
                     ))}
                   </tr>
