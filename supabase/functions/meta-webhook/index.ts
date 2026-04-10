@@ -72,6 +72,7 @@ Deno.serve(async (req) => {
               inserts.push({
                 sender_id: event.sender.id,
                 sender_name: null,
+                sender_profile_pic: null,
                 message: event.message.text,
                 platform: 'instagram',
                 direction: 'inbound',
@@ -92,6 +93,7 @@ Deno.serve(async (req) => {
                 inserts.push({
                   sender_id: msg.from,
                   sender_name: contact?.profile?.name || null,
+                  sender_profile_pic: null,
                   message: msg.text.body,
                   platform: 'whatsapp',
                   direction: 'inbound',
