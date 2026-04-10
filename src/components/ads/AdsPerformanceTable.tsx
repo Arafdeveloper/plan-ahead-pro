@@ -362,8 +362,8 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   // Apply signal filter
   const filtered = useMemo(() => {
     if (signalFilter === "all") return aggregated;
-    return aggregated.filter(row => computeSignal(row).level === signalFilter);
-  }, [aggregated, signalFilter]);
+    return aggregated.filter(row => getRowSignal(row, signalRules).level === signalFilter);
+  }, [aggregated, signalFilter, signalRules]);
 
   const sorted = useMemo(() => {
     const col = getColumnDef(sortKey);
@@ -434,7 +434,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const signalCounts = useMemo(() => {
     const counts = { critical: 0, warning: 0, positive: 0, none: 0 };
     for (const row of aggregated) {
-      const s = computeSignal(row);
+      const s = getRowSignal(row, signalRules);
       counts[s.level]++;
     }
     return counts;
@@ -521,7 +521,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               {sorted.map((row, idx) => {
                 const rowId = row.campaign_id || row.campaign_name;
                 const isSelected = selectedRows.has(rowId);
-                const signal = computeSignal(row);
+                const signal = getRowSignal(row, signalRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
                 return (
                   <tr
