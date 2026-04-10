@@ -244,19 +244,33 @@ export default function SocialLeads() {
     if (!replyText.trim() || !activeThread || !workspaceId) return;
     setSending(true);
     try {
-      const { error } = await supabase.from("social_conversations").insert({
-        workspace_id: workspaceId,
-        platform: activeThread.platform,
-        sender_id: activeThread.sender_id,
-        sender_name: "You",
-        message: replyText.trim(),
-        direction: "outbound",
-        is_read: true,
-      });
-      if (error) throw error;
+      const { data: { session: sess } } = await supabase.auth.getSession();
+      if (!sess?.access_token) throw new Error("No session");
+
+      const res = await fetch(
+        `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/meta-reply`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sess.access_token}`,
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+          },
+          body: JSON.stringify({
+            platform: activeThread.platform,
+            recipient_id: activeThread.sender_id,
+            message: replyText.trim(),
+            workspace_id: workspaceId,
+            page_id: activeThread.page_id,
+          }),
+        }
+      );
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Send failed");
       setReplyText("");
-    } catch {
-      toast.error("Failed to send message");
+      toast.success("Message sent!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send message");
     }
     setSending(false);
   };
