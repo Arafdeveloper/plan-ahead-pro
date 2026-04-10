@@ -313,6 +313,13 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [activePreset, setActivePreset] = useState("default");
+  const [detailRow, setDetailRow] = useState<any | null>(null);
+  const [detailSignal, setDetailSignal] = useState<any | null>(null);
+
+  const handleSignalClick = (row: any, signal: any) => {
+    setDetailRow(row);
+    setDetailSignal(signal);
+  };
 
   useEffect(() => {
     if (!workspaceId) return;
