@@ -308,63 +308,25 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
 }
 
 export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", signalRules }: AdsPerformanceTableProps) {
-  const [columnKeys, setColumnKeys] = useState<string[]>(DEFAULT_COLUMN_KEYS);
+  const {
+    columnKeys,
+    activePresetName,
+    allPresets,
+    applyPreset,
+    applyColumns,
+    saveAsPreset,
+    deletePreset,
+  } = useColumnPresets(workspaceId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-  const [activePreset, setActivePreset] = useState("default");
   const [detailRow, setDetailRow] = useState<any | null>(null);
   const [detailSignal, setDetailSignal] = useState<any | null>(null);
 
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
-  };
-
-  useEffect(() => {
-    if (!workspaceId) return;
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: prefs } = await supabase
-        .from("column_preferences")
-        .select("columns, preset_name")
-        .eq("workspace_id", workspaceId)
-        .eq("user_id", user.id)
-        .eq("preset_name", "active")
-        .maybeSingle();
-      if (prefs?.columns && Array.isArray(prefs.columns)) {
-        setColumnKeys(prefs.columns as string[]);
-      }
-    })();
-  }, [workspaceId]);
-
-  const savePreferences = async (keys: string[]) => {
-    if (!workspaceId) return;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    await supabase.from("column_preferences").upsert({
-      workspace_id: workspaceId,
-      user_id: user.id,
-      preset_name: "active",
-      columns: keys,
-    }, { onConflict: "workspace_id,user_id,preset_name" });
-  };
-
-  const handleApplyColumns = (keys: string[]) => {
-    setColumnKeys(keys);
-    setActivePreset("custom");
-    savePreferences(keys);
-  };
-
-  const handlePresetChange = (presetKey: string) => {
-    const preset = COLUMN_PRESETS[presetKey];
-    if (preset) {
-      setColumnKeys(preset.keys);
-      setActivePreset(presetKey);
-      savePreferences(preset.keys);
-    }
   };
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
