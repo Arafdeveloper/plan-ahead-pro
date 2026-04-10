@@ -7,6 +7,7 @@ import {
   Users,
   Settings,
   MessageSquare,
+  Zap,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -34,6 +35,7 @@ const mainNav = [
 ];
 
 const bottomNav = [
+  { title: "Signal Rules", url: "/settings/signal-rules", icon: Zap },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 

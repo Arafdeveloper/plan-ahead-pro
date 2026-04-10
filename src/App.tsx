@@ -11,6 +11,7 @@ import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
 import AdsPerformance from "./pages/AdsPerformance";
 import SocialLeads from "./pages/SocialLeads";
+import SignalRules from "./pages/SignalRules";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -47,6 +48,7 @@ const App = () => (
                 <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
                 <Route path="/leads" element={<PlaceholderPage title="Team" />} />
                 <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+                <Route path="/settings/signal-rules" element={<SignalRules />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
