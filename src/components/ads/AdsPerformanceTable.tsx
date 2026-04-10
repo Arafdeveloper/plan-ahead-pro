@@ -420,14 +420,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                Columns: {COLUMN_PRESETS[activePreset]?.label || "Custom"}
+                Columns: {activePresetName}
                 <ChevronDown className="h-3 w-3" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              {Object.entries(COLUMN_PRESETS).map(([key, preset]) => (
-                <DropdownMenuItem key={key} onClick={() => handlePresetChange(key)} className={cn(activePreset === key && "bg-muted")}>
-                  {preset.label}
+              {allPresets.map(preset => (
+                <DropdownMenuItem key={preset.id} onClick={() => applyPreset(preset)} className={cn(activePresetName === preset.name && "bg-muted")}>
+                  {preset.name}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -571,7 +571,12 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         selectedKeys={columnKeys}
-        onApply={handleApplyColumns}
+        onApply={applyColumns}
+        allPresets={allPresets}
+        activePresetName={activePresetName}
+        onSelectPreset={applyPreset}
+        onSavePreset={saveAsPreset}
+        onDeletePreset={deletePreset}
       />
       {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
 
