@@ -14,10 +14,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight } from "lucide-react";
+import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight, Zap } from "lucide-react";
 import { AdsPerformanceTable } from "@/components/ads/AdsPerformanceTable";
+import { useSignalRules } from "@/hooks/useSignalRules";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 import type { SignalLevel } from "@/lib/ad-signals";
 
 interface FbAdAccount {
@@ -37,6 +39,7 @@ export default function AdsPerformance() {
   const { user } = useAuth();
   const { from, to } = useDateRange();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [fbConnection, setFbConnection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
