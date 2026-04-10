@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,12 +17,21 @@ import {
 import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight } from "lucide-react";
 import { AdsPerformanceTable } from "@/components/ads/AdsPerformanceTable";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import type { SignalLevel } from "@/lib/ad-signals";
 
 interface FbAdAccount {
   id: string;
   name: string;
   status: number;
 }
+
+const SIGNAL_FILTER_OPTIONS: { value: SignalLevel | "all"; label: string; dot?: string; activeClass: string }[] = [
+  { value: "all", label: "All", activeClass: "bg-primary text-primary-foreground" },
+  { value: "critical", label: "Critical", dot: "🔴", activeClass: "bg-[#fee2e2] text-[#991b1b]" },
+  { value: "warning", label: "Warning", dot: "🟡", activeClass: "bg-[#fef9c3] text-[#92400e]" },
+  { value: "positive", label: "Positive", dot: "🟢", activeClass: "bg-[#dcfce7] text-[#15803d]" },
+];
 
 export default function AdsPerformance() {
   const { user } = useAuth();
@@ -34,6 +43,7 @@ export default function AdsPerformance() {
   const [syncing, setSyncing] = useState(false);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
+  const [signalFilter, setSignalFilter] = useState<SignalLevel | "all">("all");
 
   const [showAccountPicker, setShowAccountPicker] = useState(false);
   const [adAccounts, setAdAccounts] = useState<FbAdAccount[]>([]);
@@ -288,9 +298,30 @@ export default function AdsPerformance() {
         </CardContent>
       </Card>
 
+      {/* Signal Filter Chips */}
+      {metrics.length > 0 && (
+        <div className="flex items-center gap-2">
+          {SIGNAL_FILTER_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => setSignalFilter(opt.value)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors border",
+                signalFilter === opt.value
+                  ? cn(opt.activeClass, "border-transparent")
+                  : "bg-card text-muted-foreground border-border hover:bg-muted"
+              )}
+            >
+              {opt.dot && <span className="text-[10px]">{opt.dot}</span>}
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Metrics Table */}
       {metrics.length > 0 && (
-        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} />
+        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} />
       )}
 
       {!fbConnection && metrics.length === 0 && (
