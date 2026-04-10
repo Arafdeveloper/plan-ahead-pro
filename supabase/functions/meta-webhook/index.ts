@@ -146,6 +146,10 @@ Deno.serve(async (req) => {
                     gotName = true
                     console.log('Got sender name via PSID:', profile.name)
                   }
+                  if (profile.profile_pic) {
+                    insert.sender_profile_pic = profile.profile_pic
+                    console.log('Got sender profile pic via PSID')
+                  }
                 } catch (_e) { /* fallback below */ }
 
                 // Method 2: Conversations API fallback
