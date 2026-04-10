@@ -721,6 +721,7 @@ export type Database = {
           is_active: boolean
           name: string
           priority: number
+          rule_group: string | null
           signal_type: string
           tooltip_message: string | null
           updated_at: string
@@ -736,6 +737,7 @@ export type Database = {
           is_active?: boolean
           name: string
           priority?: number
+          rule_group?: string | null
           signal_type?: string
           tooltip_message?: string | null
           updated_at?: string
@@ -751,6 +753,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           priority?: number
+          rule_group?: string | null
           signal_type?: string
           tooltip_message?: string | null
           updated_at?: string
