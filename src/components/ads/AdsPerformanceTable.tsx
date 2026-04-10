@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { useColumnPresets } from "@/hooks/useColumnPresets";
 import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -19,7 +20,6 @@ import {
 import {
   ALL_COLUMNS,
   DEFAULT_COLUMN_KEYS,
-  COLUMN_PRESETS,
   getColumnDef,
   getAction,
   getActionValue,
@@ -32,7 +32,7 @@ import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals
 import { evaluateRules, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
-import { supabase } from "@/integrations/supabase/client";
+
 
 interface AdsPerformanceTableProps {
   data: any[];
@@ -307,63 +307,25 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
 }
 
 export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", signalRules }: AdsPerformanceTableProps) {
-  const [columnKeys, setColumnKeys] = useState<string[]>(DEFAULT_COLUMN_KEYS);
+  const {
+    columnKeys,
+    activePresetName,
+    allPresets,
+    applyPreset,
+    applyColumns,
+    saveAsPreset,
+    deletePreset,
+  } = useColumnPresets(workspaceId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
   const [sortAsc, setSortAsc] = useState(false);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-  const [activePreset, setActivePreset] = useState("default");
   const [detailRow, setDetailRow] = useState<any | null>(null);
   const [detailSignal, setDetailSignal] = useState<any | null>(null);
 
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
-  };
-
-  useEffect(() => {
-    if (!workspaceId) return;
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: prefs } = await supabase
-        .from("column_preferences")
-        .select("columns, preset_name")
-        .eq("workspace_id", workspaceId)
-        .eq("user_id", user.id)
-        .eq("preset_name", "active")
-        .maybeSingle();
-      if (prefs?.columns && Array.isArray(prefs.columns)) {
-        setColumnKeys(prefs.columns as string[]);
-      }
-    })();
-  }, [workspaceId]);
-
-  const savePreferences = async (keys: string[]) => {
-    if (!workspaceId) return;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    await supabase.from("column_preferences").upsert({
-      workspace_id: workspaceId,
-      user_id: user.id,
-      preset_name: "active",
-      columns: keys,
-    }, { onConflict: "workspace_id,user_id,preset_name" });
-  };
-
-  const handleApplyColumns = (keys: string[]) => {
-    setColumnKeys(keys);
-    setActivePreset("custom");
-    savePreferences(keys);
-  };
-
-  const handlePresetChange = (presetKey: string) => {
-    const preset = COLUMN_PRESETS[presetKey];
-    if (preset) {
-      setColumnKeys(preset.keys);
-      setActivePreset(presetKey);
-      savePreferences(preset.keys);
-    }
   };
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
@@ -457,14 +419,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                Columns: {COLUMN_PRESETS[activePreset]?.label || "Custom"}
+                Columns: {activePresetName}
                 <ChevronDown className="h-3 w-3" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              {Object.entries(COLUMN_PRESETS).map(([key, preset]) => (
-                <DropdownMenuItem key={key} onClick={() => handlePresetChange(key)} className={cn(activePreset === key && "bg-muted")}>
-                  {preset.label}
+              {allPresets.map(preset => (
+                <DropdownMenuItem key={preset.id} onClick={() => applyPreset(preset)} className={cn(activePresetName === preset.name && "bg-muted")}>
+                  {preset.name}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -608,7 +570,12 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         selectedKeys={columnKeys}
-        onApply={handleApplyColumns}
+        onApply={applyColumns}
+        allPresets={allPresets}
+        activePresetName={activePresetName}
+        onSelectPreset={applyPreset}
+        onSavePreset={saveAsPreset}
+        onDeletePreset={deletePreset}
       />
       {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
 
