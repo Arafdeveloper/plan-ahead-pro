@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useColumnPresets } from "@/hooks/useColumnPresets";
 import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
@@ -20,7 +20,6 @@ import {
 import {
   ALL_COLUMNS,
   DEFAULT_COLUMN_KEYS,
-  COLUMN_PRESETS,
   getColumnDef,
   getAction,
   getActionValue,
@@ -33,7 +32,7 @@ import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals
 import { evaluateRules, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
-import { supabase } from "@/integrations/supabase/client";
+
 
 interface AdsPerformanceTableProps {
   data: any[];
