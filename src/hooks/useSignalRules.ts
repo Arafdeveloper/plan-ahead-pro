@@ -1,7 +1,25 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import type { SignalRule, ConditionEntry } from "@/lib/rule-engine";
+import type { SignalRule } from "@/lib/rule-engine";
+import type { GroupedRuleData } from "@/components/signals/RuleBuilderModal";
+
+const SIGNAL_DEFAULTS: Record<string, { badge: string; priority: number; tooltip: (metric: string, op: string, val: number) => string }> = {
+  positive: {
+    badge: "Scale",
+    priority: 25,
+    tooltip: (m, op, v) => `${m} is ${op} ${v} — strong performance. Consider scaling.`,
+  },
+  warning: {
+    badge: "Review",
+    priority: 50,
+    tooltip: (m, op, v) => `${m} is ${op} ${v} — needs attention. Review and optimize.`,
+  },
+  critical: {
+    badge: "Pause",
+    priority: 100,
+    tooltip: (m, op, v) => `${m} is ${op} ${v} — critical threshold. Consider pausing.`,
+  },
+};
 
 export function useSignalRules(workspaceId: string | null) {
   const [rules, setRules] = useState<SignalRule[]>([]);
@@ -26,36 +44,48 @@ export function useSignalRules(workspaceId: string | null) {
 
   useEffect(() => { fetchRules(); }, [fetchRules]);
 
-  const createRule = async (rule: Omit<SignalRule, "id" | "workspace_id">) => {
+  const createGroupedRule = async (data: GroupedRuleData) => {
     if (!workspaceId) return;
     const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from("signal_rules").insert({
-      workspace_id: workspaceId,
-      name: rule.name,
-      campaign_type: rule.campaign_type,
-      conditions: rule.conditions as any,
-      signal_type: rule.signal_type,
-      badge_label: rule.badge_label,
-      tooltip_message: rule.tooltip_message,
-      is_active: rule.is_active,
-      priority: rule.priority,
-      created_by: user?.id,
-    });
+    const groupId = crypto.randomUUID();
+
+    const levels = [
+      { type: "positive", op: data.operator_positive, val: data.value_positive },
+      { type: "warning", op: data.operator_warning, val: data.value_warning },
+      { type: "critical", op: data.operator_critical, val: data.value_critical },
+    ].filter(l => l.val !== "" && l.val !== undefined);
+
+    for (const level of levels) {
+      const defaults = SIGNAL_DEFAULTS[level.type];
+      await supabase.from("signal_rules").insert({
+        workspace_id: workspaceId,
+        name: data.name,
+        campaign_type: data.campaign_type,
+        conditions: [{ metric: data.metric, operator: level.op, value: level.val }] as any,
+        signal_type: level.type,
+        badge_label: defaults.badge,
+        tooltip_message: defaults.tooltip(data.metric, level.op, Number(level.val)),
+        is_active: true,
+        priority: defaults.priority,
+        created_by: user?.id,
+        rule_group: groupId,
+      } as any);
+    }
+
     await fetchRules();
   };
 
-  const updateRule = async (id: string, updates: Partial<SignalRule>) => {
-    const payload: any = { ...updates };
-    if (updates.conditions) payload.conditions = updates.conditions as any;
-    delete payload.id;
-    delete payload.workspace_id;
-    await supabase.from("signal_rules").update(payload).eq("id", id);
-    await fetchRules();
+  const updateGroupedRule = async (groupId: string, data: GroupedRuleData) => {
+    // Delete old rules in group, then recreate
+    const groupRules = rules.filter(r => (r as any).rule_group === groupId);
+    for (const rule of groupRules) {
+      await supabase.from("signal_rules").delete().eq("id", rule.id);
+    }
+    await createGroupedRule(data);
   };
 
   const deleteRule = async (id: string) => {
     await supabase.from("signal_rules").delete().eq("id", id);
-    await fetchRules();
   };
 
   const toggleRule = async (id: string, is_active: boolean) => {
@@ -63,5 +93,5 @@ export function useSignalRules(workspaceId: string | null) {
     setRules(prev => prev.map(r => r.id === id ? { ...r, is_active } : r));
   };
 
-  return { rules, loading, fetchRules, createRule, updateRule, deleteRule, toggleRule };
+  return { rules, loading, fetchRules, createGroupedRule, updateGroupedRule, deleteRule, toggleRule };
 }

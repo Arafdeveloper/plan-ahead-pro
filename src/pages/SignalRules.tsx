@@ -2,15 +2,80 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSignalRules } from "@/hooks/useSignalRules";
-import { RuleBuilderModal } from "@/components/signals/RuleBuilderModal";
+import { RuleBuilderModal, type GroupedRuleData } from "@/components/signals/RuleBuilderModal";
 import { SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
-import { CAMPAIGN_TYPES, type SignalRule } from "@/lib/rule-engine";
+import { CAMPAIGN_TYPES, RULE_METRICS, type SignalRule } from "@/lib/rule-engine";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Plus, Pencil, Trash2, Zap } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+
+// Group rules by rule_group uuid
+interface RuleGroup {
+  groupId: string;
+  name: string;
+  campaign_type: string;
+  metric: string;
+  rules: SignalRule[];
+  is_active: boolean;
+}
+
+function getMetricLabel(metric: string): string {
+  for (const group of RULE_METRICS) {
+    const item = group.items.find(i => i.value === metric);
+    if (item) return item.label;
+  }
+  return metric;
+}
+
+function groupRules(rules: SignalRule[]): RuleGroup[] {
+  const grouped = new Map<string, SignalRule[]>();
+  const ungrouped: SignalRule[] = [];
+
+  for (const rule of rules) {
+    const rg = (rule as any).rule_group;
+    if (rg) {
+      if (!grouped.has(rg)) grouped.set(rg, []);
+      grouped.get(rg)!.push(rule);
+    } else {
+      // Legacy rules without group — treat each as its own group
+      ungrouped.push(rule);
+    }
+  }
+
+  const result: RuleGroup[] = [];
+
+  for (const [groupId, groupRules] of grouped) {
+    const first = groupRules[0];
+    const conds = (first.conditions as any[]).filter((c: any) => !c.logic);
+    const metric = conds[0]?.metric || "spend";
+    result.push({
+      groupId,
+      name: first.name,
+      campaign_type: first.campaign_type,
+      metric,
+      rules: groupRules,
+      is_active: groupRules.some(r => r.is_active),
+    });
+  }
+
+  // Legacy ungrouped rules
+  for (const rule of ungrouped) {
+    const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
+    result.push({
+      groupId: rule.id,
+      name: rule.name,
+      campaign_type: rule.campaign_type,
+      metric: conds[0]?.metric || "spend",
+      rules: [rule],
+      is_active: rule.is_active,
+    });
+  }
+
+  return result;
+}
 
 export default function SignalRules() {
   const { user } = useAuth();
@@ -30,26 +95,70 @@ export default function SignalRules() {
     })();
   }, [user]);
 
-  const { rules, loading, createRule, updateRule, deleteRule, toggleRule } = useSignalRules(workspaceId);
+  const { rules, loading, createGroupedRule, updateGroupedRule, deleteRule, toggleRule, fetchRules } = useSignalRules(workspaceId);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<SignalRule | null>(null);
+  const [editingGroup, setEditingGroup] = useState<{ data: GroupedRuleData; groupId: string } | null>(null);
 
-  const handleNew = () => { setEditingRule(null); setModalOpen(true); };
-  const handleEdit = (rule: SignalRule) => { setEditingRule(rule); setModalOpen(true); };
+  const ruleGroups = groupRules(rules);
 
-  const handleSave = async (rule: Omit<SignalRule, "id" | "workspace_id">) => {
-    if (editingRule) {
-      await updateRule(editingRule.id, rule);
-      toast({ title: "Rule updated" });
-    } else {
-      await createRule(rule);
-      toast({ title: "Rule created" });
-    }
+  const handleNew = () => { setEditingGroup(null); setModalOpen(true); };
+  
+  const handleEdit = (group: RuleGroup) => {
+    // Extract grouped data from rules
+    const findRule = (type: string) => group.rules.find(r => r.signal_type === type);
+    const getCondition = (rule?: SignalRule) => {
+      if (!rule) return { operator: ">", value: "" as "" | number };
+      const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
+      return { operator: conds[0]?.operator || ">", value: conds[0]?.value ?? "" };
+    };
+
+    const pos = findRule("positive");
+    const warn = findRule("warning");
+    const crit = findRule("critical");
+    const posC = getCondition(pos);
+    const warnC = getCondition(warn);
+    const critC = getCondition(crit);
+
+    setEditingGroup({
+      groupId: group.groupId,
+      data: {
+        name: group.name,
+        campaign_type: group.campaign_type,
+        metric: group.metric,
+        operator_positive: posC.operator,
+        value_positive: posC.value,
+        operator_warning: warnC.operator,
+        value_warning: warnC.value,
+        operator_critical: critC.operator,
+        value_critical: critC.value,
+      },
+    });
+    setModalOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteRule(id);
+  const handleSaveGrouped = async (data: GroupedRuleData) => {
+    if (editingGroup) {
+      // Delete old rules in this group, then create new
+      for (const rule of rules.filter(r => (r as any).rule_group === editingGroup.groupId || r.id === editingGroup.groupId)) {
+        await deleteRule(rule.id);
+      }
+    }
+    await createGroupedRule(data);
+    toast({ title: editingGroup ? "Rule updated" : "Rule created" });
+  };
+
+  const handleDeleteGroup = async (group: RuleGroup) => {
+    for (const rule of group.rules) {
+      await deleteRule(rule.id);
+    }
+    await fetchRules();
     toast({ title: "Rule deleted" });
+  };
+
+  const handleToggleGroup = async (group: RuleGroup, active: boolean) => {
+    for (const rule of group.rules) {
+      await toggleRule(rule.id, active);
+    }
   };
 
   if (loadingWs || loading) {
@@ -66,7 +175,7 @@ export default function SignalRules() {
             <Zap className="h-5 w-5 text-primary" /> Signal Rules
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Create custom IF → THEN rules for campaign signals.
+            Create rules with multiple signal thresholds per metric.
           </p>
         </div>
         <Button size="sm" onClick={handleNew}>
@@ -74,7 +183,7 @@ export default function SignalRules() {
         </Button>
       </div>
 
-      {rules.length === 0 ? (
+      {ruleGroups.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <Zap className="h-12 w-12 text-muted-foreground/40 mb-4" />
@@ -89,56 +198,66 @@ export default function SignalRules() {
         </Card>
       ) : (
         <div className="space-y-2">
-          {rules.map(rule => {
-            const colors = SIGNAL_COLORS[rule.signal_type as SignalLevel] || SIGNAL_COLORS.none;
-            const conditions = (rule.conditions as any[]).filter(c => !c.logic);
-            const conditionText = conditions.map(c => `${c.metric} ${c.operator} ${c.value}`).join(" & ");
-
-            return (
-              <Card key={rule.id} className={cn("transition-opacity", !rule.is_active && "opacity-50")}>
-                <CardContent className="flex items-center justify-between py-3 px-4">
+          {ruleGroups.map(group => (
+            <Card key={group.groupId} className={cn("transition-opacity", !group.is_active && "opacity-50")}>
+              <CardContent className="py-3 px-4">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <Switch
-                      checked={rule.is_active}
-                      onCheckedChange={v => toggleRule(rule.id, v)}
+                      checked={group.is_active}
+                      onCheckedChange={v => handleToggleGroup(group, v)}
                       className="shrink-0 data-[state=checked]:bg-primary"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm truncate">{rule.name}</span>
-                        <span
-                          className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px shrink-0", colors.bg, colors.text)}
-                          style={{ fontSize: "10px", fontWeight: 600 }}
-                        >
-                          {colors.dot} {rule.badge_label}
-                        </span>
+                        <span className="font-medium text-sm truncate">{group.name}</span>
+                        <span className="text-[10px] text-muted-foreground">• {getCampaignLabel(group.campaign_type)}</span>
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-muted-foreground font-mono">IF {conditionText}</span>
-                        <span className="text-[10px] text-muted-foreground">• {getCampaignLabel(rule.campaign_type)}</span>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        Metric: <span className="font-mono">{getMetricLabel(group.metric)}</span>
+                      </div>
+                      {/* Show threshold badges */}
+                      <div className="flex items-center gap-1.5 mt-1.5">
+                        {(["positive", "warning", "critical"] as const).map(level => {
+                          const rule = group.rules.find(r => r.signal_type === level);
+                          if (!rule) return null;
+                          const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
+                          const cond = conds[0];
+                          if (!cond) return null;
+                          const colors = SIGNAL_COLORS[level];
+                          return (
+                            <span
+                              key={level}
+                              className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px", colors.bg, colors.text)}
+                              style={{ fontSize: "10px", fontWeight: 600 }}
+                            >
+                              {colors.dot} {cond.operator} {cond.value}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(rule)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(group)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(rule.id)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteGroup(group)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
 
       <RuleBuilderModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSave={handleSave}
-        editingRule={editingRule}
+        onSaveGrouped={handleSaveGrouped}
+        editingGroup={editingGroup?.data || null}
       />
     </div>
   );

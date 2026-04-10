@@ -1,0 +1,1 @@
+ALTER TABLE public.signal_rules ADD COLUMN rule_group uuid DEFAULT NULL;
