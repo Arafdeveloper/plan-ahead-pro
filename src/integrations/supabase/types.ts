@@ -388,6 +388,59 @@ export type Database = {
           },
         ]
       }
+      goals: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          end_date: string
+          id: string
+          metric_key: string
+          name: string
+          period: string
+          start_date: string
+          tab: string
+          target_value: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          id?: string
+          metric_key: string
+          name: string
+          period?: string
+          start_date?: string
+          tab?: string
+          target_value?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          id?: string
+          metric_key?: string
+          name?: string
+          period?: string
+          start_date?: string
+          tab?: string
+          target_value?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       insights: {
         Row: {
           action_taken: boolean
@@ -608,6 +661,50 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      profit_settings: {
+        Row: {
+          created_at: string
+          damage_cost: number
+          delivery_charge: number
+          id: string
+          product_price: number
+          return_charge: number
+          sale_price: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          damage_cost?: number
+          delivery_charge?: number
+          id?: string
+          product_price?: number
+          return_charge?: number
+          sale_price?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          damage_cost?: number
+          delivery_charge?: number
+          id?: string
+          product_price?: number
+          return_charge?: number
+          sale_price?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profit_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recordings: {
         Row: {
