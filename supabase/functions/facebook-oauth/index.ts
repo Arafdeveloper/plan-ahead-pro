@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     // Build Facebook OAuth URL
     const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/facebook-oauth-callback`
     const state = btoa(JSON.stringify({ workspace_id, user_id: user.id }))
-    const scopes = 'ads_read,ads_management,business_management'
+    const scopes = 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
 
     const authUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
       `client_id=${FACEBOOK_APP_ID}` +
