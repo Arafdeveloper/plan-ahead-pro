@@ -47,6 +47,7 @@ export default function AdsPerformance() {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
   const [signalFilter, setSignalFilter] = useState<SignalLevel | "all">("all");
+  const { rules: signalRules } = useSignalRules(workspaceId);
 
   const [showAccountPicker, setShowAccountPicker] = useState(false);
   const [adAccounts, setAdAccounts] = useState<FbAdAccount[]>([]);
