@@ -136,8 +136,18 @@ function aggregateByCampaign(rows: any[]): any[] {
   });
 }
 
-function SignalBadgeInline({ row }: { row: any }) {
-  const signal = computeSignal(row);
+function getRowSignal(row: any, signalRules?: SignalRule[]): { level: SignalLevel; label: string; reason: string; recommendation: string; ruleName?: string } {
+  if (signalRules && signalRules.length > 0) {
+    const match = evaluateRules(row, signalRules);
+    if (match) {
+      return { level: match.signal, label: match.badge, reason: match.tooltip, recommendation: `Matched rule: ${match.ruleName}`, ruleName: match.ruleName };
+    }
+  }
+  return computeSignal(row);
+}
+
+function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: SignalRule[] }) {
+  const signal = getRowSignal(row, signalRules);
   if (signal.level === "none") return null;
   const colors = SIGNAL_COLORS[signal.level];
 
