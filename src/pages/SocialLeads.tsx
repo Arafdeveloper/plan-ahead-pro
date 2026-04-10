@@ -444,8 +444,14 @@ export default function SocialLeads() {
                   onClick={() => setSelectedThread(key)}
                   className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors border-b border-border/50 hover:bg-accent/50 ${active ? "bg-accent" : ""} ${thread.unreadCount > 0 ? "bg-primary/5" : ""}`}
                 >
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${cfg.bg} ${cfg.color}`}>
-                    {getInitials(thread.sender_name)}
+                  <div className="h-8 w-8 rounded-full shrink-0 overflow-hidden">
+                    {thread.sender_profile_pic ? (
+                      <img src={thread.sender_profile_pic} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className={`h-full w-full flex items-center justify-center text-xs font-bold ${cfg.bg} ${cfg.color}`}>
+                        {getInitials(thread.sender_name)}
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
@@ -508,8 +514,14 @@ export default function SocialLeads() {
             {/* Chat header */}
             <div className="px-4 py-3 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
-                  {getInitials(activeThread.sender_name)}
+                <div className="h-8 w-8 rounded-full overflow-hidden">
+                  {activeThread.sender_profile_pic ? (
+                    <img src={activeThread.sender_profile_pic} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className={`h-full w-full flex items-center justify-center text-xs font-bold ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
+                      {getInitials(activeThread.sender_name)}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <div className="flex items-center gap-1">
@@ -617,8 +629,14 @@ export default function SocialLeads() {
             <div className="p-4 space-y-4">
               {/* Sender info */}
               <div className="space-y-2">
-                <div className={`h-12 w-12 rounded-full flex items-center justify-center text-lg font-bold mx-auto ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
-                  {getInitials(activeThread.sender_name)}
+                <div className="h-12 w-12 rounded-full overflow-hidden mx-auto">
+                  {activeThread.sender_profile_pic ? (
+                    <img src={activeThread.sender_profile_pic} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className={`h-full w-full flex items-center justify-center text-lg font-bold ${platformConfig[activeThread.platform].bg} ${platformConfig[activeThread.platform].color}`}>
+                      {getInitials(activeThread.sender_name)}
+                    </div>
+                  )}
                 </div>
                 <div className="text-center">
                   <p className="font-semibold text-sm text-foreground">{activeThread.sender_name}</p>
