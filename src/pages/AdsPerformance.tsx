@@ -325,7 +325,7 @@ export default function AdsPerformance() {
 
       {/* Metrics Table */}
       {metrics.length > 0 && (
-        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} />
+        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} signalRules={signalRules} />
       )}
 
       {!fbConnection && metrics.length === 0 && (
