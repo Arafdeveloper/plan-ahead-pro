@@ -554,13 +554,13 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                       return (
                         <td key={col.key} className="sticky z-10 bg-card px-3 py-2.5" style={{ left: leftOffset }}>
-                          {renderCell(col, row, signalRules)}
+                         {renderCell(col, row, signalRules, handleSignalClick)}
                         </td>
                       );
                     })}
                     {scrollColumns.map(col => (
                       <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
-                        {renderCell(col, row, signalRules)}
+                        {renderCell(col, row, signalRules, handleSignalClick)}
                       </td>
                     ))}
                   </tr>
