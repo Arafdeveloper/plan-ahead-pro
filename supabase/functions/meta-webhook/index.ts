@@ -55,6 +55,7 @@ Deno.serve(async (req) => {
               inserts.push({
                 sender_id: event.sender.id,
                 sender_name: null,
+                sender_profile_pic: null,
                 message: event.message.text,
                 platform: 'facebook',
                 direction: 'inbound',
