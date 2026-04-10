@@ -61,27 +61,114 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Fetch pages from Facebook Graph API
-    const fbRes = await fetch(
-      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,picture{url},access_token,fan_count&access_token=${conn.access_token}`
-    )
-    const fbData = await fbRes.json()
+    const accessToken = conn.access_token
 
-    if (fbData.error) {
-      console.error('Facebook API error:', fbData.error)
-      return new Response(JSON.stringify({ error: fbData.error.message, pages: [] }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+    // Collect all pages from multiple sources
+    const allPagesMap = new Map<string, any>()
+
+    // Source 1: /me/accounts (pages where user has a role)
+    try {
+      const meRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,picture{url},access_token,fan_count&limit=100&access_token=${accessToken}`
+      )
+      const meData = await meRes.json()
+      console.log(`/me/accounts returned ${meData.data?.length || 0} pages`)
+      
+      if (meData.data) {
+        for (const p of meData.data) {
+          allPagesMap.set(p.id, {
+            id: p.id,
+            name: p.name,
+            picture_url: p.picture?.data?.url || null,
+            access_token: p.access_token,
+            fan_count: p.fan_count || null,
+          })
+        }
+      }
+    } catch (e) {
+      console.error('/me/accounts error:', e)
     }
 
-    const pages = (fbData.data || []).map((p: any) => ({
-      id: p.id,
-      name: p.name,
-      picture_url: p.picture?.data?.url || null,
-      access_token: p.access_token,
-      fan_count: p.fan_count || null,
-    }))
+    // Source 2: Business Manager owned pages (/me/businesses -> /{biz}/owned_pages)
+    try {
+      const bizRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/businesses?fields=id,name&access_token=${accessToken}`
+      )
+      const bizData = await bizRes.json()
+      console.log(`/me/businesses returned ${bizData.data?.length || 0} businesses`)
+
+      if (bizData.data) {
+        for (const biz of bizData.data) {
+          try {
+            const pagesRes = await fetch(
+              `https://graph.facebook.com/v21.0/${biz.id}/owned_pages?fields=id,name,picture{url},access_token,fan_count&limit=100&access_token=${accessToken}`
+            )
+            const pagesData = await pagesRes.json()
+            console.log(`Business "${biz.name}" (${biz.id}) has ${pagesData.data?.length || 0} owned pages`)
+
+            if (pagesData.data) {
+              for (const p of pagesData.data) {
+                // Don't overwrite if already from /me/accounts (has better token)
+                if (!allPagesMap.has(p.id)) {
+                  allPagesMap.set(p.id, {
+                    id: p.id,
+                    name: p.name,
+                    picture_url: p.picture?.data?.url || null,
+                    access_token: p.access_token || null,
+                    fan_count: p.fan_count || null,
+                  })
+                }
+              }
+            }
+          } catch (e) {
+            console.error(`Error fetching pages for business ${biz.id}:`, e)
+          }
+        }
+      }
+    } catch (e) {
+      console.error('/me/businesses error:', e)
+    }
+
+    // Source 3: Business Manager client pages (pages managed for clients)
+    try {
+      const bizRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/businesses?fields=id&access_token=${accessToken}`
+      )
+      const bizData = await bizRes.json()
+
+      if (bizData.data) {
+        for (const biz of bizData.data) {
+          try {
+            const clientPagesRes = await fetch(
+              `https://graph.facebook.com/v21.0/${biz.id}/client_pages?fields=id,name,picture{url},fan_count&limit=100&access_token=${accessToken}`
+            )
+            const clientPagesData = await clientPagesRes.json()
+            console.log(`Business ${biz.id} has ${clientPagesData.data?.length || 0} client pages`)
+
+            if (clientPagesData.data) {
+              for (const p of clientPagesData.data) {
+                if (!allPagesMap.has(p.id)) {
+                  allPagesMap.set(p.id, {
+                    id: p.id,
+                    name: p.name,
+                    picture_url: p.picture?.data?.url || null,
+                    access_token: null, // client pages may not have page token
+                    fan_count: p.fan_count || null,
+                  })
+                }
+              }
+            }
+          } catch (e) {
+            console.error(`Error fetching client pages for business ${biz.id}:`, e)
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Client pages error:', e)
+    }
+
+    const pages = Array.from(allPagesMap.values())
+    console.log(`Total unique pages found: ${pages.length}`)
 
     // Upsert pages into connected_pages table
     for (const page of pages) {
@@ -104,6 +191,7 @@ Deno.serve(async (req) => {
       id: p.id,
       name: p.name,
       picture_url: p.picture_url,
+      fan_count: p.fan_count,
     }))
 
     return new Response(JSON.stringify({ pages: safePages }), {
