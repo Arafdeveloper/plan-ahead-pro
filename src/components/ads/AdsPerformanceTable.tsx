@@ -147,7 +147,7 @@ function getRowSignal(row: any, signalRules?: SignalRule[]): { level: SignalLeve
   return computeSignal(row);
 }
 
-function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: SignalRule[] }) {
+function SignalBadgeInline({ row, signalRules, onClick }: { row: any; signalRules?: SignalRule[]; onClick?: (row: any, signal: any) => void }) {
   const signal = getRowSignal(row, signalRules);
   if (signal.level === "none") return null;
   const colors = SIGNAL_COLORS[signal.level];
@@ -157,8 +157,9 @@ function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: Signa
       <Tooltip>
         <TooltipTrigger asChild>
           <span
+            onClick={(e) => { e.stopPropagation(); onClick?.(row, signal); }}
             className={cn(
-              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-px ml-1.5 shrink-0 cursor-default",
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-px ml-1.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity",
               colors.bg, colors.text
             )}
             style={{ fontSize: "10px", maxWidth: "70px", fontWeight: 600 }}
