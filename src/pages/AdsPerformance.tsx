@@ -290,26 +290,7 @@ export default function AdsPerformance() {
 
       {/* Metrics Table */}
       {metrics.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Campaign Performance</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CampaignTable data={metrics.map((m): ParsedCampaign => ({
-              campaign: m.campaign_name || "Unknown",
-              platform: "Facebook",
-              spend: Number(m.spend),
-              impressions: Number(m.impressions),
-              clicks: Number(m.clicks),
-              conversions: Number(m.conversions),
-              revenue: Number(m.revenue),
-              ctr: Number(m.ctr || 0),
-              cpa: Number(m.cpa || 0),
-              roas: Number(m.roas || 0),
-              signal: (m.signal as "scale" | "watch" | "pause") || "watch",
-            }))} />
-          </CardContent>
-        </Card>
+        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} />
       )}
 
       {!fbConnection && metrics.length === 0 && (
