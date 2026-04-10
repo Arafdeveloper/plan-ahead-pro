@@ -179,7 +179,7 @@ function SignalBadgeInline({ row, signalRules }: { row: any; signalRules?: Signa
   );
 }
 
-function renderCell(col: AdColumnDef, row: any): React.ReactNode {
+function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[]): React.ReactNode {
   const mr = row.meta_raw || {};
 
   switch (col.key) {
@@ -192,7 +192,7 @@ function renderCell(col: AdColumnDef, row: any): React.ReactNode {
             <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
             {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
           </div>
-          <SignalBadgeInline row={row} />
+          <SignalBadgeInline row={row} signalRules={signalRules} />
         </div>
       );
     case 'results': {
