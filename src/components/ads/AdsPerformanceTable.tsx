@@ -304,7 +304,7 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
   return Number(row[col.key]) || 0;
 }
 
-export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all" }: AdsPerformanceTableProps) {
+export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", signalRules }: AdsPerformanceTableProps) {
   const [columnKeys, setColumnKeys] = useState<string[]>(DEFAULT_COLUMN_KEYS);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
