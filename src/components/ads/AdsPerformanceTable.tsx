@@ -611,6 +611,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
         onApply={handleApplyColumns}
       />
       {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
+
+      {/* Signal Detail Panel */}
+      <SignalDetailPanel
+        open={!!detailRow && !!detailSignal}
+        onClose={() => { setDetailRow(null); setDetailSignal(null); }}
+        row={detailRow}
+        signal={detailSignal || { level: "none", label: "", reason: "", recommendation: "" }}
+      />
     </div>
   );
 }
