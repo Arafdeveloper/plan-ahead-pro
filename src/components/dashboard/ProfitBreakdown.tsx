@@ -13,8 +13,7 @@ export function ProfitBreakdown() {
   const { t, formatCurrency } = useLanguage();
   const { from, to } = useDateRange();
 
-  const [orderData, setOrderData] = useState({ totalRevenue: 0, totalOrders: 0, confirmedOrders: 0 });
-  const [adSpend, setAdSpend] = useState(0);
+  const [adData, setAdData] = useState({ totalRevenue: 0, totalSpend: 0, totalConversions: 0 });
   const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
@@ -25,20 +24,21 @@ export function ProfitBreakdown() {
       const since = format(from, "yyyy-MM-dd");
       const until = format(to, "yyyy-MM-dd");
 
-      const [ordersRes, metricsRes] = await Promise.all([
-        supabase.from("orders").select("revenue, status").eq("workspace_id", wsId).gte("date", since).lte("date", until),
-        supabase.from("ad_metrics").select("spend").eq("workspace_id", wsId).gte("date", since).lte("date", until),
-      ]);
+      const { data: metrics } = await supabase
+        .from("ad_metrics")
+        .select("spend, revenue, conversions")
+        .eq("workspace_id", wsId)
+        .gte("date", since)
+        .lte("date", until);
 
       if (cancelled) return;
 
-      const allOrders = ordersRes.data || [];
-      const totalRevenue = allOrders.reduce((s, o) => s + Number(o.revenue || 0), 0);
-      const totalOrders = allOrders.length;
-      const confirmedOrders = allOrders.filter(o => o.status === "paid" || o.status === "confirmed").length;
+      const rows = metrics || [];
+      const totalRevenue = rows.reduce((s, r) => s + Number(r.revenue || 0), 0);
+      const totalSpend = rows.reduce((s, r) => s + Number(r.spend || 0), 0);
+      const totalConversions = rows.reduce((s, r) => s + Number(r.conversions || 0), 0);
 
-      setOrderData({ totalRevenue, totalOrders, confirmedOrders });
-      setAdSpend((metricsRes.data || []).reduce((s, m) => s + Number(m.spend || 0), 0));
+      setAdData({ totalRevenue, totalSpend, totalConversions });
       setDataLoading(false);
     }
     fetchData();
