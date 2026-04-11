@@ -9,8 +9,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay, CampaignInsight } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
-const fmt = (v: number) => "৳" + v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
-
 interface Props {
   metrics: TabMetrics;
   chartData: ChartDay[];
@@ -22,7 +20,9 @@ interface Props {
 
 export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDeleteGoal }: Props) {
   const [targetCpl, setTargetCpl] = useState(300);
-  const { t } = useLanguage();
+  const { t, formatCurrency, currencySymbol } = useLanguage();
+
+  const fmt = formatCurrency;
 
   const sourcePie = [
     { name: "WhatsApp", value: metrics.whatsappLeads, color: "#25d366" },
@@ -44,7 +44,7 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
         <ThemedMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Phone} colorTheme="teal" iconLabel="W" progressPercent={65} />
         <ThemedMetricCard label={t("messageLeads")} value={metrics.messageLeads.toString()} icon={MessageCircle} colorTheme="pink" iconLabel="M" progressPercent={55} />
         <ThemedMetricCard label={t("formLeads")} value={metrics.formLeads.toString()} icon={FileText} colorTheme="blue" progressPercent={40} />
-        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ৳100`} progressPercent={28} />
+        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ${fmt(100)}`} progressPercent={28} />
         <ThemedMetricCard label={t("bestCplCampaign")} value={metrics.bestCplCampaign.slice(0, 15)} icon={Trophy} colorTheme="cyan" subtitle={metrics.bestCplValue > 0 ? fmt(metrics.bestCplValue) : undefined} progressPercent={90} />
       </div>
 
@@ -53,7 +53,7 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
         <div className="flex items-center gap-3 mb-4">
           <span className="text-sm font-semibold">{t("myTargetCpl")}:</span>
           <div className="relative w-28">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">৳</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{currencySymbol}</span>
             <Input type="number" className="pl-7 h-8 text-sm" value={targetCpl} onChange={(e) => setTargetCpl(Number(e.target.value) || 0)} />
           </div>
         </div>
@@ -100,7 +100,7 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-              <YAxis tickFormatter={(v) => `৳${v}`} tick={{ fontSize: 11 }} />
+              <YAxis tickFormatter={(v) => `${currencySymbol}${currencySymbol === "$" ? (v/125).toFixed(0) : v}`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [fmt(v)]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
               <Line type="monotone" dataKey="cpl" stroke="#7c3aed" strokeWidth={2} dot={{ r: 3 }} name="CPL" />
             </LineChart>

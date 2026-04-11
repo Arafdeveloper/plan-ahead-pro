@@ -263,10 +263,14 @@ const translations = {
 
 export type TranslationKey = keyof typeof translations.en;
 
+const EXCHANGE_RATE = 125;
+
 interface LanguageContextType {
   lang: Lang;
   toggleLang: () => void;
   t: (key: TranslationKey) => string;
+  formatCurrency: (amountInBDT: number) => string;
+  currencySymbol: string;
 }
 
 const LanguageContext = createContext<LanguageContextType | null>(null);
@@ -289,8 +293,18 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return translations[lang][key] || translations.en[key] || key;
   }, [lang]);
 
+  const formatCurrency = useCallback((amountInBDT: number) => {
+    if (lang === "en") {
+      const usd = amountInBDT / EXCHANGE_RATE;
+      return "$" + usd.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+    }
+    return "৳" + amountInBDT.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  }, [lang]);
+
+  const currencySymbol = lang === "en" ? "$" : "৳";
+
   return (
-    <LanguageContext.Provider value={{ lang, toggleLang, t }}>
+    <LanguageContext.Provider value={{ lang, toggleLang, t, formatCurrency, currencySymbol }}>
       {children}
     </LanguageContext.Provider>
   );

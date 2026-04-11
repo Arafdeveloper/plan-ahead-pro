@@ -2,12 +2,10 @@ import { ShoppingCart, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, T
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Line, ComposedChart, PieChart, Pie, Cell, LineChart } from "recharts";
 import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
+import { ProfitBreakdown } from "./ProfitBreakdown";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
-
-const fmt = (v: number) => "৳" + v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
-const fmtShort = (v: number) => v >= 1000 ? `৳${(v / 1000).toFixed(0)}K` : `৳${v}`;
 
 interface Props {
   metrics: TabMetrics;
@@ -18,7 +16,16 @@ interface Props {
 }
 
 export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }: Props) {
-  const { t } = useLanguage();
+  const { t, formatCurrency, currencySymbol } = useLanguage();
+
+  const fmt = formatCurrency;
+  const fmtShort = (v: number) => {
+    if (currencySymbol === "$") {
+      const usd = v / 125;
+      return usd >= 1000 ? `$${(usd / 1000).toFixed(0)}K` : `$${usd.toFixed(0)}`;
+    }
+    return v >= 1000 ? `৳${(v / 1000).toFixed(0)}K` : `৳${v}`;
+  };
 
   const ordersPie = [
     { name: t("confirmed"), value: metrics.confirmedOrders, color: "#16a34a" },
@@ -37,7 +44,7 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
     <div className="space-y-6">
       {/* Row 1: Sale + Profit metrics */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ThemedMetricCard label={t("totalSaleAmount")} value={fmt(metrics.totalRevenue)} icon={DollarSign} colorTheme="purple" iconLabel="৳" progressPercent={72} />
+        <ThemedMetricCard label={t("totalSaleAmount")} value={fmt(metrics.totalRevenue)} icon={DollarSign} colorTheme="purple" iconLabel={currencySymbol} progressPercent={72} />
         <ThemedMetricCard label={t("netProfit")} value={fmt(metrics.netProfit)} icon={TrendingUp} colorTheme="green" iconLabel="P" progressPercent={58} />
         <ThemedMetricCard label={t("profitMargin")} value={`${metrics.profitMargin.toFixed(1)}%`} icon={Percent} colorTheme="amber" iconLabel="%" progressPercent={45} />
         <ThemedMetricCard label={t("roas")} value={`${metrics.avgRoas.toFixed(2)}x`} icon={Repeat} colorTheme="blue" iconLabel="R" progressPercent={84} />
@@ -46,12 +53,13 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
       {/* Row 2: Spend + Leads */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ThemedMetricCard label={t("adSpend")} value={fmt(metrics.totalSpend)} icon={Wallet} colorTheme="cyan" iconLabel="A" progressPercent={61} />
-        <ThemedMetricCard label={t("costPerOrder")} value={fmt(metrics.confirmedOrders > 0 ? metrics.totalSpend / metrics.confirmedOrders : 0)} icon={ShoppingCart} colorTheme="pink" iconLabel="C" subtitle={`↑ Target ৳500`} progressPercent={33} />
+        <ThemedMetricCard label={t("costPerOrder")} value={fmt(metrics.confirmedOrders > 0 ? metrics.totalSpend / metrics.confirmedOrders : 0)} icon={ShoppingCart} colorTheme="pink" iconLabel="C" subtitle={`↑ Target ${fmt(500)}`} progressPercent={33} />
         <ThemedMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Users} colorTheme="teal" iconLabel="L" progressPercent={78} />
-        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ৳100`} progressPercent={28} />
+        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ${fmt(100)}`} progressPercent={28} />
       </div>
 
-      {/* Profit Calculator moved to Signal Rules page */}
+      {/* Profit Breakdown */}
+      <ProfitBreakdown />
 
       {/* Goals */}
       <GoalsSection tab="sales" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />
