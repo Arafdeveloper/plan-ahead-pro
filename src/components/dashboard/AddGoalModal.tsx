@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
 const METRIC_OPTIONS: Record<string, { label: string; key: string }[]> = {
@@ -48,6 +49,7 @@ interface Props {
 export function AddGoalModal({ tab, period, onClose, onAdd }: Props) {
   const [metricKey, setMetricKey] = useState("");
   const [targetValue, setTargetValue] = useState("");
+  const { t } = useLanguage();
 
   const options = METRIC_OPTIONS[tab] || [];
   const selected = options.find(o => o.key === metricKey);
@@ -72,11 +74,11 @@ export function AddGoalModal({ tab, period, onClose, onAdd }: Props) {
     <Dialog open onOpenChange={() => onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Goal</DialogTitle>
+          <DialogTitle>{t("addGoal")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <label className="text-sm font-medium mb-1 block">Goal Metric</label>
+            <label className="text-sm font-medium mb-1 block">{t("goalMetric")}</label>
             <Select value={metricKey} onValueChange={setMetricKey}>
               <SelectTrigger><SelectValue placeholder="Select metric..." /></SelectTrigger>
               <SelectContent>
@@ -87,7 +89,7 @@ export function AddGoalModal({ tab, period, onClose, onAdd }: Props) {
             </Select>
           </div>
           <div>
-            <label className="text-sm font-medium mb-1 block">Target Value</label>
+            <label className="text-sm font-medium mb-1 block">{t("targetValue")}</label>
             <Input
               type="number"
               placeholder="e.g. 500000"
@@ -96,8 +98,8 @@ export function AddGoalModal({ tab, period, onClose, onAdd }: Props) {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!metricKey || !targetValue}>Add Goal</Button>
+            <Button variant="outline" onClick={onClose}>{t("cancel")}</Button>
+            <Button onClick={handleSubmit} disabled={!metricKey || !targetValue}>{t("addGoal")}</Button>
           </div>
         </div>
       </DialogContent>
