@@ -1,7 +1,6 @@
 import { ShoppingCart, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, Target } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Line, ComposedChart, PieChart, Pie, Cell, LineChart } from "recharts";
 import { ThemedMetricCard } from "./ThemedMetricCard";
-import { ProfitCalculator } from "./ProfitCalculator";
 import { GoalsSection } from "./GoalsSection";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
