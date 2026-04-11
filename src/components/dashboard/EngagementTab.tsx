@@ -6,7 +6,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
-const fmt = (v: number) => "৳" + v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const fmtN = (v: number) => v.toLocaleString("en-IN");
 
 interface Props {
@@ -18,7 +17,9 @@ interface Props {
 }
 
 export function EngagementTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }: Props) {
-  const { t } = useLanguage();
+  const { t, formatCurrency, currencySymbol } = useLanguage();
+  const fmt = formatCurrency;
+
   const pie = [
     { name: t("pageLikes"), value: metrics.pageLikes, color: "#e1306c" },
     { name: t("comments"), value: metrics.comments, color: "#7c3aed" },
@@ -81,7 +82,7 @@ export function EngagementTab({ metrics, chartData, goals, onAddGoal, onDeleteGo
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-              <YAxis tickFormatter={(v) => `৳${v}`} tick={{ fontSize: 11 }} />
+              <YAxis tickFormatter={(v) => `${currencySymbol}${currencySymbol === "$" ? (v/125).toFixed(0) : v}`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [fmt(v)]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
               <Line type="monotone" dataKey="cpe" stroke="#e1306c" strokeWidth={2} dot={{ r: 3 }} name="CPE" />
             </LineChart>

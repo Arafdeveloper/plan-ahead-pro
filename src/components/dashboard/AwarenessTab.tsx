@@ -7,7 +7,6 @@ import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
 const fmtN = (v: number) => v.toLocaleString("en-IN");
-const fmt = (v: number) => "৳" + v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
 interface Props {
   metrics: TabMetrics;
@@ -18,7 +17,9 @@ interface Props {
 }
 
 export function AwarenessTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }: Props) {
-  const { t } = useLanguage();
+  const { t, formatCurrency, currencySymbol } = useLanguage();
+  const fmt = formatCurrency;
+
   const currentValues: Record<string, number> = {
     reach: metrics.reach,
     frequency: metrics.frequency,
@@ -99,7 +100,7 @@ export function AwarenessTab({ metrics, chartData, goals, onAddGoal, onDeleteGoa
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-              <YAxis tickFormatter={(v) => `৳${v}`} tick={{ fontSize: 11 }} />
+              <YAxis tickFormatter={(v) => `${currencySymbol}${currencySymbol === "$" ? (v/125).toFixed(0) : v}`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [fmt(v)]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
               <Line type="monotone" dataKey="cpm" stroke="#d97706" strokeWidth={2} dot={{ r: 3 }} name={t("cpm")} />
             </LineChart>
