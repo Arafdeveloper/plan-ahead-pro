@@ -47,16 +47,17 @@ export function ProfitBreakdown() {
 
   if (loading || dataLoading) return <Skeleton className="h-[300px] rounded-2xl" />;
 
-  const { totalRevenue, totalOrders, confirmedOrders } = orderData;
-  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  const { totalRevenue, totalSpend: adSpend, totalConversions } = adData;
+  const totalSales = totalConversions;
+  const costPerSale = totalSales > 0 ? adSpend / totalSales : 0;
 
-  const cancelCost = totalOrders * (settings.cancel_rate / 100) * avgOrderValue;
-  const deliveryCost = confirmedOrders * settings.delivery_charge;
-  const returnCost = confirmedOrders * (settings.return_rate / 100) * avgOrderValue;
-  const damageCost = confirmedOrders * (settings.damage_rate / 100) * avgOrderValue;
+  const cancelCost = totalSales * (settings.cancel_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
+  const deliveryCost = totalSales * settings.delivery_charge;
+  const returnCost = totalSales * (settings.return_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
+  const damageCost = totalSales * (settings.damage_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
   const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
   const margin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-  const profitPerOrder = confirmedOrders > 0 ? netProfit / confirmedOrders : 0;
+  const profitPerSale = totalSales > 0 ? netProfit / totalSales : 0;
 
   const rows = [
     { label: t("totalSaleAmount"), value: totalRevenue, sign: "" },
