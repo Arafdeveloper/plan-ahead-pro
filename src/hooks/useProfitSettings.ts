@@ -7,6 +7,7 @@ export interface ProfitSettings {
   cancel_rate: number;
   return_rate: number;
   damage_rate: number;
+  product_price: number;
 }
 
 const DEFAULTS: ProfitSettings = {
@@ -14,6 +15,7 @@ const DEFAULTS: ProfitSettings = {
   cancel_rate: 0,
   return_rate: 0,
   damage_rate: 0,
+  product_price: 0,
 };
 
 export function useProfitSettings() {
@@ -43,6 +45,7 @@ export function useProfitSettings() {
           cancel_rate: Number(r.cancel_rate) || 0,
           return_rate: Number(r.return_rate) || 0,
           damage_rate: Number(r.damage_rate) || 0,
+          product_price: Number(r.product_price) || 0,
         });
       }
       setLoading(false);
@@ -60,6 +63,7 @@ export function useProfitSettings() {
       cancel_rate: newSettings.cancel_rate,
       return_rate: newSettings.return_rate,
       damage_rate: newSettings.damage_rate,
+      product_price: newSettings.product_price,
     }, { onConflict: "workspace_id" });
     if (error) toast.error("Failed to save profit settings");
   }, [wsId]);
