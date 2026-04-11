@@ -13,8 +13,7 @@ export function ProfitBreakdown() {
   const { t, formatCurrency } = useLanguage();
   const { from, to } = useDateRange();
 
-  const [orderData, setOrderData] = useState({ totalRevenue: 0, totalOrders: 0, confirmedOrders: 0 });
-  const [adSpend, setAdSpend] = useState(0);
+  const [adData, setAdData] = useState({ totalRevenue: 0, totalSpend: 0, totalConversions: 0 });
   const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
@@ -25,20 +24,21 @@ export function ProfitBreakdown() {
       const since = format(from, "yyyy-MM-dd");
       const until = format(to, "yyyy-MM-dd");
 
-      const [ordersRes, metricsRes] = await Promise.all([
-        supabase.from("orders").select("revenue, status").eq("workspace_id", wsId).gte("date", since).lte("date", until),
-        supabase.from("ad_metrics").select("spend").eq("workspace_id", wsId).gte("date", since).lte("date", until),
-      ]);
+      const { data: metrics } = await supabase
+        .from("ad_metrics")
+        .select("spend, revenue, conversions")
+        .eq("workspace_id", wsId)
+        .gte("date", since)
+        .lte("date", until);
 
       if (cancelled) return;
 
-      const allOrders = ordersRes.data || [];
-      const totalRevenue = allOrders.reduce((s, o) => s + Number(o.revenue || 0), 0);
-      const totalOrders = allOrders.length;
-      const confirmedOrders = allOrders.filter(o => o.status === "paid" || o.status === "confirmed").length;
+      const rows = metrics || [];
+      const totalRevenue = rows.reduce((s, r) => s + Number(r.revenue || 0), 0);
+      const totalSpend = rows.reduce((s, r) => s + Number(r.spend || 0), 0);
+      const totalConversions = rows.reduce((s, r) => s + Number(r.conversions || 0), 0);
 
-      setOrderData({ totalRevenue, totalOrders, confirmedOrders });
-      setAdSpend((metricsRes.data || []).reduce((s, m) => s + Number(m.spend || 0), 0));
+      setAdData({ totalRevenue, totalSpend, totalConversions });
       setDataLoading(false);
     }
     fetchData();
@@ -47,16 +47,17 @@ export function ProfitBreakdown() {
 
   if (loading || dataLoading) return <Skeleton className="h-[300px] rounded-2xl" />;
 
-  const { totalRevenue, totalOrders, confirmedOrders } = orderData;
-  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  const { totalRevenue, totalSpend: adSpend, totalConversions } = adData;
+  const totalSales = totalConversions;
+  const costPerSale = totalSales > 0 ? adSpend / totalSales : 0;
 
-  const cancelCost = totalOrders * (settings.cancel_rate / 100) * avgOrderValue;
-  const deliveryCost = confirmedOrders * settings.delivery_charge;
-  const returnCost = confirmedOrders * (settings.return_rate / 100) * avgOrderValue;
-  const damageCost = confirmedOrders * (settings.damage_rate / 100) * avgOrderValue;
+  const cancelCost = totalSales * (settings.cancel_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
+  const deliveryCost = totalSales * settings.delivery_charge;
+  const returnCost = totalSales * (settings.return_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
+  const damageCost = totalSales * (settings.damage_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
   const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
   const margin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-  const profitPerOrder = confirmedOrders > 0 ? netProfit / confirmedOrders : 0;
+  const profitPerSale = totalSales > 0 ? netProfit / totalSales : 0;
 
   const rows = [
     { label: t("totalSaleAmount"), value: totalRevenue, sign: "" },
@@ -106,8 +107,8 @@ export function ProfitBreakdown() {
           </div>
           <div className="flex justify-between text-sm">
             <span className="font-medium">{t("profitPerOrder")}</span>
-            <span className={`font-bold ${profitPerOrder >= 0 ? "text-green-500" : "text-red-500"}`}>
-              {formatCurrency(profitPerOrder)}
+            <span className={`font-bold ${profitPerSale >= 0 ? "text-green-500" : "text-red-500"}`}>
+              {formatCurrency(profitPerSale)}
             </span>
           </div>
         </div>

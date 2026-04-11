@@ -1,4 +1,4 @@
-import { ShoppingCart, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, Target } from "lucide-react";
+import { ShoppingCart, DollarSign, Wallet, TrendingUp, Percent, Repeat } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Line, ComposedChart, PieChart, Pie, Cell, LineChart } from "recharts";
 import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
@@ -27,6 +27,9 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
     return v >= 1000 ? `৳${(v / 1000).toFixed(0)}K` : `৳${v}`;
   };
 
+  const totalSales = metrics.totalConversions;
+  const costPerSale = totalSales > 0 ? metrics.totalSpend / totalSales : 0;
+
   const ordersPie = [
     { name: t("confirmed"), value: metrics.confirmedOrders, color: "#16a34a" },
     { name: t("cancelled"), value: metrics.cancelledOrders, color: "#dc2626" },
@@ -50,12 +53,11 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
         <ThemedMetricCard label={t("roas")} value={`${metrics.avgRoas.toFixed(2)}x`} icon={Repeat} colorTheme="blue" iconLabel="R" progressPercent={84} />
       </div>
 
-      {/* Row 2: Spend + Leads */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Row 2: Spend + Sales */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <ThemedMetricCard label={t("adSpend")} value={fmt(metrics.totalSpend)} icon={Wallet} colorTheme="cyan" iconLabel="A" progressPercent={61} />
-        <ThemedMetricCard label={t("costPerOrder")} value={fmt(metrics.confirmedOrders > 0 ? metrics.totalSpend / metrics.confirmedOrders : 0)} icon={ShoppingCart} colorTheme="pink" iconLabel="C" subtitle={`↑ Target ${fmt(500)}`} progressPercent={33} />
-        <ThemedMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Users} colorTheme="teal" iconLabel="L" progressPercent={78} />
-        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ${fmt(100)}`} progressPercent={28} />
+        <ThemedMetricCard label={t("totalSales")} value={totalSales.toString()} icon={ShoppingCart} colorTheme="pink" iconLabel="S" progressPercent={68} />
+        <ThemedMetricCard label={t("costPerSale")} value={fmt(costPerSale)} icon={DollarSign} colorTheme="teal" iconLabel="CPS" progressPercent={45} />
       </div>
 
       {/* Profit Breakdown */}
