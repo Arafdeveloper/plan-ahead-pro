@@ -107,8 +107,8 @@ export function ProfitBreakdown() {
           </div>
           <div className="flex justify-between text-sm">
             <span className="font-medium">{t("profitPerOrder")}</span>
-            <span className={`font-bold ${profitPerOrder >= 0 ? "text-green-500" : "text-red-500"}`}>
-              {formatCurrency(profitPerOrder)}
+            <span className={`font-bold ${profitPerSale >= 0 ? "text-green-500" : "text-red-500"}`}>
+              {formatCurrency(profitPerSale)}
             </span>
           </div>
         </div>
