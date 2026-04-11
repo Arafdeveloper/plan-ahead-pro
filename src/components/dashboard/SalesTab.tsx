@@ -1,6 +1,6 @@
-import { ShoppingCart, CheckCircle, XCircle, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, Target } from "lucide-react";
+import { ShoppingCart, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, Target } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Line, ComposedChart, PieChart, Pie, Cell, LineChart } from "recharts";
-import { GoalMetricCard } from "./GoalMetricCard";
+import { ThemedMetricCard } from "./ThemedMetricCard";
 import { ProfitCalculator } from "./ProfitCalculator";
 import { GoalsSection } from "./GoalsSection";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -37,19 +37,19 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
   return (
     <div className="space-y-6">
       {/* Row 1: Sale + Profit metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <GoalMetricCard label={t("totalSaleAmount")} value={fmt(metrics.totalRevenue)} icon={DollarSign} borderColor="#7c3aed" />
-        <GoalMetricCard label={t("netProfit")} value={fmt(metrics.netProfit)} icon={TrendingUp} borderColor="#16a34a" />
-        <GoalMetricCard label={t("profitMargin")} value={`${metrics.profitMargin.toFixed(1)}%`} icon={Percent} borderColor="#16a34a" />
-        <GoalMetricCard label={t("roas")} value={`${metrics.avgRoas.toFixed(2)}x`} icon={Repeat} borderColor="#7c3aed" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ThemedMetricCard label={t("totalSaleAmount")} value={fmt(metrics.totalRevenue)} icon={DollarSign} colorTheme="purple" iconLabel="৳" progressPercent={72} />
+        <ThemedMetricCard label={t("netProfit")} value={fmt(metrics.netProfit)} icon={TrendingUp} colorTheme="green" iconLabel="P" progressPercent={58} />
+        <ThemedMetricCard label={t("profitMargin")} value={`${metrics.profitMargin.toFixed(1)}%`} icon={Percent} colorTheme="amber" iconLabel="%" progressPercent={45} />
+        <ThemedMetricCard label={t("roas")} value={`${metrics.avgRoas.toFixed(2)}x`} icon={Repeat} colorTheme="blue" iconLabel="R" progressPercent={84} />
       </div>
 
       {/* Row 2: Spend + Leads */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <GoalMetricCard label={t("adSpend")} value={fmt(metrics.totalSpend)} icon={Wallet} borderColor="#0891b2" />
-        <GoalMetricCard label={t("costPerOrder")} value={fmt(metrics.confirmedOrders > 0 ? metrics.totalSpend / metrics.confirmedOrders : 0)} icon={ShoppingCart} borderColor="#0891b2" />
-        <GoalMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Users} borderColor="#25d366" />
-        <GoalMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} borderColor="#d97706" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ThemedMetricCard label={t("adSpend")} value={fmt(metrics.totalSpend)} icon={Wallet} colorTheme="cyan" iconLabel="A" progressPercent={61} />
+        <ThemedMetricCard label={t("costPerOrder")} value={fmt(metrics.confirmedOrders > 0 ? metrics.totalSpend / metrics.confirmedOrders : 0)} icon={ShoppingCart} colorTheme="pink" iconLabel="C" subtitle={`↑ Target ৳500`} progressPercent={33} />
+        <ThemedMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Users} colorTheme="teal" iconLabel="L" progressPercent={78} />
+        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ৳100`} progressPercent={28} />
       </div>
 
       {/* Profit Calculator */}

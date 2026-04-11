@@ -9,7 +9,7 @@
 @layer base {
   :root {
     /* Brand: Deep indigo + electric blue accent */
-    --background: 220 20% 97%;
+    --background: 228 14% 97%; /* #f4f5f9 */
     --foreground: 224 30% 12%;
 
     --card: 0 0% 100%;
@@ -68,7 +68,7 @@
   }
 
   .dark {
-    --background: 232 40% 6%;
+    --background: 232 53% 7%; /* #0d0f1a */
     --foreground: 220 20% 92%;
 
     --card: 232 35% 10%;

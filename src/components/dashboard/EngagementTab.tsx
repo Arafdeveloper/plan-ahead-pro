@@ -1,6 +1,6 @@
 import { Heart, ThumbsUp, MessageSquare, Share2, Target, Eye } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { GoalMetricCard } from "./GoalMetricCard";
+import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
@@ -34,13 +34,13 @@ export function EngagementTab({ metrics, chartData, goals, onAddGoal, onDeleteGo
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label={t("totalEngagements")} value={fmtN(metrics.totalEngagements)} icon={Heart} borderColor="#e1306c" />
-        <GoalMetricCard label={t("pageLikes")} value={fmtN(metrics.pageLikes)} icon={ThumbsUp} borderColor="#e1306c" />
-        <GoalMetricCard label={t("comments")} value={fmtN(metrics.comments)} icon={MessageSquare} borderColor="#7c3aed" />
-        <GoalMetricCard label={t("shares")} value={fmtN(metrics.shares)} icon={Share2} borderColor="#0891b2" />
-        <GoalMetricCard label={t("costPerEngagement")} value={fmt(metrics.costPerEngagement)} icon={Target} borderColor="#d97706" />
-        <GoalMetricCard label={t("reach")} value={fmtN(metrics.reach)} icon={Eye} borderColor="#0e7490" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <ThemedMetricCard label={t("totalEngagements")} value={fmtN(metrics.totalEngagements)} icon={Heart} colorTheme="pink" progressPercent={75} />
+        <ThemedMetricCard label={t("pageLikes")} value={fmtN(metrics.pageLikes)} icon={ThumbsUp} colorTheme="purple" progressPercent={60} />
+        <ThemedMetricCard label={t("comments")} value={fmtN(metrics.comments)} icon={MessageSquare} colorTheme="blue" progressPercent={45} />
+        <ThemedMetricCard label={t("shares")} value={fmtN(metrics.shares)} icon={Share2} colorTheme="teal" progressPercent={35} />
+        <ThemedMetricCard label={t("costPerEngagement")} value={fmt(metrics.costPerEngagement)} icon={Target} colorTheme="amber" progressPercent={50} />
+        <ThemedMetricCard label={t("reach")} value={fmtN(metrics.reach)} icon={Eye} colorTheme="cyan" progressPercent={80} />
       </div>
 
       <GoalsSection tab="engagement" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />

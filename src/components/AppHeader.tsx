@@ -135,12 +135,26 @@ export function AppHeader() {
           <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
         </button>
 
-        {/* Dark mode toggle */}
+        {/* Day/Night mode toggle */}
         <button
           onClick={toggleDark}
-          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-200"
+          style={{
+            border: "1.5px solid #7c3aed",
+            color: "#7c3aed",
+            background: "transparent",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = "#7c3aed";
+            e.currentTarget.style.color = "#fff";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "transparent";
+            e.currentTarget.style.color = "#7c3aed";
+          }}
         >
-          {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          {isDark ? "☀ Day Mode" : "🌙 Night Mode"}
         </button>
 
         {/* User menu */}
