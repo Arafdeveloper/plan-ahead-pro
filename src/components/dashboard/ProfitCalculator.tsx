@@ -19,61 +19,64 @@ export function ProfitCalculator() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const [orderData, setOrderData] = useState({ totalRevenue: 0, totalOrders: 0, confirmedOrders: 0 });
-  const [adSpend, setAdSpend] = useState(0);
+  const [salesData, setSalesData] = useState({ totalRevenue: 0, totalSales: 0, adSpend: 0 });
   const [dataLoading, setDataLoading] = useState(true);
   const [hasAdConnection, setHasAdConnection] = useState(true);
 
-  // Sync local settings when loaded from DB
   useEffect(() => {
     setLocalSettings(settings);
     setDirty(false);
   }, [settings]);
 
-  // Auto-fetch orders + ad spend based on date range
   useEffect(() => {
     if (!wsId) return;
     let cancelled = false;
+
     async function fetchData() {
       setDataLoading(true);
       const since = format(from, "yyyy-MM-dd");
       const until = format(to, "yyyy-MM-dd");
 
-      const [ordersRes, metricsRes, connRes] = await Promise.all([
-        supabase.from("orders").select("revenue, status").eq("workspace_id", wsId).gte("date", since).lte("date", until),
-        supabase.from("ad_metrics").select("spend").eq("workspace_id", wsId).gte("date", since).lte("date", until),
+      const [metricsRes, connRes] = await Promise.all([
+        supabase
+          .from("ad_metrics")
+          .select("spend, revenue, conversions")
+          .eq("workspace_id", wsId)
+          .gte("date", since)
+          .lte("date", until),
         supabase.from("ad_connections").select("id").eq("workspace_id", wsId).limit(1),
       ]);
 
       if (cancelled) return;
 
-      const allOrders = ordersRes.data || [];
-      const totalRevenue = allOrders.reduce((s, o) => s + Number(o.revenue || 0), 0);
-      const totalOrders = allOrders.length;
-      const confirmedOrders = allOrders.filter(o => o.status === "paid" || o.status === "confirmed").length;
+      const rows = metricsRes.data || [];
+      const totalRevenue = rows.reduce((sum, row) => sum + Number(row.revenue || 0), 0);
+      const totalSales = rows.reduce((sum, row) => sum + Number(row.conversions || 0), 0);
+      const adSpend = rows.reduce((sum, row) => sum + Number(row.spend || 0), 0);
 
-      setOrderData({ totalRevenue, totalOrders, confirmedOrders });
-      setAdSpend((metricsRes.data || []).reduce((s, m) => s + Number(m.spend || 0), 0));
+      setSalesData({ totalRevenue, totalSales, adSpend });
       setHasAdConnection((connRes.data || []).length > 0);
       setDataLoading(false);
     }
+
     fetchData();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [wsId, from, to]);
 
   if (loading || dataLoading) return <Skeleton className="h-[400px] rounded-2xl" />;
 
-  const { totalRevenue, totalOrders, confirmedOrders } = orderData;
-  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  const { totalRevenue, totalSales, adSpend } = salesData;
+  const avgSaleValue = totalSales > 0 ? totalRevenue / totalSales : 0;
 
-  // Calculations using LOCAL settings (preview before save)
-  const cancelCost = totalOrders * (localSettings.cancel_rate / 100) * avgOrderValue;
-  const deliveryCost = confirmedOrders * localSettings.delivery_charge;
-  const returnCost = confirmedOrders * (localSettings.return_rate / 100) * avgOrderValue;
-  const damageCost = confirmedOrders * (localSettings.damage_rate / 100) * avgOrderValue;
+  const cancelCost = totalSales * (localSettings.cancel_rate / 100) * avgSaleValue;
+  const deliveryCost = totalSales * localSettings.delivery_charge;
+  const returnCost = totalSales * (localSettings.return_rate / 100) * avgSaleValue;
+  const damageCost = totalSales * (localSettings.damage_rate / 100) * avgSaleValue;
   const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
   const margin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-  const profitPerOrder = confirmedOrders > 0 ? netProfit / confirmedOrders : 0;
+  const profitPerOrder = totalSales > 0 ? netProfit / totalSales : 0;
 
   const updateLocal = (field: keyof ProfitSettings, val: string) => {
     setLocalSettings(prev => ({ ...prev, [field]: Number(val) || 0 }));
@@ -108,7 +111,6 @@ export function ProfitCalculator() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {/* Settings */}
       <div className="rounded-2xl border border-border bg-card p-6">
         <h3 className="text-sm font-semibold mb-5">{t("profitCalculator")}</h3>
 
@@ -120,7 +122,6 @@ export function ProfitCalculator() {
         )}
 
         <div className="space-y-4">
-          {/* Auto-fetched display fields */}
           <div className="flex items-center gap-3">
             <span className="flex-1 text-sm text-muted-foreground">{t("totalSaleAmount")}</span>
             <div className="w-36 h-9 rounded-md border border-input bg-muted/50 flex items-center px-3 text-sm font-medium">
@@ -128,9 +129,9 @@ export function ProfitCalculator() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="flex-1 text-sm text-muted-foreground">Avg Order Value</span>
+            <span className="flex-1 text-sm text-muted-foreground">Avg Sale Value</span>
             <div className="w-36 h-9 rounded-md border border-input bg-muted/50 flex items-center px-3 text-sm font-medium">
-              {formatCurrency(avgOrderValue)}
+              {formatCurrency(avgSaleValue)}
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -142,7 +143,6 @@ export function ProfitCalculator() {
 
           <div className="border-t border-border my-2" />
 
-          {/* User input fields */}
           {inputRows.map((row) => (
             <div key={row.field} className="flex items-center gap-3">
               <span className="flex-1 text-sm text-muted-foreground">{row.label}</span>
@@ -163,7 +163,6 @@ export function ProfitCalculator() {
             </div>
           ))}
 
-          {/* Save Button */}
           <div className="pt-2">
             <Button
               onClick={handleSave}
@@ -183,7 +182,6 @@ export function ProfitCalculator() {
         </div>
       </div>
 
-      {/* Breakdown */}
       <div className="rounded-2xl border border-border bg-card p-6">
         <h3 className="text-sm font-semibold mb-5">{t("profitBreakdown")}</h3>
         <div className="space-y-3">

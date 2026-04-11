@@ -267,13 +267,11 @@ const translations = {
 
 export type TranslationKey = keyof typeof translations.en;
 
-const EXCHANGE_RATE = 125;
-
 interface LanguageContextType {
   lang: Lang;
   toggleLang: () => void;
   t: (key: TranslationKey) => string;
-  formatCurrency: (amountInBDT: number) => string;
+  formatCurrency: (amount: number) => string;
   currencySymbol: string;
 }
 
@@ -297,12 +295,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return translations[lang][key] || translations.en[key] || key;
   }, [lang]);
 
-  const formatCurrency = useCallback((amountInBDT: number) => {
+  const formatCurrency = useCallback((amount: number) => {
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
     if (lang === "en") {
-      const usd = amountInBDT / EXCHANGE_RATE;
-      return "$" + usd.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+      return "$" + safeAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
-    return "৳" + amountInBDT.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    return "৳" + safeAmount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   }, [lang]);
 
   const currencySymbol = lang === "en" ? "$" : "৳";
