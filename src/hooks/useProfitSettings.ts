@@ -4,18 +4,18 @@ import { toast } from "sonner";
 
 export interface ProfitSettings {
   sale_price: number;
-  product_price: number;
   delivery_charge: number;
-  return_charge: number;
-  damage_cost: number;
+  cancel_rate: number;
+  return_rate: number;
+  damage_rate: number;
 }
 
 const DEFAULTS: ProfitSettings = {
   sale_price: 0,
-  product_price: 0,
   delivery_charge: 0,
-  return_charge: 0,
-  damage_cost: 0,
+  cancel_rate: 0,
+  return_rate: 0,
+  damage_rate: 0,
 };
 
 export function useProfitSettings() {
@@ -42,10 +42,10 @@ export function useProfitSettings() {
         const r = data[0];
         setSettings({
           sale_price: Number(r.sale_price) || 0,
-          product_price: Number(r.product_price) || 0,
           delivery_charge: Number(r.delivery_charge) || 0,
-          return_charge: Number(r.return_charge) || 0,
-          damage_cost: Number(r.damage_cost) || 0,
+          cancel_rate: Number(r.cancel_rate) || 0,
+          return_rate: Number(r.return_rate) || 0,
+          damage_rate: Number(r.damage_rate) || 0,
         });
       }
       setLoading(false);
@@ -59,7 +59,11 @@ export function useProfitSettings() {
     if (!wsId) return;
     const { error } = await supabase.from("profit_settings").upsert({
       workspace_id: wsId,
-      ...newSettings,
+      sale_price: newSettings.sale_price,
+      delivery_charge: newSettings.delivery_charge,
+      cancel_rate: newSettings.cancel_rate,
+      return_rate: newSettings.return_rate,
+      damage_rate: newSettings.damage_rate,
     }, { onConflict: "workspace_id" });
     if (error) toast.error("Failed to save profit settings");
   }, [wsId]);
