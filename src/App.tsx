@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { DesignVariantProvider } from "@/contexts/DesignVariantContext";
 import { DateRangeProvider } from "@/contexts/DateRangeContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
@@ -26,6 +27,7 @@ const App = () => (
     <TooltipProvider>
       <DesignVariantProvider>
         <DateRangeProvider>
+        <LanguageProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -55,6 +57,7 @@ const App = () => (
             </Routes>
           </AuthProvider>
         </BrowserRouter>
+        </LanguageProvider>
         </DateRangeProvider>
       </DesignVariantProvider>
     </TooltipProvider>

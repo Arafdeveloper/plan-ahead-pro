@@ -50,7 +50,7 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
       </div>
 
       {/* Profit Calculator */}
-      <ProfitCalculator totalSpend={metrics.totalSpend} confirmedOrders={metrics.confirmedOrders} />
+      <ProfitCalculator totalSpend={metrics.totalSpend} totalOrders={metrics.totalOrders} confirmedOrders={metrics.confirmedOrders} totalRevenue={metrics.totalRevenue} />
 
       {/* Goals */}
       <GoalsSection tab="sales" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />
