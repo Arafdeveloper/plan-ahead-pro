@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { Goal } from "@/hooks/useDashboardGoals";
 import { AddGoalModal } from "./AddGoalModal";
 
@@ -16,6 +17,7 @@ interface Props {
 export function GoalsSection({ tab, goals, currentValues, onAdd, onDelete }: Props) {
   const [period, setPeriod] = useState<"monthly" | "weekly" | "daily">("monthly");
   const [showModal, setShowModal] = useState(false);
+  const { t } = useLanguage();
 
   const filtered = goals.filter(g => g.tab === tab && g.period === period);
 
@@ -24,7 +26,7 @@ export function GoalsSection({ tab, goals, currentValues, onAdd, onDelete }: Pro
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold">Goals</h3>
+        <h3 className="text-sm font-semibold">{t("goals")}</h3>
         <div className="flex items-center gap-2">
           <div className="flex gap-1 rounded-lg bg-muted p-1">
             {(["monthly", "weekly", "daily"] as const).map(p => (
@@ -36,19 +38,19 @@ export function GoalsSection({ tab, goals, currentValues, onAdd, onDelete }: Pro
                   period === p ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {p}
+                {t(p)}
               </button>
             ))}
           </div>
           <Button size="sm" variant="outline" onClick={() => setShowModal(true)}>
-            <Plus className="w-3.5 h-3.5 mr-1" /> Add Goal
+            <Plus className="w-3.5 h-3.5 mr-1" /> {t("addGoal")}
           </Button>
         </div>
       </div>
 
       {filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground py-8 text-center">
-          No {period} goals set for this tab. Click "Add Goal" to create one.
+          {t("noGoals")}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -57,7 +59,7 @@ export function GoalsSection({ tab, goals, currentValues, onAdd, onDelete }: Pro
             const progress = goal.target_value > 0 ? Math.min(100, (current / goal.target_value) * 100) : 0;
             const remaining = Math.max(0, goal.target_value - current);
             const status = progress >= 80 ? "on-track" : progress >= 50 ? "at-risk" : "behind";
-            const statusLabel = status === "on-track" ? "On Track 🟢" : status === "at-risk" ? "At Risk 🟡" : "Behind 🔴";
+            const statusLabel = status === "on-track" ? `${t("onTrack")} 🟢` : status === "at-risk" ? `${t("atRisk")} 🟡` : `${t("behind")} 🔴`;
 
             return (
               <div key={goal.id} className="rounded-lg border border-border bg-muted/30 p-4 relative group">
@@ -79,8 +81,8 @@ export function GoalsSection({ tab, goals, currentValues, onAdd, onDelete }: Pro
                   />
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Current: {fmt(current)}</span>
-                  <span>Remaining: {fmt(remaining)}</span>
+                  <span>{t("current")}: {fmt(current)}</span>
+                  <span>{t("remaining")}: {fmt(remaining)}</span>
                 </div>
                 <p className="text-xs mt-1 font-medium">{statusLabel}</p>
               </div>

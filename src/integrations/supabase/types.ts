@@ -664,34 +664,43 @@ export type Database = {
       }
       profit_settings: {
         Row: {
+          cancel_rate: number
           created_at: string
           damage_cost: number
+          damage_rate: number
           delivery_charge: number
           id: string
           product_price: number
           return_charge: number
+          return_rate: number
           sale_price: number
           updated_at: string
           workspace_id: string
         }
         Insert: {
+          cancel_rate?: number
           created_at?: string
           damage_cost?: number
+          damage_rate?: number
           delivery_charge?: number
           id?: string
           product_price?: number
           return_charge?: number
+          return_rate?: number
           sale_price?: number
           updated_at?: string
           workspace_id: string
         }
         Update: {
+          cancel_rate?: number
           created_at?: string
           damage_cost?: number
+          damage_rate?: number
           delivery_charge?: number
           id?: string
           product_price?: number
           return_charge?: number
+          return_rate?: number
           sale_price?: number
           updated_at?: string
           workspace_id?: string

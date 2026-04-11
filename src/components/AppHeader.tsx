@@ -2,6 +2,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDesignVariant, type DesignVariant } from "@/contexts/DesignVariantContext";
 import { useDateRange } from "@/contexts/DateRangeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -13,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, User, Moon, Sun, Bell, CalendarIcon } from "lucide-react";
+import { LogOut, User, Moon, Sun, Bell, CalendarIcon, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, subDays, startOfDay, endOfDay } from "date-fns";
 import type { DateRange } from "react-day-picker";
@@ -24,18 +25,19 @@ const VARIANT_OPTIONS: { value: DesignVariant; label: string }[] = [
   { value: "glow", label: "Glow" },
 ];
 
-const PRESETS = [
-  { label: "Today", days: 0 },
-  { label: "Last 7 days", days: 6 },
-  { label: "Last 14 days", days: 13 },
-  { label: "Last 30 days", days: 29 },
-  { label: "Last 90 days", days: 89 },
-];
-
 export function AppHeader() {
   const { user, signOut } = useAuth();
   const { isDark, toggleDark, variant, setVariant } = useDesignVariant();
   const { from, to, setRange } = useDateRange();
+  const { lang, toggleLang, t } = useLanguage();
+
+  const PRESETS = [
+    { label: t("today"), days: 0 },
+    { label: t("last7Days"), days: 6 },
+    { label: t("last14Days"), days: 13 },
+    { label: t("last30Days"), days: 29 },
+    { label: t("last90Days"), days: 89 },
+  ];
 
   const fullName =
     user?.user_metadata?.full_name ||
@@ -63,7 +65,7 @@ export function AppHeader() {
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
       <div className="flex items-center gap-3">
         <SidebarTrigger />
-        <span className="hidden text-lg font-bold sm:inline-block"><span className="hidden text-lg font-bold sm:inline-block">Adliq</span></span>
+        <span className="hidden text-lg font-bold sm:inline-block">Adliq</span>
       </div>
 
       <div className="flex items-center gap-2">
@@ -117,6 +119,15 @@ export function AppHeader() {
             </button>
           ))}
         </div>
+
+        {/* Language Toggle */}
+        <button
+          onClick={toggleLang}
+          className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Globe className="h-3.5 w-3.5" />
+          {lang === "en" ? "EN" : "বাং"}
+        </button>
 
         {/* Notifications */}
         <button className="relative rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">

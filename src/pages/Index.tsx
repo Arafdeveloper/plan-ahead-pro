@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDateRange } from "@/contexts/DateRangeContext";
 import { useGoalBasedDashboard } from "@/hooks/useGoalBasedDashboard";
 import { useDashboardGoals } from "@/hooks/useDashboardGoals";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { AiSummaryCard } from "@/components/dashboard/AiSummaryCard";
 import { SalesTab } from "@/components/dashboard/SalesTab";
 import { LeadsTab } from "@/components/dashboard/LeadsTab";
@@ -11,13 +12,14 @@ import { TrafficTab } from "@/components/dashboard/TrafficTab";
 import { RecentActivityFeed } from "@/components/dashboard/RecentActivityFeed";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/contexts/LanguageContext";
 
 const TABS = [
-  { key: "sales", label: "Sales" },
-  { key: "leads", label: "Leads" },
-  { key: "engagement", label: "Engagement" },
-  { key: "awareness", label: "Awareness" },
-  { key: "traffic", label: "Traffic" },
+  { key: "sales", labelKey: "sales" as TranslationKey },
+  { key: "leads", labelKey: "leads" as TranslationKey },
+  { key: "engagement", labelKey: "engagement" as TranslationKey },
+  { key: "awareness", labelKey: "awareness" as TranslationKey },
+  { key: "traffic", labelKey: "traffic" as TranslationKey },
 ] as const;
 
 type TabKey = typeof TABS[number]["key"];
@@ -27,18 +29,17 @@ const Index = () => {
   const { metrics, chartData, campaigns, loading } = useGoalBasedDashboard(from, to);
   const { goals, addGoal, deleteGoal } = useDashboardGoals();
   const [activeTab, setActiveTab] = useState<TabKey>("sales");
+  const { t } = useLanguage();
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">{t("dashboard")}</h1>
         <p className="text-muted-foreground">Your ads intelligence at a glance.</p>
       </div>
 
-      {/* AI Summary */}
       <AiSummaryCard metrics={metrics} campaigns={campaigns} goals={goals} loading={loading} />
 
-      {/* Goal Tabs */}
       <div className="flex gap-1 border-b border-border overflow-x-auto">
         {TABS.map(tab => (
           <button
@@ -51,12 +52,11 @@ const Index = () => {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </button>
         ))}
       </div>
 
-      {/* Tab Content */}
       {loading ? (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -84,7 +84,6 @@ const Index = () => {
         </div>
       )}
 
-      {/* Recent Activity Feed */}
       <RecentActivityFeed campaigns={campaigns} loading={loading} />
     </div>
   );

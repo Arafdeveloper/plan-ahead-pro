@@ -1,5 +1,6 @@
 import { Bot, TrendingUp, TrendingDown, Users, Target } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, CampaignInsight } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export function AiSummaryCard({ metrics, campaigns, goals, loading }: Props) {
+  const { t } = useLanguage();
+
   if (loading) return <Skeleton className="h-[160px] w-full rounded-xl" />;
 
   const best = campaigns.length > 0 ? campaigns.reduce((a, b) => a.roas > b.roas ? a : b) : null;
@@ -18,7 +21,6 @@ export function AiSummaryCard({ metrics, campaigns, goals, loading }: Props) {
 
   const roasText = metrics.avgRoas >= 3 ? "excellent" : metrics.avgRoas >= 1.5 ? "decent" : "needs attention";
 
-  // Goal progress
   const salesGoal = goals.find(g => g.tab === "sales" && g.metric_key === "revenue");
   const goalProgress = salesGoal ? Math.min(100, (metrics.totalRevenue / salesGoal.target_value) * 100) : null;
 
@@ -34,13 +36,13 @@ export function AiSummaryCard({ metrics, campaigns, goals, loading }: Props) {
         <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">
           <Bot className="w-4 h-4 text-primary" />
         </div>
-        <h3 className="text-sm font-semibold">Today's AI Summary</h3>
+        <h3 className="text-sm font-semibold">{t("aiSummary")}</h3>
       </div>
       <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex items-start gap-2">
           <TrendingUp className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <span>
-            ROAS is <strong className="text-foreground">{metrics.avgRoas.toFixed(1)}x</strong> — {roasText}!
+            {t("roas")} <strong className="text-foreground">{metrics.avgRoas.toFixed(1)}x</strong> — {roasText}!
             {best && <> Best: <strong className="text-foreground">{best.name.slice(0, 20)}</strong> ({best.roas}x)</>}
           </span>
         </div>
@@ -59,23 +61,23 @@ export function AiSummaryCard({ metrics, campaigns, goals, loading }: Props) {
         <div className="flex items-start gap-2">
           <Users className="w-4 h-4 mt-0.5 text-cyan-600 shrink-0" />
           <span>
-            <strong className="text-foreground">{metrics.totalLeads}</strong> leads total.
-            {metrics.whatsappLeads > 0 && <> {metrics.whatsappLeads} from WhatsApp.</>}
+            <strong className="text-foreground">{metrics.totalLeads}</strong> {t("totalLeads").toLowerCase()}.
+            {metrics.whatsappLeads > 0 && <> {metrics.whatsappLeads} WhatsApp.</>}
           </span>
         </div>
         <div className="flex items-start gap-2">
           <Target className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <span>
             {goalProgress !== null ? (
-              <>You're <strong className="text-foreground">{goalProgress.toFixed(0)}%</strong> toward your target.</>
+              <><strong className="text-foreground">{goalProgress.toFixed(0)}%</strong> toward target.</>
             ) : (
-              "Set goals to track your progress."
+              "Set goals to track progress."
             )}
           </span>
         </div>
       </div>
       <div className="mt-3 pt-3 border-t border-border/50 text-sm">
-        <span className="text-muted-foreground">Top action: </span>
+        <span className="text-muted-foreground">{t("topAction")}: </span>
         <span className="font-medium text-foreground">{topAction}</span>
       </div>
     </div>

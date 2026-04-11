@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { GoalMetricCard } from "./GoalMetricCard";
 import { GoalsSection } from "./GoalsSection";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
@@ -18,10 +19,12 @@ interface Props {
 }
 
 export function TrafficTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }: Props) {
-  const lpvHealth = metrics.lpvRate > 70 ? { label: "🟢 Excellent", color: "text-green-600" }
-    : metrics.lpvRate > 50 ? { label: "🟡 Good", color: "text-yellow-600" }
-    : metrics.lpvRate > 30 ? { label: "🟠 Needs optimization", color: "text-orange-500" }
-    : { label: "🔴 Landing page issue", color: "text-red-500" };
+  const { t } = useLanguage();
+
+  const lpvHealth = metrics.lpvRate > 70 ? { label: `🟢 ${t("excellent")}`, color: "text-green-600" }
+    : metrics.lpvRate > 50 ? { label: `🟡 ${t("good")}`, color: "text-yellow-600" }
+    : metrics.lpvRate > 30 ? { label: `🟠 ${t("needsOptimization")}`, color: "text-orange-500" }
+    : { label: `🔴 ${t("landingPageIssue")}`, color: "text-red-500" };
 
   const currentValues: Record<string, number> = {
     link_clicks: metrics.linkClicks,
@@ -30,38 +33,35 @@ export function TrafficTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal 
     cpc: metrics.cpc,
   };
 
-  // Funnel data
   const funnel = [
-    { label: "Impressions", value: metrics.impressions },
-    { label: "Clicks", value: metrics.linkClicks },
+    { label: t("impressions"), value: metrics.impressions },
+    { label: t("linkClicks"), value: metrics.linkClicks },
     { label: "LPV", value: metrics.landingPageViews },
-    { label: "Conversions", value: metrics.totalConversions },
+    { label: t("results"), value: metrics.totalConversions },
   ];
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label="Link Clicks" value={fmtN(metrics.linkClicks)} icon={MousePointerClick} borderColor="#4f46e5" />
-        <GoalMetricCard label="Landing Page Views" value={fmtN(metrics.landingPageViews)} icon={Eye} borderColor="#4f46e5" />
-        <GoalMetricCard label="LPV Rate" value={`${metrics.lpvRate.toFixed(1)}%`} icon={Percent} borderColor="#4f46e5" />
-        <GoalMetricCard label="CPC" value={fmt(metrics.cpc)} icon={DollarSign} borderColor="#4f46e5" />
-        <GoalMetricCard label="Cost per LPV" value={fmt(metrics.costPerLpv)} icon={DollarSign} borderColor="#4f46e5" />
-        <GoalMetricCard label="Outbound Clicks" value={fmtN(metrics.outboundClicks)} icon={ExternalLink} borderColor="#4f46e5" />
+        <GoalMetricCard label={t("linkClicks")} value={fmtN(metrics.linkClicks)} icon={MousePointerClick} borderColor="#4f46e5" />
+        <GoalMetricCard label={t("landingPageViews")} value={fmtN(metrics.landingPageViews)} icon={Eye} borderColor="#4f46e5" />
+        <GoalMetricCard label={t("lpvRate")} value={`${metrics.lpvRate.toFixed(1)}%`} icon={Percent} borderColor="#4f46e5" />
+        <GoalMetricCard label={t("cpc")} value={fmt(metrics.cpc)} icon={DollarSign} borderColor="#4f46e5" />
+        <GoalMetricCard label={t("costPerLpv")} value={fmt(metrics.costPerLpv)} icon={DollarSign} borderColor="#4f46e5" />
+        <GoalMetricCard label={t("outboundClicks")} value={fmtN(metrics.outboundClicks)} icon={ExternalLink} borderColor="#4f46e5" />
       </div>
 
-      {/* LPV Rate Health */}
       <div className="rounded-xl border border-border bg-card p-5" style={{ borderTopWidth: "3px", borderTopColor: "#4f46e5" }}>
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold">LPV Rate Health</h4>
+          <h4 className="text-sm font-semibold">{t("lpvRateHealth")}</h4>
           <span className={cn("text-sm font-medium", lpvHealth.color)}>
             {metrics.lpvRate.toFixed(1)}% — {lpvHealth.label}
           </span>
         </div>
       </div>
 
-      {/* Traffic Funnel */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <h4 className="text-sm font-semibold mb-4">Traffic Funnel</h4>
+        <h4 className="text-sm font-semibold mb-4">{t("trafficFunnel")}</h4>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           {funnel.map((step, i) => (
             <div key={step.label} className="flex items-center gap-2">
@@ -82,42 +82,42 @@ export function TrafficTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal 
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">Daily Traffic</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("dailyTraffic")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-              <Bar dataKey="linkClicks" fill="#4f46e5" radius={[4, 4, 0, 0]} name="Link Clicks" />
+              <Bar dataKey="linkClicks" fill="#4f46e5" radius={[4, 4, 0, 0]} name={t("linkClicks")} />
               <Bar dataKey="lpv" fill="#818cf8" radius={[4, 4, 0, 0]} name="LPV" />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">LPV Rate Trend</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("lpvRateTrend")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-              <ReferenceLine y={70} stroke="#16a34a" strokeDasharray="5 5" label={{ value: "Target", fill: "#16a34a", fontSize: 11 }} />
-              <Line type="monotone" dataKey="lpvRate" stroke="#4f46e5" strokeWidth={2} dot={{ r: 3 }} name="LPV Rate" />
+              <ReferenceLine y={70} stroke="#16a34a" strokeDasharray="5 5" />
+              <Line type="monotone" dataKey="lpvRate" stroke="#4f46e5" strokeWidth={2} dot={{ r: 3 }} name={t("lpvRate")} />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
-          <h4 className="text-sm font-semibold mb-4">CPC Over Time</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("cpcOverTime")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={(v) => `৳${v}`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [fmt(v)]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-              <Line type="monotone" dataKey="cpc" stroke="#4f46e5" strokeWidth={2} dot={{ r: 3 }} name="CPC" />
+              <Line type="monotone" dataKey="cpc" stroke="#4f46e5" strokeWidth={2} dot={{ r: 3 }} name={t("cpc")} />
             </LineChart>
           </ResponsiveContainer>
         </div>

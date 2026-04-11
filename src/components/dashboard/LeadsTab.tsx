@@ -5,6 +5,7 @@ import { GoalMetricCard } from "./GoalMetricCard";
 import { GoalsSection } from "./GoalsSection";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay, CampaignInsight } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
@@ -21,6 +22,7 @@ interface Props {
 
 export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDeleteGoal }: Props) {
   const [targetCpl, setTargetCpl] = useState(300);
+  const { t } = useLanguage();
 
   const sourcePie = [
     { name: "WhatsApp", value: metrics.whatsappLeads, color: "#25d366" },
@@ -38,18 +40,17 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label="Total Leads" value={metrics.totalLeads.toString()} icon={Users} borderColor="#7c3aed" />
-        <GoalMetricCard label="WhatsApp Leads" value={metrics.whatsappLeads.toString()} icon={Phone} borderColor="#25d366" />
-        <GoalMetricCard label="Message Leads" value={metrics.messageLeads.toString()} icon={MessageCircle} borderColor="#7c3aed" />
-        <GoalMetricCard label="Form Leads" value={metrics.formLeads.toString()} icon={FileText} borderColor="#0891b2" />
-        <GoalMetricCard label="Cost Per Lead" value={fmt(metrics.costPerLead)} icon={Target} borderColor="#d97706" />
-        <GoalMetricCard label="Best CPL Campaign" value={metrics.bestCplCampaign.slice(0, 15)} icon={Trophy} borderColor="#0e7490" subtitle={metrics.bestCplValue > 0 ? fmt(metrics.bestCplValue) : undefined} />
+        <GoalMetricCard label={t("totalLeads")} value={metrics.totalLeads.toString()} icon={Users} borderColor="#7c3aed" />
+        <GoalMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Phone} borderColor="#25d366" />
+        <GoalMetricCard label={t("messageLeads")} value={metrics.messageLeads.toString()} icon={MessageCircle} borderColor="#7c3aed" />
+        <GoalMetricCard label={t("formLeads")} value={metrics.formLeads.toString()} icon={FileText} borderColor="#0891b2" />
+        <GoalMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} borderColor="#d97706" />
+        <GoalMetricCard label={t("bestCplCampaign")} value={metrics.bestCplCampaign.slice(0, 15)} icon={Trophy} borderColor="#0e7490" subtitle={metrics.bestCplValue > 0 ? fmt(metrics.bestCplValue) : undefined} />
       </div>
 
-      {/* Target CPL Card */}
       <div className="rounded-xl border border-border bg-card p-5" style={{ borderTopWidth: "3px", borderTopColor: "#d97706" }}>
         <div className="flex items-center gap-3 mb-4">
-          <span className="text-sm font-semibold">My Target CPL:</span>
+          <span className="text-sm font-semibold">{t("myTargetCpl")}:</span>
           <div className="relative w-28">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">৳</span>
             <Input type="number" className="pl-7 h-8 text-sm" value={targetCpl} onChange={(e) => setTargetCpl(Number(e.target.value) || 0)} />
@@ -64,7 +65,7 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{fmt(c.cpl)} CPL</span>
                   <span className={cn("text-xs font-medium", status === "below" ? "text-green-600" : status === "above" ? "text-red-500" : "text-yellow-600")}>
-                    {status === "below" ? "🟢 Below" : status === "above" ? "🔴 Above" : "🟡 Near"} target
+                    {status === "below" ? `🟢 ${t("below")}` : status === "above" ? `🔴 ${t("above")}` : `🟡 ${t("near")}`} {t("target")}
                   </span>
                 </div>
               </div>
@@ -76,9 +77,8 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
       <GoalsSection tab="leads" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Lead Source Donut */}
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">Lead Sources</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("leadSources")}</h4>
           {sourcePie.length === 0 ? (
             <div className="flex items-center justify-center h-[250px] text-sm text-muted-foreground">No leads data</div>
           ) : (
@@ -93,9 +93,8 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
           )}
         </div>
 
-        {/* CPL Trend */}
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">CPL Trend</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("cplTrend")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />

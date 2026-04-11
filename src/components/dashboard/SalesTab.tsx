@@ -1,8 +1,9 @@
-import { ShoppingCart, CheckCircle, XCircle, DollarSign, Wallet, TrendingUp, Percent, Repeat } from "lucide-react";
+import { ShoppingCart, CheckCircle, XCircle, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, Target } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Line, ComposedChart, PieChart, Pie, Cell, LineChart } from "recharts";
 import { GoalMetricCard } from "./GoalMetricCard";
 import { ProfitCalculator } from "./ProfitCalculator";
 import { GoalsSection } from "./GoalsSection";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
@@ -18,10 +19,12 @@ interface Props {
 }
 
 export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }: Props) {
+  const { t } = useLanguage();
+
   const ordersPie = [
-    { name: "Confirmed", value: metrics.confirmedOrders, color: "#16a34a" },
-    { name: "Cancelled", value: metrics.cancelledOrders, color: "#dc2626" },
-    { name: "Pending", value: metrics.pendingOrders, color: "#d97706" },
+    { name: t("confirmed"), value: metrics.confirmedOrders, color: "#16a34a" },
+    { name: t("cancelled"), value: metrics.cancelledOrders, color: "#dc2626" },
+    { name: t("pending"), value: metrics.pendingOrders, color: "#d97706" },
   ].filter(d => d.value > 0);
 
   const currentValues: Record<string, number> = {
@@ -33,49 +36,47 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
 
   return (
     <div className="space-y-6">
-      {/* Orders row */}
+      {/* Row 1: Sale + Profit metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <GoalMetricCard label="Total Orders" value={metrics.totalOrders.toString()} icon={ShoppingCart} borderColor="#0891b2" />
-        <GoalMetricCard label="Confirmed Orders" value={metrics.confirmedOrders.toString()} icon={CheckCircle} borderColor="#0891b2" />
-        <GoalMetricCard label="Cancelled" value={metrics.cancelledOrders.toString()} icon={XCircle} borderColor="#0891b2" />
-        <GoalMetricCard label="Revenue" value={fmt(metrics.orderRevenue)} icon={DollarSign} borderColor="#0891b2" />
+        <GoalMetricCard label={t("totalSaleAmount")} value={fmt(metrics.totalRevenue)} icon={DollarSign} borderColor="#7c3aed" />
+        <GoalMetricCard label={t("netProfit")} value={fmt(metrics.netProfit)} icon={TrendingUp} borderColor="#16a34a" />
+        <GoalMetricCard label={t("profitMargin")} value={`${metrics.profitMargin.toFixed(1)}%`} icon={Percent} borderColor="#16a34a" />
+        <GoalMetricCard label={t("roas")} value={`${metrics.avgRoas.toFixed(2)}x`} icon={Repeat} borderColor="#7c3aed" />
       </div>
 
-      {/* Profit row */}
+      {/* Row 2: Spend + Leads */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <GoalMetricCard label="Ad Spend" value={fmt(metrics.totalSpend)} icon={Wallet} borderColor="#7c3aed" />
-        <GoalMetricCard label="Net Profit" value={fmt(metrics.netProfit)} icon={TrendingUp} borderColor="#16a34a" />
-        <GoalMetricCard label="Profit Margin" value={`${metrics.profitMargin.toFixed(1)}%`} icon={Percent} borderColor="#16a34a" />
-        <GoalMetricCard label="ROAS" value={`${metrics.avgRoas.toFixed(2)}x`} icon={Repeat} borderColor="#7c3aed" />
+        <GoalMetricCard label={t("adSpend")} value={fmt(metrics.totalSpend)} icon={Wallet} borderColor="#0891b2" />
+        <GoalMetricCard label={t("costPerOrder")} value={fmt(metrics.confirmedOrders > 0 ? metrics.totalSpend / metrics.confirmedOrders : 0)} icon={ShoppingCart} borderColor="#0891b2" />
+        <GoalMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Users} borderColor="#25d366" />
+        <GoalMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} borderColor="#d97706" />
       </div>
 
       {/* Profit Calculator */}
-      <ProfitCalculator totalSpend={metrics.totalSpend} confirmedOrders={metrics.confirmedOrders} />
+      <ProfitCalculator totalSpend={metrics.totalSpend} totalOrders={metrics.totalOrders} confirmedOrders={metrics.confirmedOrders} totalRevenue={metrics.totalRevenue} />
 
       {/* Goals */}
       <GoalsSection tab="sales" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />
 
       {/* Charts */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Revenue vs Ad Spend */}
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">Revenue vs Ad Spend</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("revenueVsAdSpend")}</h4>
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={fmtShort} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [fmt(v)]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-              <Bar dataKey="revenue" fill="#16a34a" radius={[4, 4, 0, 0]} name="Revenue" />
-              <Bar dataKey="spend" fill="#7c3aed" radius={[4, 4, 0, 0]} name="Ad Spend" />
-              <Line type="monotone" dataKey="profit" stroke="#0891b2" strokeWidth={2} dot={false} name="Net Profit" />
+              <Bar dataKey="revenue" fill="#16a34a" radius={[4, 4, 0, 0]} name={t("revenue")} />
+              <Bar dataKey="spend" fill="#7c3aed" radius={[4, 4, 0, 0]} name={t("adSpend")} />
+              <Line type="monotone" dataKey="profit" stroke="#0891b2" strokeWidth={2} dot={false} name={t("netProfit")} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Orders Breakdown Donut */}
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">Orders Breakdown</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("ordersBreakdown")}</h4>
           {ordersPie.length === 0 ? (
             <div className="flex items-center justify-center h-[280px] text-sm text-muted-foreground">No orders data</div>
           ) : (
@@ -90,16 +91,15 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
           )}
         </div>
 
-        {/* Profit Margin Trend */}
         <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
-          <h4 className="text-sm font-semibold mb-4">Profit Margin Trend</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("profitMarginTrend")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: number) => [`${v.toFixed(1)}%`]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-              <Line type="monotone" dataKey="profitMargin" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} name="Margin %" />
+              <Line type="monotone" dataKey="profitMargin" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} name={t("profitMargin")} />
             </LineChart>
           </ResponsiveContainer>
         </div>

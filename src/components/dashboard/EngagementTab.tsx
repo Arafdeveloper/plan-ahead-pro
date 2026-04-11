@@ -2,6 +2,7 @@ import { Heart, ThumbsUp, MessageSquare, Share2, Target, Eye } from "lucide-reac
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { GoalMetricCard } from "./GoalMetricCard";
 import { GoalsSection } from "./GoalsSection";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
 import type { Goal } from "@/hooks/useDashboardGoals";
 
@@ -17,10 +18,11 @@ interface Props {
 }
 
 export function EngagementTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }: Props) {
+  const { t } = useLanguage();
   const pie = [
-    { name: "Likes", value: metrics.pageLikes, color: "#e1306c" },
-    { name: "Comments", value: metrics.comments, color: "#7c3aed" },
-    { name: "Shares", value: metrics.shares, color: "#0891b2" },
+    { name: t("pageLikes"), value: metrics.pageLikes, color: "#e1306c" },
+    { name: t("comments"), value: metrics.comments, color: "#7c3aed" },
+    { name: t("shares"), value: metrics.shares, color: "#0891b2" },
   ].filter(d => d.value > 0);
 
   const currentValues: Record<string, number> = {
@@ -33,32 +35,32 @@ export function EngagementTab({ metrics, chartData, goals, onAddGoal, onDeleteGo
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label="Total Engagements" value={fmtN(metrics.totalEngagements)} icon={Heart} borderColor="#e1306c" />
-        <GoalMetricCard label="Page Likes" value={fmtN(metrics.pageLikes)} icon={ThumbsUp} borderColor="#e1306c" />
-        <GoalMetricCard label="Comments" value={fmtN(metrics.comments)} icon={MessageSquare} borderColor="#7c3aed" />
-        <GoalMetricCard label="Shares" value={fmtN(metrics.shares)} icon={Share2} borderColor="#0891b2" />
-        <GoalMetricCard label="Cost/Engagement" value={fmt(metrics.costPerEngagement)} icon={Target} borderColor="#d97706" />
-        <GoalMetricCard label="Reach" value={fmtN(metrics.reach)} icon={Eye} borderColor="#0e7490" />
+        <GoalMetricCard label={t("totalEngagements")} value={fmtN(metrics.totalEngagements)} icon={Heart} borderColor="#e1306c" />
+        <GoalMetricCard label={t("pageLikes")} value={fmtN(metrics.pageLikes)} icon={ThumbsUp} borderColor="#e1306c" />
+        <GoalMetricCard label={t("comments")} value={fmtN(metrics.comments)} icon={MessageSquare} borderColor="#7c3aed" />
+        <GoalMetricCard label={t("shares")} value={fmtN(metrics.shares)} icon={Share2} borderColor="#0891b2" />
+        <GoalMetricCard label={t("costPerEngagement")} value={fmt(metrics.costPerEngagement)} icon={Target} borderColor="#d97706" />
+        <GoalMetricCard label={t("reach")} value={fmtN(metrics.reach)} icon={Eye} borderColor="#0e7490" />
       </div>
 
       <GoalsSection tab="engagement" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">Daily Engagement Trend</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("dailyEngagementTrend")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-              <Line type="monotone" dataKey="engagements" stroke="#e1306c" strokeWidth={2} dot={{ r: 3 }} name="Engagements" />
+              <Line type="monotone" dataKey="engagements" stroke="#e1306c" strokeWidth={2} dot={{ r: 3 }} name={t("totalEngagements")} />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5">
-          <h4 className="text-sm font-semibold mb-4">Engagement Breakdown</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("engagementBreakdown")}</h4>
           {pie.length === 0 ? (
             <div className="flex items-center justify-center h-[250px] text-sm text-muted-foreground">No engagement data</div>
           ) : (
@@ -74,7 +76,7 @@ export function EngagementTab({ metrics, chartData, goals, onAddGoal, onDeleteGo
         </div>
 
         <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
-          <h4 className="text-sm font-semibold mb-4">CPE Over Time</h4>
+          <h4 className="text-sm font-semibold mb-4">{t("cpeOverTime")}</h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
