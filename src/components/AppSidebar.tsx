@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
+import type { TranslationKey } from "@/contexts/LanguageContext";
 import {
   Sidebar,
   SidebarContent,
@@ -24,19 +26,19 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const mainNav = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Ads", url: "/ads", icon: BarChart3 },
-  { title: "Social Leads", url: "/social-leads", icon: MessageSquare },
-  { title: "Orders", url: "/orders", icon: ShoppingCart },
-  { title: "CRO", url: "/landing-pages", icon: MousePointerClick },
-  { title: "AI Insights", url: "/insights", icon: Lightbulb },
-  { title: "Team", url: "/leads", icon: Users },
+const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
+  { titleKey: "dashboard", url: "/", icon: LayoutDashboard },
+  { titleKey: "ads", url: "/ads", icon: BarChart3 },
+  { titleKey: "socialLeads", url: "/social-leads", icon: MessageSquare },
+  { titleKey: "orders", url: "/orders", icon: ShoppingCart },
+  { titleKey: "cro", url: "/landing-pages", icon: MousePointerClick },
+  { titleKey: "aiInsights", url: "/insights", icon: Lightbulb },
+  { titleKey: "team", url: "/leads", icon: Users },
 ];
 
-const bottomNav = [
-  { title: "Signal Rules", url: "/settings/signal-rules", icon: Zap },
-  { title: "Settings", url: "/settings", icon: Settings },
+const bottomNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
+  { titleKey: "signalRules", url: "/settings/signal-rules", icon: Zap },
+  { titleKey: "settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
@@ -44,6 +46,7 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const location = useLocation();
   const currentPath = location.pathname;
+  const { t } = useLanguage();
 
   const isActive = (path: string) =>
     path === "/" ? currentPath === "/" : currentPath.startsWith(path);
@@ -51,7 +54,6 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarContent className="pt-4">
-        {/* Logo */}
         <div className="flex items-center gap-2 px-4 pb-4">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-sm">
             A
@@ -63,17 +65,16 @@ export function AppSidebar() {
           )}
         </div>
 
-        {/* Main nav */}
         <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("menu")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {mainNav.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.titleKey}>
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(item.url)}
-                    tooltip={item.title}
+                    tooltip={t(item.titleKey)}
                   >
                     <NavLink
                       to={item.url}
@@ -82,7 +83,7 @@ export function AppSidebar() {
                       activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span>{item.title}</span>}
+                      {!collapsed && <span>{t(item.titleKey)}</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -92,15 +93,14 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      {/* Bottom nav */}
       <SidebarFooter>
         <SidebarMenu>
           {bottomNav.map((item) => (
-            <SidebarMenuItem key={item.title}>
+            <SidebarMenuItem key={item.titleKey}>
               <SidebarMenuButton
                 asChild
                 isActive={isActive(item.url)}
-                tooltip={item.title}
+                tooltip={t(item.titleKey)}
               >
                 <NavLink
                   to={item.url}
@@ -108,7 +108,7 @@ export function AppSidebar() {
                   activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span>{item.title}</span>}
+                  {!collapsed && <span>{t(item.titleKey)}</span>}
                 </NavLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
