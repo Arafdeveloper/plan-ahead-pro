@@ -51,8 +51,7 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
         <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ৳100`} progressPercent={28} />
       </div>
 
-      {/* Profit Calculator */}
-      <ProfitCalculator totalSpend={metrics.totalSpend} totalOrders={metrics.totalOrders} confirmedOrders={metrics.confirmedOrders} totalRevenue={metrics.totalRevenue} />
+      {/* Profit Calculator moved to Signal Rules page */}
 
       {/* Goals */}
       <GoalsSection tab="sales" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />
