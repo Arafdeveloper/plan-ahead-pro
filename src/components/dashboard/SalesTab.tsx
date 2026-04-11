@@ -1,7 +1,6 @@
 import { ShoppingCart, DollarSign, Wallet, TrendingUp, Percent, Repeat, Users, Target } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Line, ComposedChart, PieChart, Pie, Cell, LineChart } from "recharts";
 import { ThemedMetricCard } from "./ThemedMetricCard";
-import { ProfitCalculator } from "./ProfitCalculator";
 import { GoalsSection } from "./GoalsSection";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
@@ -52,8 +51,7 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
         <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ৳100`} progressPercent={28} />
       </div>
 
-      {/* Profit Calculator */}
-      <ProfitCalculator totalSpend={metrics.totalSpend} totalOrders={metrics.totalOrders} confirmedOrders={metrics.confirmedOrders} totalRevenue={metrics.totalRevenue} />
+      {/* Profit Calculator moved to Signal Rules page */}
 
       {/* Goals */}
       <GoalsSection tab="sales" goals={goals} currentValues={currentValues} onAdd={onAddGoal} onDelete={onDeleteGoal} />

@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export interface ProfitSettings {
-  sale_price: number;
   delivery_charge: number;
   cancel_rate: number;
   return_rate: number;
@@ -11,7 +10,6 @@ export interface ProfitSettings {
 }
 
 const DEFAULTS: ProfitSettings = {
-  sale_price: 0,
   delivery_charge: 0,
   cancel_rate: 0,
   return_rate: 0,
@@ -41,7 +39,6 @@ export function useProfitSettings() {
       if (data && data.length > 0) {
         const r = data[0];
         setSettings({
-          sale_price: Number(r.sale_price) || 0,
           delivery_charge: Number(r.delivery_charge) || 0,
           cancel_rate: Number(r.cancel_rate) || 0,
           return_rate: Number(r.return_rate) || 0,
@@ -59,7 +56,6 @@ export function useProfitSettings() {
     if (!wsId) return;
     const { error } = await supabase.from("profit_settings").upsert({
       workspace_id: wsId,
-      sale_price: newSettings.sale_price,
       delivery_charge: newSettings.delivery_charge,
       cancel_rate: newSettings.cancel_rate,
       return_rate: newSettings.return_rate,
@@ -68,5 +64,5 @@ export function useProfitSettings() {
     if (error) toast.error("Failed to save profit settings");
   }, [wsId]);
 
-  return { settings, save, loading };
+  return { settings, save, loading, wsId };
 }

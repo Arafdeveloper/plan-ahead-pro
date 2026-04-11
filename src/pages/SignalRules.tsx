@@ -8,11 +8,13 @@ import { CAMPAIGN_TYPES, RULE_METRICS, type SignalRule } from "@/lib/rule-engine
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Plus, Pencil, Trash2, Zap } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, Plus, Pencil, Trash2, Zap, Calculator } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { ProfitCalculator } from "@/components/dashboard/ProfitCalculator";
+import { useLanguage } from "@/contexts/LanguageContext";
 
-// Group rules by rule_group uuid
 interface RuleGroup {
   groupId: string;
   name: string;
@@ -40,7 +42,6 @@ function groupRules(rules: SignalRule[]): RuleGroup[] {
       if (!grouped.has(rg)) grouped.set(rg, []);
       grouped.get(rg)!.push(rule);
     } else {
-      // Legacy rules without group — treat each as its own group
       ungrouped.push(rule);
     }
   }
@@ -61,7 +62,6 @@ function groupRules(rules: SignalRule[]): RuleGroup[] {
     });
   }
 
-  // Legacy ungrouped rules
   for (const rule of ungrouped) {
     const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
     result.push({
@@ -79,6 +79,7 @@ function groupRules(rules: SignalRule[]): RuleGroup[] {
 
 export default function SignalRules() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [loadingWs, setLoadingWs] = useState(true);
 
@@ -104,7 +105,6 @@ export default function SignalRules() {
   const handleNew = () => { setEditingGroup(null); setModalOpen(true); };
   
   const handleEdit = (group: RuleGroup) => {
-    // Extract grouped data from rules
     const findRule = (type: string) => group.rules.find(r => r.signal_type === type);
     const getCondition = (rule?: SignalRule) => {
       if (!rule) return { operator: ">", value: "" as "" | number };
@@ -138,7 +138,6 @@ export default function SignalRules() {
 
   const handleSaveGrouped = async (data: GroupedRuleData) => {
     if (editingGroup) {
-      // Delete old rules in this group, then create new
       for (const rule of rules.filter(r => (r as any).rule_group === editingGroup.groupId || r.id === editingGroup.groupId)) {
         await deleteRule(rule.id);
       }
@@ -168,90 +167,118 @@ export default function SignalRules() {
   const getCampaignLabel = (type: string) => CAMPAIGN_TYPES.find(t => t.value === type)?.label || type;
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Zap className="h-5 w-5 text-primary" /> Signal Rules
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Create rules with multiple signal thresholds per metric.
-          </p>
-        </div>
-        <Button size="sm" onClick={handleNew}>
-          <Plus className="h-4 w-4 mr-1" /> New Rule
-        </Button>
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <Tabs defaultValue="rules" className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value="rules" className="gap-1.5">
+            <Zap className="h-4 w-4" /> {t("signalRules") || "Signal Rules"}
+          </TabsTrigger>
+          <TabsTrigger value="profit" className="gap-1.5">
+            <Calculator className="h-4 w-4" /> {t("profitCalculator")}
+          </TabsTrigger>
+        </TabsList>
 
-      {ruleGroups.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <Zap className="h-12 w-12 text-muted-foreground/40 mb-4" />
-            <h3 className="font-medium mb-1">No signal rules yet</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">
-              Create rules to automatically flag campaigns based on performance metrics.
-            </p>
-            <Button size="sm" className="mt-4" onClick={handleNew}>
-              <Plus className="h-4 w-4 mr-1" /> Create First Rule
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {ruleGroups.map(group => (
-            <Card key={group.groupId} className={cn("transition-opacity", !group.is_active && "opacity-50")}>
-              <CardContent className="py-3 px-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <Switch
-                      checked={group.is_active}
-                      onCheckedChange={v => handleToggleGroup(group, v)}
-                      className="shrink-0 data-[state=checked]:bg-primary"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm truncate">{group.name}</span>
-                        <span className="text-[10px] text-muted-foreground">• {getCampaignLabel(group.campaign_type)}</span>
+        <TabsContent value="rules">
+          <div className="space-y-6 max-w-3xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold flex items-center gap-2">
+                  <Zap className="h-5 w-5 text-primary" /> Signal Rules
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Create rules with multiple signal thresholds per metric.
+                </p>
+              </div>
+              <Button size="sm" onClick={handleNew}>
+                <Plus className="h-4 w-4 mr-1" /> New Rule
+              </Button>
+            </div>
+
+            {ruleGroups.length === 0 ? (
+              <Card className="border-dashed">
+                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                  <Zap className="h-12 w-12 text-muted-foreground/40 mb-4" />
+                  <h3 className="font-medium mb-1">No signal rules yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-sm">
+                    Create rules to automatically flag campaigns based on performance metrics.
+                  </p>
+                  <Button size="sm" className="mt-4" onClick={handleNew}>
+                    <Plus className="h-4 w-4 mr-1" /> Create First Rule
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-2">
+                {ruleGroups.map(group => (
+                  <Card key={group.groupId} className={cn("transition-opacity", !group.is_active && "opacity-50")}>
+                    <CardContent className="py-3 px-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <Switch
+                            checked={group.is_active}
+                            onCheckedChange={v => handleToggleGroup(group, v)}
+                            className="shrink-0 data-[state=checked]:bg-primary"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-sm truncate">{group.name}</span>
+                              <span className="text-[10px] text-muted-foreground">• {getCampaignLabel(group.campaign_type)}</span>
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              Metric: <span className="font-mono">{getMetricLabel(group.metric)}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1.5">
+                              {(["positive", "warning", "critical"] as const).map(level => {
+                                const rule = group.rules.find(r => r.signal_type === level);
+                                if (!rule) return null;
+                                const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
+                                const cond = conds[0];
+                                if (!cond) return null;
+                                const colors = SIGNAL_COLORS[level];
+                                return (
+                                  <span
+                                    key={level}
+                                    className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px", colors.bg, colors.text)}
+                                    style={{ fontSize: "10px", fontWeight: 600 }}
+                                  >
+                                    {colors.dot} {cond.operator} {cond.value}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0 ml-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(group)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteGroup(group)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        Metric: <span className="font-mono">{getMetricLabel(group.metric)}</span>
-                      </div>
-                      {/* Show threshold badges */}
-                      <div className="flex items-center gap-1.5 mt-1.5">
-                        {(["positive", "warning", "critical"] as const).map(level => {
-                          const rule = group.rules.find(r => r.signal_type === level);
-                          if (!rule) return null;
-                          const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
-                          const cond = conds[0];
-                          if (!cond) return null;
-                          const colors = SIGNAL_COLORS[level];
-                          return (
-                            <span
-                              key={level}
-                              className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px", colors.bg, colors.text)}
-                              style={{ fontSize: "10px", fontWeight: 600 }}
-                            >
-                              {colors.dot} {cond.operator} {cond.value}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0 ml-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(group)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteGroup(group)}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="profit">
+          <div className="space-y-4">
+            <div>
+              <h1 className="text-2xl font-bold flex items-center gap-2">
+                <Calculator className="h-5 w-5 text-primary" /> {t("profitCalculator")}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Auto-calculated from orders & ad spend data. Adjust rates below.
+              </p>
+            </div>
+            <ProfitCalculator />
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <RuleBuilderModal
         open={modalOpen}

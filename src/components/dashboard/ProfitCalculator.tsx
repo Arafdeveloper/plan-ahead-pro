@@ -1,30 +1,82 @@
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useProfitSettings, ProfitSettings } from "@/hooks/useProfitSettings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useDateRange } from "@/contexts/DateRangeContext";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import { AlertCircle } from "lucide-react";
 
-interface Props {
-  totalSpend: number;
-  totalOrders: number;
-  confirmedOrders: number;
-  totalRevenue: number;
-}
-
-export function ProfitCalculator({ totalSpend, totalOrders, confirmedOrders, totalRevenue }: Props) {
-  const { settings, save, loading } = useProfitSettings();
+export function ProfitCalculator() {
+  const { settings, save, loading, wsId } = useProfitSettings();
   const { t } = useLanguage();
+  const { from, to } = useDateRange();
 
-  if (loading) return <Skeleton className="h-[400px] rounded-2xl" />;
+  const [orderData, setOrderData] = useState({ totalRevenue: 0, totalOrders: 0, confirmedOrders: 0 });
+  const [adSpend, setAdSpend] = useState(0);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [hasAdConnection, setHasAdConnection] = useState(true);
 
-  const adCostPerOrder = confirmedOrders > 0 ? totalSpend / confirmedOrders : 0;
+  // Auto-fetch orders + ad spend based on date range
+  useEffect(() => {
+    if (!wsId) return;
+    let cancelled = false;
+    async function fetchData() {
+      setDataLoading(true);
+      const since = format(from, "yyyy-MM-dd");
+      const until = format(to, "yyyy-MM-dd");
 
-  // Calculations based on percentages
-  const cancelCost = totalOrders * (settings.cancel_rate / 100) * settings.sale_price;
-  const deliveryCost = totalOrders * settings.delivery_charge;
-  const returnCost = totalOrders * (settings.return_rate / 100) * settings.sale_price;
-  const totalAdCost = adCostPerOrder * confirmedOrders;
-  const damageCost = totalOrders * (settings.damage_rate / 100) * settings.sale_price;
-  const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - totalAdCost - damageCost;
+      // Fetch orders
+      const { data: orders } = await supabase
+        .from("orders")
+        .select("revenue, status")
+        .eq("workspace_id", wsId)
+        .gte("date", since)
+        .lte("date", until);
+
+      // Fetch ad spend
+      const { data: metrics } = await supabase
+        .from("ad_metrics")
+        .select("spend")
+        .eq("workspace_id", wsId)
+        .gte("date", since)
+        .lte("date", until);
+
+      // Check if ad connection exists
+      const { data: conn } = await supabase
+        .from("ad_connections")
+        .select("id")
+        .eq("workspace_id", wsId)
+        .limit(1);
+
+      if (cancelled) return;
+
+      const allOrders = orders || [];
+      const totalRevenue = allOrders.reduce((s, o) => s + Number(o.revenue || 0), 0);
+      const totalOrders = allOrders.length;
+      const confirmedOrders = allOrders.filter(o => o.status === "paid" || o.status === "confirmed").length;
+
+      setOrderData({ totalRevenue, totalOrders, confirmedOrders });
+      setAdSpend((metrics || []).reduce((s, m) => s + Number(m.spend || 0), 0));
+      setHasAdConnection((conn || []).length > 0);
+      setDataLoading(false);
+    }
+    fetchData();
+    return () => { cancelled = true; };
+  }, [wsId, from, to]);
+
+  if (loading || dataLoading) return <Skeleton className="h-[400px] rounded-2xl" />;
+
+  const { totalRevenue, totalOrders, confirmedOrders } = orderData;
+  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+  // Calculations
+  const cancelCost = totalOrders * (settings.cancel_rate / 100) * avgOrderValue;
+  const deliveryCost = confirmedOrders * settings.delivery_charge;
+  const returnCost = confirmedOrders * (settings.return_rate / 100) * avgOrderValue;
+  const damageCost = confirmedOrders * (settings.damage_rate / 100) * avgOrderValue;
+  const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
   const margin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
   const profitPerOrder = confirmedOrders > 0 ? netProfit / confirmedOrders : 0;
 
@@ -35,9 +87,8 @@ export function ProfitCalculator({ totalSpend, totalOrders, confirmedOrders, tot
   const fmt = (n: number) => "৳" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
   const inputRows: { label: string; field: keyof ProfitSettings; suffix?: string }[] = [
-    { label: t("salePrice"), field: "sale_price" },
-    { label: t("cancelRate"), field: "cancel_rate", suffix: "%" },
     { label: t("deliveryCharge"), field: "delivery_charge" },
+    { label: t("cancelRate"), field: "cancel_rate", suffix: "%" },
     { label: t("returnRate"), field: "return_rate", suffix: "%" },
     { label: t("damageRate"), field: "damage_rate", suffix: "%" },
   ];
@@ -47,7 +98,7 @@ export function ProfitCalculator({ totalSpend, totalOrders, confirmedOrders, tot
     { label: `${t("cancelLoss")} (${settings.cancel_rate}%)`, value: cancelCost, sign: "−" },
     { label: t("deliveryCost"), value: deliveryCost, sign: "−" },
     { label: `${t("returnLoss")} (${settings.return_rate}%)`, value: returnCost, sign: "−" },
-    { label: `${t("adCost")} (${t("auto")})`, value: totalAdCost, sign: "−" },
+    { label: `${t("adCost")} (${t("auto")})`, value: adSpend, sign: "−" },
     { label: `${t("damageLoss")} (${settings.damage_rate}%)`, value: damageCost, sign: "−" },
   ];
 
@@ -56,7 +107,38 @@ export function ProfitCalculator({ totalSpend, totalOrders, confirmedOrders, tot
       {/* Settings */}
       <div className="rounded-2xl border border-border bg-card p-6">
         <h3 className="text-sm font-semibold mb-5">{t("profitCalculator")}</h3>
+
+        {!hasAdConnection && (
+          <div className="flex items-center gap-2 mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Connect Facebook Ads to auto-fetch ad spend</span>
+          </div>
+        )}
+
         <div className="space-y-4">
+          {/* Auto-fetched display fields */}
+          <div className="flex items-center gap-3">
+            <span className="flex-1 text-sm text-muted-foreground">{t("totalSaleAmount")}</span>
+            <div className="w-36 h-9 rounded-md border border-input bg-muted/50 flex items-center px-3 text-sm font-medium">
+              {fmt(totalRevenue)}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="flex-1 text-sm text-muted-foreground">Avg Order Value</span>
+            <div className="w-36 h-9 rounded-md border border-input bg-muted/50 flex items-center px-3 text-sm font-medium">
+              {fmt(avgOrderValue)}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="flex-1 text-sm text-muted-foreground">{t("adSpend")} ({t("auto")})</span>
+            <div className="w-36 h-9 rounded-md border border-input bg-muted/50 flex items-center px-3 text-sm font-medium">
+              {fmt(adSpend)}
+            </div>
+          </div>
+
+          <div className="border-t border-border my-2" />
+
+          {/* User input fields */}
           {inputRows.map((row) => (
             <div key={row.field} className="flex items-center gap-3">
               <span className="flex-1 text-sm text-muted-foreground">{row.label}</span>
@@ -76,13 +158,6 @@ export function ProfitCalculator({ totalSpend, totalOrders, confirmedOrders, tot
               </div>
             </div>
           ))}
-          {/* Ad Cost auto */}
-          <div className="flex items-center gap-3">
-            <span className="flex-1 text-sm text-muted-foreground">{t("adCostPerOrder")}</span>
-            <div className="w-36 h-9 rounded-md border border-input bg-muted/50 flex items-center px-3 text-sm font-medium">
-              {fmt(adCostPerOrder)}
-            </div>
-          </div>
         </div>
       </div>
 
