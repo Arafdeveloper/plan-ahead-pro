@@ -1,6 +1,6 @@
 import { Eye, BarChart3, Repeat, DollarSign, Users, Brain, AlertTriangle } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, ReferenceLine } from "recharts";
-import { GoalMetricCard } from "./GoalMetricCard";
+import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { TabMetrics, ChartDay } from "@/hooks/useGoalBasedDashboard";
@@ -28,13 +28,13 @@ export function AwarenessTab({ metrics, chartData, goals, onAddGoal, onDeleteGoa
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label={t("reach")} value={fmtN(metrics.reach)} icon={Eye} borderColor="#d97706" />
-        <GoalMetricCard label={t("impressions")} value={fmtN(metrics.impressions)} icon={BarChart3} borderColor="#d97706" />
-        <GoalMetricCard label={t("frequency")} value={metrics.frequency.toFixed(2)} icon={Repeat} borderColor="#d97706" />
-        <GoalMetricCard label={t("cpm")} value={fmt(metrics.cpm)} icon={DollarSign} borderColor="#d97706" />
-        <GoalMetricCard label={t("uniqueReach")} value={fmtN(metrics.uniqueReach)} icon={Users} borderColor="#d97706" />
-        <GoalMetricCard label={t("adRecallRate")} value={`${metrics.adRecallRate.toFixed(1)}%`} icon={Brain} borderColor="#d97706" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <ThemedMetricCard label={t("reach")} value={fmtN(metrics.reach)} icon={Eye} colorTheme="amber" progressPercent={70} />
+        <ThemedMetricCard label={t("impressions")} value={fmtN(metrics.impressions)} icon={BarChart3} colorTheme="purple" progressPercent={85} />
+        <ThemedMetricCard label={t("frequency")} value={metrics.frequency.toFixed(2)} icon={Repeat} colorTheme="pink" progressPercent={metrics.frequency > 4 ? 95 : 45} />
+        <ThemedMetricCard label={t("cpm")} value={fmt(metrics.cpm)} icon={DollarSign} colorTheme="blue" progressPercent={55} />
+        <ThemedMetricCard label={t("uniqueReach")} value={fmtN(metrics.uniqueReach)} icon={Users} colorTheme="teal" progressPercent={65} />
+        <ThemedMetricCard label={t("adRecallRate")} value={`${metrics.adRecallRate.toFixed(1)}%`} icon={Brain} colorTheme="cyan" progressPercent={metrics.adRecallRate} />
       </div>
 
       {metrics.frequency > 4 && (

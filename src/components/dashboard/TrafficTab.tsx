@@ -1,6 +1,6 @@
 import { MousePointerClick, Eye, Percent, DollarSign, ExternalLink, ArrowRight } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, ReferenceLine } from "recharts";
-import { GoalMetricCard } from "./GoalMetricCard";
+import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -42,13 +42,13 @@ export function TrafficTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal 
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label={t("linkClicks")} value={fmtN(metrics.linkClicks)} icon={MousePointerClick} borderColor="#4f46e5" />
-        <GoalMetricCard label={t("landingPageViews")} value={fmtN(metrics.landingPageViews)} icon={Eye} borderColor="#4f46e5" />
-        <GoalMetricCard label={t("lpvRate")} value={`${metrics.lpvRate.toFixed(1)}%`} icon={Percent} borderColor="#4f46e5" />
-        <GoalMetricCard label={t("cpc")} value={fmt(metrics.cpc)} icon={DollarSign} borderColor="#4f46e5" />
-        <GoalMetricCard label={t("costPerLpv")} value={fmt(metrics.costPerLpv)} icon={DollarSign} borderColor="#4f46e5" />
-        <GoalMetricCard label={t("outboundClicks")} value={fmtN(metrics.outboundClicks)} icon={ExternalLink} borderColor="#4f46e5" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <ThemedMetricCard label={t("linkClicks")} value={fmtN(metrics.linkClicks)} icon={MousePointerClick} colorTheme="purple" progressPercent={70} />
+        <ThemedMetricCard label={t("landingPageViews")} value={fmtN(metrics.landingPageViews)} icon={Eye} colorTheme="blue" progressPercent={60} />
+        <ThemedMetricCard label={t("lpvRate")} value={`${metrics.lpvRate.toFixed(1)}%`} icon={Percent} colorTheme="amber" progressPercent={metrics.lpvRate} />
+        <ThemedMetricCard label={t("cpc")} value={fmt(metrics.cpc)} icon={DollarSign} colorTheme="green" progressPercent={45} />
+        <ThemedMetricCard label={t("costPerLpv")} value={fmt(metrics.costPerLpv)} icon={DollarSign} colorTheme="cyan" progressPercent={55} />
+        <ThemedMetricCard label={t("outboundClicks")} value={fmtN(metrics.outboundClicks)} icon={ExternalLink} colorTheme="teal" progressPercent={50} />
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5" style={{ borderTopWidth: "3px", borderTopColor: "#4f46e5" }}>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Users, MessageCircle, Phone, FileText, Target, Trophy } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
-import { GoalMetricCard } from "./GoalMetricCard";
+import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -39,15 +39,16 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <GoalMetricCard label={t("totalLeads")} value={metrics.totalLeads.toString()} icon={Users} borderColor="#7c3aed" />
-        <GoalMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Phone} borderColor="#25d366" />
-        <GoalMetricCard label={t("messageLeads")} value={metrics.messageLeads.toString()} icon={MessageCircle} borderColor="#7c3aed" />
-        <GoalMetricCard label={t("formLeads")} value={metrics.formLeads.toString()} icon={FileText} borderColor="#0891b2" />
-        <GoalMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} borderColor="#d97706" />
-        <GoalMetricCard label={t("bestCplCampaign")} value={metrics.bestCplCampaign.slice(0, 15)} icon={Trophy} borderColor="#0e7490" subtitle={metrics.bestCplValue > 0 ? fmt(metrics.bestCplValue) : undefined} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <ThemedMetricCard label={t("totalLeads")} value={metrics.totalLeads.toString()} icon={Users} colorTheme="purple" iconLabel="L" progressPercent={70} />
+        <ThemedMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Phone} colorTheme="teal" iconLabel="W" progressPercent={65} />
+        <ThemedMetricCard label={t("messageLeads")} value={metrics.messageLeads.toString()} icon={MessageCircle} colorTheme="pink" iconLabel="M" progressPercent={55} />
+        <ThemedMetricCard label={t("formLeads")} value={metrics.formLeads.toString()} icon={FileText} colorTheme="blue" progressPercent={40} />
+        <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ৳100`} progressPercent={28} />
+        <ThemedMetricCard label={t("bestCplCampaign")} value={metrics.bestCplCampaign.slice(0, 15)} icon={Trophy} colorTheme="cyan" subtitle={metrics.bestCplValue > 0 ? fmt(metrics.bestCplValue) : undefined} progressPercent={90} />
       </div>
 
+      {/* CPL Target section */}
       <div className="rounded-xl border border-border bg-card p-5" style={{ borderTopWidth: "3px", borderTopColor: "#d97706" }}>
         <div className="flex items-center gap-3 mb-4">
           <span className="text-sm font-semibold">{t("myTargetCpl")}:</span>
