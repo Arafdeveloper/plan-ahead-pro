@@ -24,6 +24,9 @@ export default function AdOptimizer() {
   const [activeTab, setActiveTab] = useState<Tab>("metrics");
   const croData = useCROData();
   const store = useAdOptimizerStore();
+  const { sync, syncing, connected, checkConnection } = useMetaSync(croData.refetch);
+
+  useEffect(() => { checkConnection(); }, [checkConnection]);
 
   const handleExportPDF = () => {
     window.print();
