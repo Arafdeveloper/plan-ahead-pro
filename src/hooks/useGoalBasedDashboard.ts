@@ -201,7 +201,12 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         const name = r.campaign_name || r.campaign_id || "Unknown";
         const e = campMap.get(name) || { spend: 0, leads: 0 };
         e.spend += Number(r.spend) || 0;
-        e.leads += extractMetaAction(r.meta_raw as any, "lead");
+        const raw = r.meta_raw as any;
+        e.leads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d")
+          + extractMetaAction(raw, "onsite_conversion.messaging_first_reply")
+          + extractMetaAction(raw, "leadgen_grouped")
+          + extractMetaAction(raw, "onsite_conversion.lead_grouped")
+          + extractMetaAction(raw, "onsite_web_lead");
         // fallback: use conversions if objective is leads
         if (e.leads === 0 && r.objective?.toLowerCase().includes("lead")) {
           e.leads += Number(r.conversions) || 0;
