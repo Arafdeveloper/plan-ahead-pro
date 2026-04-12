@@ -304,10 +304,16 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
       const campAgg = new Map<string, any>();
       for (const r of ads) {
         const name = r.campaign_name || "Unknown";
-        const e = campAgg.get(name) || { spend: 0, revenue: 0, conversions: 0, objective: r.objective || "" };
+        const e = campAgg.get(name) || { spend: 0, revenue: 0, conversions: 0, leads: 0, objective: r.objective || "" };
         e.spend += Number(r.spend) || 0;
         e.revenue += Number(r.revenue) || 0;
         e.conversions += Number(r.conversions) || 0;
+        const raw = r.meta_raw as any;
+        e.leads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d")
+          + extractMetaAction(raw, "onsite_conversion.messaging_first_reply")
+          + extractMetaAction(raw, "leadgen_grouped")
+          + extractMetaAction(raw, "onsite_conversion.lead_grouped")
+          + extractMetaAction(raw, "onsite_web_lead");
         if (r.objective) e.objective = r.objective;
         campAgg.set(name, e);
       }
