@@ -15,10 +15,11 @@ interface Props {
 
 const METRIC_CONFIG = [
   { key: "cpm" as const, label: "CPM", prefix: "$", suffix: "", tooltip: "Cost Per Mille — cost per 1,000 impressions", good: (v: number) => v > 0 && v <= 200, badLabel: "Saturated", goodLabel: "Good", color: "hsl(264 67% 65%)" },
-  { key: "hookRate" as const, label: "Hook Rate", prefix: "", suffix: "%", tooltip: "% viewers যারা ৩ সেকেন্ডের বেশি দেখেছে", good: (v: number) => v >= 30, badLabel: "Low", goodLabel: "Good", color: "hsl(152 60% 40%)" },
-  { key: "holdRate" as const, label: "Hold Rate", prefix: "", suffix: "%", tooltip: "% viewers যারা ThruPlay পর্যন্ত দেখেছে", good: (v: number) => v >= 25, badLabel: "Low", goodLabel: "Good", color: "hsl(210 80% 56%)" },
+  { key: "hookRate" as const, label: "Hook Rate", prefix: "", suffix: "%", tooltip: "% viewers who watched more than 3 seconds", good: (v: number) => v >= 30, badLabel: "Low", goodLabel: "Good", color: "hsl(152 60% 40%)" },
+  { key: "holdRate" as const, label: "Hold Rate", prefix: "", suffix: "%", tooltip: "% viewers who watched till ThruPlay", good: (v: number) => v >= 25, badLabel: "Low", goodLabel: "Good", color: "hsl(210 80% 56%)" },
   { key: "ctrLink" as const, label: "CTR (Link)", prefix: "", suffix: "%", tooltip: "Link click-through rate", good: (v: number) => v >= 1.5, badLabel: "Low", goodLabel: "Good", color: "hsl(38 92% 50%)" },
-  { key: "frequency" as const, label: "Frequency", prefix: "", suffix: "", tooltip: "গড়ে প্রতি ব্যক্তি কতবার ad দেখেছে", good: (v: number) => v > 0 && v <= 2.5, badLabel: "Warning", goodLabel: "OK", color: "hsl(340 65% 55%)" },
+  { key: "lpvr" as const, label: "LPV Rate", prefix: "", suffix: "%", tooltip: "Landing Page View Rate — (LPV / Link Clicks) × 100", good: (v: number) => v >= 70, badLabel: v => v < 50 ? "Slow Page" : "Fair", goodLabel: "Good", color: "hsl(190 70% 45%)" },
+  { key: "frequency" as const, label: "Frequency", prefix: "", suffix: "", tooltip: "Average times each person saw your ad", good: (v: number) => v > 0 && v <= 2.5, badLabel: "Warning", goodLabel: "OK", color: "hsl(340 65% 55%)" },
   { key: "roas" as const, label: "ROAS", prefix: "", suffix: "×", tooltip: "Return on Ad Spend", good: (v: number) => v >= 2.5, badLabel: "Below min", goodLabel: "Good", color: "hsl(280 60% 55%)" },
 ];
 
@@ -30,9 +31,15 @@ function formatValue(key: string, val: number): string {
   return val.toFixed(1);
 }
 
+function getBadLabel(cfg: any, val: number): string {
+  if (typeof cfg.badLabel === "function") return cfg.badLabel(val);
+  return cfg.badLabel;
+}
+
 function getInsight(m: CROMetrics): string {
   if (!m.totalSpend) return "ডেটা পাওয়া যায়নি — date range চেক করুন অথবা Meta Sync চালান।";
   if (m.cpm > 200 && m.ctrLink < 1.5) return `Insight: CPM $${Math.round(m.cpm)} is high but CTR ${m.ctrLink.toFixed(2)}% is low — creative issue, not audience. Test new hooks.`;
+  if (m.lpvr > 0 && m.lpvr < 50) return `Insight: LPV Rate ${m.lpvr.toFixed(1)}% — ৫০% এর নিচে। Page speed slow, users dropping off before landing page loads.`;
   if (m.holdRate > 0 && m.holdRate < 25) return `Insight: Hold Rate ${m.holdRate.toFixed(1)}% — ২৫% এর নিচে। ভিডিও body তে viewer হারাচ্ছেন। ৫ সেকেন্ডের মধ্যে offer দেখান।`;
   if (m.frequency > 2.5) return `Insight: Frequency ${m.frequency.toFixed(1)} — audience বারবার ad দেখছে। Creative refresh বা audience expand করুন।`;
   if (m.roas > 0 && m.roas < 2.5) return `Insight: ROAS ${m.roas.toFixed(2)}× — ২.৫× এর নিচে। Low performing ad set pause করে budget reallocate করুন।`;
@@ -52,7 +59,7 @@ export function KeyMetricsTab({ metrics, campaignData, dayData, loading, hasData
   return (
     <div className="space-y-5">
       {/* Metric Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {METRIC_CONFIG.map((cfg) => {
           const val = metrics[cfg.key];
           const isGood = val > 0 && cfg.good(val);
@@ -83,7 +90,7 @@ export function KeyMetricsTab({ metrics, campaignData, dayData, loading, hasData
                         : "bg-[hsl(0_70%_93%)] text-[hsl(0_60%_35%)]"
                     }`}
                   >
-                    {isGood ? cfg.goodLabel : cfg.badLabel}
+                    {isGood ? cfg.goodLabel : getBadLabel(cfg, val)}
                   </Badge>
                 )}
                 {noData && (
