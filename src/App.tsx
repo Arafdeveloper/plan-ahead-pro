@@ -46,9 +46,8 @@ const App = () => (
                 <Route path="/" element={<Index />} />
                 <Route path="/ads" element={<AdsPerformance />} />
                 <Route path="/social-leads" element={<SocialLeads />} />
-                <Route path="/ad-optimizer" element={<AdOptimizer />} />
+                <Route path="/cro" element={<AdOptimizer />} />
                 <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
-                <Route path="/landing-pages" element={<PlaceholderPage title="CRO Analytics" />} />
                 <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
                 <Route path="/leads" element={<PlaceholderPage title="Team" />} />
                 <Route path="/settings" element={<PlaceholderPage title="Settings" />} />

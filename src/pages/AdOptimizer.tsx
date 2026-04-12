@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { BarChart3, Shield, Wallet, Lightbulb, FileDown, Pencil } from "lucide-react";
+import { BarChart3, Shield, Wallet, Lightbulb, FileDown } from "lucide-react";
+import { useCROData } from "@/hooks/useCROData";
 import { useAdOptimizerStore } from "@/hooks/useAdOptimizerStore";
 import { KeyMetricsTab } from "@/components/ad-optimizer/KeyMetricsTab";
 import { SignalAuditTab } from "@/components/ad-optimizer/SignalAuditTab";
 import { BudgetRulesTab } from "@/components/ad-optimizer/BudgetRulesTab";
 import { HiddenTricksTab } from "@/components/ad-optimizer/HiddenTricksTab";
-import { EnterMetricsModal } from "@/components/ad-optimizer/EnterMetricsModal";
 import { toast } from "sonner";
 
 type Tab = "metrics" | "signal" | "budget" | "tricks";
@@ -16,12 +16,12 @@ const TABS: { id: Tab; label: string; icon: any; dotColor?: string }[] = [
   { id: "metrics", label: "Key Metrics", icon: BarChart3, dotColor: "bg-[hsl(38,80%,48%)]" },
   { id: "signal", label: "Signal Audit", icon: Shield, dotColor: "bg-[hsl(0,60%,45%)]" },
   { id: "budget", label: "Budget Rules", icon: Wallet },
-  { id: "tricks", label: "Hidden Tricks", icon: Lightbulb },
+  { id: "tricks", label: "Recommendations", icon: Lightbulb },
 ];
 
 export default function AdOptimizer() {
   const [activeTab, setActiveTab] = useState<Tab>("metrics");
-  const [showMetricsModal, setShowMetricsModal] = useState(false);
+  const croData = useCROData();
   const store = useAdOptimizerStore();
 
   const handleExportPDF = () => {
@@ -29,13 +29,16 @@ export default function AdOptimizer() {
     toast.success("Print dialog opened — save as PDF");
   };
 
+  // Use real spend as current budget if available
+  const currentBudget = croData.hasData ? Math.round(croData.metrics.totalSpend) : store.currentBudget;
+
   return (
     <div className="flex gap-6 min-h-[calc(100vh-120px)]">
       {/* Internal Sidebar */}
       <div className="hidden md:flex flex-col w-48 flex-shrink-0">
         <div className="flex items-center gap-2 mb-6">
           <div className="h-6 w-6 rounded-md bg-primary" />
-          <span className="font-semibold text-sm">AdOptimizer</span>
+          <span className="font-semibold text-sm">CRO</span>
         </div>
         <nav className="space-y-1 flex-1">
           {TABS.map((tab) => (
@@ -86,10 +89,6 @@ export default function AdOptimizer() {
               <FileDown className="mr-1.5 h-3.5 w-3.5" />
               Export PDF
             </Button>
-            <Button size="sm" onClick={() => setShowMetricsModal(true)}>
-              <Pencil className="mr-1.5 h-3.5 w-3.5" />
-              Enter metrics
-            </Button>
           </div>
         </div>
 
@@ -113,27 +112,34 @@ export default function AdOptimizer() {
         </div>
 
         {/* Tab Content */}
-        {activeTab === "metrics" && <KeyMetricsTab metrics={store.metrics} />}
+        {activeTab === "metrics" && (
+          <KeyMetricsTab
+            metrics={croData.metrics}
+            campaignData={croData.campaignData}
+            dayData={croData.dayData}
+            loading={croData.loading}
+            hasData={croData.hasData}
+          />
+        )}
         {activeTab === "signal" && (
           <SignalAuditTab signals={store.signals} updateSignal={store.updateSignal} healthScore={store.signalHealthScore} />
         )}
         {activeTab === "budget" && (
           <BudgetRulesTab
-            currentBudget={store.currentBudget}
+            currentBudget={currentBudget}
             setCurrentBudget={store.setCurrentBudget}
             heatmap={store.heatmap}
             toggleHeatmapCell={store.toggleHeatmapCell}
           />
         )}
-        {activeTab === "tricks" && <HiddenTricksTab />}
+        {activeTab === "tricks" && (
+          <HiddenTricksTab
+            recommendations={croData.recommendations}
+            loading={croData.loading}
+            hasData={croData.hasData}
+          />
+        )}
       </div>
-
-      <EnterMetricsModal
-        open={showMetricsModal}
-        onOpenChange={setShowMetricsModal}
-        metrics={store.metrics}
-        setMetrics={store.setMetrics}
-      />
     </div>
   );
 }

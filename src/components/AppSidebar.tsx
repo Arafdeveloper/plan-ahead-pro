@@ -2,7 +2,6 @@ import {
   LayoutDashboard,
   BarChart3,
   ShoppingCart,
-  MousePointerClick,
   Lightbulb,
   Users,
   Settings,
@@ -32,8 +31,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
   { titleKey: "ads", url: "/ads", icon: BarChart3 },
   { titleKey: "socialLeads", url: "/social-leads", icon: MessageSquare },
   { titleKey: "orders", url: "/orders", icon: ShoppingCart },
-  { titleKey: "adOptimizer", url: "/ad-optimizer", icon: Target },
-  { titleKey: "cro", url: "/landing-pages", icon: MousePointerClick },
+  { titleKey: "cro", url: "/cro", icon: Target },
   { titleKey: "aiInsights", url: "/insights", icon: Lightbulb },
   { titleKey: "team", url: "/leads", icon: Users },
 ];
