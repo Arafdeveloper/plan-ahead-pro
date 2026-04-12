@@ -122,7 +122,13 @@ export default function AdOptimizer() {
           />
         )}
         {activeTab === "signal" && (
-          <SignalAuditTab signals={store.signals} updateSignal={store.updateSignal} healthScore={store.signalHealthScore} />
+          <SignalAuditTab
+            signals={store.signals}
+            updateSignal={store.updateSignal}
+            healthScore={store.signalHealthScore}
+            autoSignals={croData.autoSignals}
+            hasData={croData.hasData}
+          />
         )}
         {activeTab === "budget" && (
           <BudgetRulesTab
