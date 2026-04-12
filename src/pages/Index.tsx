@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDateRange } from "@/contexts/DateRangeContext";
 import { useGoalBasedDashboard } from "@/hooks/useGoalBasedDashboard";
 import { useDashboardGoals } from "@/hooks/useDashboardGoals";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useMetaSync } from "@/hooks/useMetaSync";
 import { AiSummaryCard } from "@/components/dashboard/AiSummaryCard";
 import { SalesTab } from "@/components/dashboard/SalesTab";
 import { LeadsTab } from "@/components/dashboard/LeadsTab";
@@ -11,7 +12,9 @@ import { AwarenessTab } from "@/components/dashboard/AwarenessTab";
 import { TrafficTab } from "@/components/dashboard/TrafficTab";
 import { RecentActivityFeed } from "@/components/dashboard/RecentActivityFeed";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { RefreshCw, Loader2 } from "lucide-react";
 import type { TranslationKey } from "@/contexts/LanguageContext";
 
 const TABS = [
@@ -26,16 +29,27 @@ type TabKey = typeof TABS[number]["key"];
 
 const Index = () => {
   const { from, to } = useDateRange();
-  const { metrics, chartData, campaigns, loading } = useGoalBasedDashboard(from, to);
+  const { metrics, chartData, campaigns, loading, refetch } = useGoalBasedDashboard(from, to);
   const { goals, addGoal, deleteGoal } = useDashboardGoals();
   const [activeTab, setActiveTab] = useState<TabKey>("sales");
   const { t } = useLanguage();
+  const { sync, syncing, connected, checkConnection } = useMetaSync(refetch);
+
+  useEffect(() => { checkConnection(); }, [checkConnection]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t("dashboard")}</h1>
-        <p className="text-muted-foreground">Your ads intelligence at a glance.</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">{t("dashboard")}</h1>
+          <p className="text-muted-foreground">Your ads intelligence at a glance.</p>
+        </div>
+        {connected && (
+          <Button onClick={sync} disabled={syncing} variant="outline" size="sm">
+            {syncing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            {t("syncNow")}
+          </Button>
+        )}
       </div>
 
       <AiSummaryCard metrics={metrics} campaigns={campaigns} goals={goals} loading={loading} />

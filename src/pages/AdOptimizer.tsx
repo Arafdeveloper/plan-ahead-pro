@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { BarChart3, Shield, Wallet, Lightbulb, FileDown } from "lucide-react";
+import { BarChart3, Shield, Wallet, Lightbulb, FileDown, RefreshCw, Loader2 } from "lucide-react";
 import { useCROData } from "@/hooks/useCROData";
 import { useAdOptimizerStore } from "@/hooks/useAdOptimizerStore";
+import { useMetaSync } from "@/hooks/useMetaSync";
 import { KeyMetricsTab } from "@/components/ad-optimizer/KeyMetricsTab";
 import { SignalAuditTab } from "@/components/ad-optimizer/SignalAuditTab";
 import { BudgetRulesTab } from "@/components/ad-optimizer/BudgetRulesTab";
