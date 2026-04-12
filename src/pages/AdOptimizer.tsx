@@ -89,6 +89,12 @@ export default function AdOptimizer() {
             {TABS.find(t => t.id === activeTab)?.label}
           </h1>
           <div className="flex items-center gap-2">
+            {connected && (
+              <Button onClick={sync} disabled={syncing} variant="outline" size="sm">
+                {syncing ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
+                Sync Now
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={handleExportPDF}>
               <FileDown className="mr-1.5 h-3.5 w-3.5" />
               Export PDF
