@@ -54,7 +54,7 @@ export function AiSummaryCard({ metrics, campaigns, goals, loading }: Props) {
           )}
           <span>
             {worst && worst.roas < 1.5
-              ? <><strong className="text-foreground">{worst.name.slice(0, 20)}</strong> has high CPA (৳{worst.cpa.toLocaleString()})</>
+              ? <><strong className="text-foreground">{worst.name.slice(0, 20)}</strong> has high CPA (${worst.cpa.toLocaleString()})</>
               : "All campaigns performing well"}
           </span>
         </div>

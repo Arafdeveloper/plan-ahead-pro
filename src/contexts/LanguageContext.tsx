@@ -306,10 +306,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (lang === "en") {
       return "$" + safeAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
-    return "৳" + safeAmount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return "$" + safeAmount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   }, [lang]);
 
-  const currencySymbol = lang === "en" ? "$" : "৳";
+  const currencySymbol = "$";
 
   return (
     <LanguageContext.Provider value={{ lang, toggleLang, t, formatCurrency, currencySymbol }}>
