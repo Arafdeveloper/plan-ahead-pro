@@ -267,7 +267,7 @@ function deriveAutoSignals(rows: any[], metrics: CROMetrics): AutoSignals {
   return signals;
 }
 
-export function useCROData(): CROData {
+export function useCROData(): CROData & { refetch: () => void } {
   const { from, to } = useDateRange();
   const [metrics, setMetrics] = useState<CROMetrics>(EMPTY);
   const [campaignData, setCampaignData] = useState<CROCampaignData[]>([]);
@@ -275,6 +275,9 @@ export function useCROData(): CROData {
   const [autoSignals, setAutoSignals] = useState<AutoSignals>(EMPTY_SIGNALS);
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refetch = () => setRefreshKey(k => k + 1);
 
   const fromStr = format(from, "yyyy-MM-dd");
   const toStr = format(to, "yyyy-MM-dd");
@@ -446,9 +449,9 @@ export function useCROData(): CROData {
 
     fetchData();
     return () => { cancelled = true; };
-  }, [fromStr, toStr]);
+  }, [fromStr, toStr, refreshKey]);
 
   const recommendations = generateRecommendations(metrics, campaignData);
 
-  return { metrics, campaignData, dayData, recommendations, autoSignals, loading, hasData };
+  return { metrics, campaignData, dayData, recommendations, autoSignals, loading, hasData, refetch };
 }
