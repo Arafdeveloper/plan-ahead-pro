@@ -8,6 +8,7 @@ import {
   Settings,
   MessageSquare,
   Zap,
+  Target,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -31,6 +32,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
   { titleKey: "ads", url: "/ads", icon: BarChart3 },
   { titleKey: "socialLeads", url: "/social-leads", icon: MessageSquare },
   { titleKey: "orders", url: "/orders", icon: ShoppingCart },
+  { titleKey: "adOptimizer", url: "/ad-optimizer", icon: Target },
   { titleKey: "cro", url: "/landing-pages", icon: MousePointerClick },
   { titleKey: "aiInsights", url: "/insights", icon: Lightbulb },
   { titleKey: "team", url: "/leads", icon: Users },
