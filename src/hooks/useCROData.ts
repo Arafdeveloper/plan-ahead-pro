@@ -10,6 +10,7 @@ export interface CROMetrics {
   ctrLink: number;
   frequency: number;
   roas: number;
+  lpvr: number;
   totalSpend: number;
   totalRevenue: number;
   totalImpressions: number;
@@ -45,20 +46,44 @@ export interface CRORecommendation {
   color: string;
 }
 
+export interface AutoSignals {
+  pixelStatus: "green" | "amber" | "red";
+  pixelDisplay: string;
+  learningPhase: "green" | "amber" | "red";
+  learningDisplay: string;
+  capiConnected: boolean;
+  audienceOverlapEstimate: number;
+  lpvr: number;
+  lpvrStatus: "green" | "amber" | "red";
+  lpvrDisplay: string;
+  hasConversions: boolean;
+  activeAdSets: number;
+  frequency: number;
+}
+
 export interface CROData {
   metrics: CROMetrics;
   campaignData: CROCampaignData[];
   dayData: CRODayData[];
   recommendations: CRORecommendation[];
+  autoSignals: AutoSignals;
   loading: boolean;
   hasData: boolean;
 }
 
 const EMPTY: CROMetrics = {
   cpm: 0, hookRate: 0, holdRate: 0, ctrLink: 0,
-  frequency: 0, roas: 0, totalSpend: 0, totalRevenue: 0,
+  frequency: 0, roas: 0, lpvr: 0, totalSpend: 0, totalRevenue: 0,
   totalImpressions: 0, totalClicks: 0, totalConversions: 0,
   campaignCount: 0, adSetCount: 0,
+};
+
+const EMPTY_SIGNALS: AutoSignals = {
+  pixelStatus: "red", pixelDisplay: "No data",
+  learningPhase: "red", learningDisplay: "No data",
+  capiConnected: false, audienceOverlapEstimate: 0,
+  lpvr: 0, lpvrStatus: "red", lpvrDisplay: "No data",
+  hasConversions: false, activeAdSets: 0, frequency: 0,
 };
 
 function extractMetaNumber(raw: any, key: string): number {
@@ -69,13 +94,20 @@ function extractMetaNumber(raw: any, key: string): number {
   return 0;
 }
 
+function extractActionValue(raw: any, actionType: string): number {
+  if (!raw?.actions || !Array.isArray(raw.actions)) return 0;
+  for (const a of raw.actions) {
+    if (a.action_type === actionType) return Number(a.value) || 0;
+  }
+  return 0;
+}
+
 function extractVideoMetrics(raw: any): { thruPlay: number; views3s: number; impressions: number } {
   if (!raw) return { thruPlay: 0, views3s: 0, impressions: 0 };
   
   let thruPlay = 0;
   let views3s = 0;
   
-  // video_thruplay_watched_actions or video_30_sec_watched_actions
   const thruPlayActions = raw.video_thruplay_watched_actions;
   if (Array.isArray(thruPlayActions)) {
     for (const a of thruPlayActions) {
@@ -83,7 +115,6 @@ function extractVideoMetrics(raw: any): { thruPlay: number; views3s: number; imp
     }
   }
   
-  // video_p25_watched_actions as proxy for 3s views
   const p25Actions = raw.video_p25_watched_actions;
   if (Array.isArray(p25Actions)) {
     for (const a of p25Actions) {
@@ -91,7 +122,6 @@ function extractVideoMetrics(raw: any): { thruPlay: number; views3s: number; imp
     }
   }
   
-  // Also check direct fields
   if (!views3s) views3s = extractMetaNumber(raw, "video_play_actions_count");
   if (!thruPlay) thruPlay = extractMetaNumber(raw, "video_thruplay_watched");
   
@@ -103,175 +133,138 @@ function generateRecommendations(m: CROMetrics, campaigns: CROCampaignData[]): C
   
   if (m.totalSpend === 0) return recs;
   
-  // Critical: Low ROAS
   if (m.roas > 0 && m.roas < 1.5) {
-    recs.push({
-      id: "low-roas",
-      title: "ROAS সংকটে — ক্যাম্পেইন রিভিউ দরকার",
-      body: `আপনার ROAS মাত্র ${m.roas.toFixed(2)}× — প্রতি ১ টাকা spend এ ${m.roas.toFixed(2)} টাকা return পাচ্ছেন। Low performer ad set গুলো pause করুন এবং budget reallocate করুন।`,
-      severity: "critical",
-      metric: "ROAS",
-      value: m.roas,
-      color: "hsl(0 72% 51%)",
-    });
+    recs.push({ id: "low-roas", title: "ROAS সংকটে — ক্যাম্পেইন রিভিউ দরকার", body: `আপনার ROAS মাত্র ${m.roas.toFixed(2)}× — প্রতি $1 spend এ $${m.roas.toFixed(2)} return পাচ্ছেন। Low performer ad set গুলো pause করুন এবং budget reallocate করুন।`, severity: "critical", metric: "ROAS", value: m.roas, color: "hsl(0 72% 51%)" });
   }
   
-  // Critical: Very high CPM
   if (m.cpm > 300) {
-    recs.push({
-      id: "high-cpm",
-      title: "Audience Saturated — CPM অনেক বেশি",
-      body: `CPM $${Math.round(m.cpm)} — $300+ means audience exhausted. Try broad targeting, drop interest targeting. Broad + strong copy = best combo.`,
-      severity: "critical",
-      metric: "CPM",
-      value: m.cpm,
-      color: "hsl(0 72% 51%)",
-    });
+    recs.push({ id: "high-cpm", title: "Audience Saturated — CPM অনেক বেশি", body: `CPM $${Math.round(m.cpm)} — $300+ means audience exhausted. Try broad targeting, drop interest targeting.`, severity: "critical", metric: "CPM", value: m.cpm, color: "hsl(0 72% 51%)" });
   }
   
-  // Warning: High frequency
   if (m.frequency > 3) {
-    recs.push({
-      id: "high-freq",
-      title: "Creative Fatigue — Frequency অনেক বেশি",
-      body: `Frequency ${m.frequency.toFixed(1)} — প্রতি user গড়ে ${m.frequency.toFixed(1)} বার ad দেখছে। নতুন creative রোটেট করুন বা audience expand করুন।`,
-      severity: "warning",
-      metric: "Frequency",
-      value: m.frequency,
-      color: "hsl(38 92% 50%)",
-    });
+    recs.push({ id: "high-freq", title: "Creative Fatigue — Frequency অনেক বেশি", body: `Frequency ${m.frequency.toFixed(1)} — প্রতি user গড়ে ${m.frequency.toFixed(1)} বার ad দেখছে। নতুন creative রোটেট করুন বা audience expand করুন।`, severity: "warning", metric: "Frequency", value: m.frequency, color: "hsl(38 92% 50%)" });
   } else if (m.frequency > 2.5) {
-    recs.push({
-      id: "freq-warning",
-      title: "Frequency সতর্কতা",
-      body: `Frequency ${m.frequency.toFixed(1)} — 2.5 ছাড়িয়ে গেছে। শীঘ্রই creative refresh দরকার হবে।`,
-      severity: "warning",
-      metric: "Frequency",
-      value: m.frequency,
-      color: "hsl(38 92% 50%)",
-    });
+    recs.push({ id: "freq-warning", title: "Frequency সতর্কতা", body: `Frequency ${m.frequency.toFixed(1)} — 2.5 ছাড়িয়ে গেছে। শীঘ্রই creative refresh দরকার হবে।`, severity: "warning", metric: "Frequency", value: m.frequency, color: "hsl(38 92% 50%)" });
   }
   
-  // Warning: Low CTR
   if (m.ctrLink < 1 && m.ctrLink > 0) {
-    recs.push({
-      id: "low-ctr",
-      title: "CTR কম — Hook বা Creative সমস্যা",
-      body: `CTR মাত্র ${m.ctrLink.toFixed(2)}% — ${m.cpm > 200 ? "CPM বেশি + CTR কম মানে creative issue, audience না।" : ""} নতুন hook টেস্ট করুন, 3-2-2 method ব্যবহার করুন।`,
-      severity: "warning",
-      metric: "CTR",
-      value: m.ctrLink,
-      color: "hsl(38 92% 50%)",
-    });
+    recs.push({ id: "low-ctr", title: "CTR কম — Hook বা Creative সমস্যা", body: `CTR মাত্র ${m.ctrLink.toFixed(2)}% — ${m.cpm > 200 ? "CPM বেশি + CTR কম মানে creative issue, audience না।" : ""} নতুন hook টেস্ট করুন।`, severity: "warning", metric: "CTR", value: m.ctrLink, color: "hsl(38 92% 50%)" });
   }
   
-  // Warning: Low Hook Rate
   if (m.hookRate > 0 && m.hookRate < 25) {
-    recs.push({
-      id: "low-hook",
-      title: "Hook Rate কম — প্রথম ৩ সেকেন্ড ধরতে পারছে না",
-      body: `Hook Rate ${m.hookRate.toFixed(1)}% — ৩০%+ টার্গেট করুন। প্রথম ৩ সেকেন্ডে strong visual hook দিন। Text overlay + motion = better hooks।`,
-      severity: "warning",
-      metric: "Hook Rate",
-      value: m.hookRate,
-      color: "hsl(38 92% 50%)",
-    });
+    recs.push({ id: "low-hook", title: "Hook Rate কম — প্রথম ৩ সেকেন্ড ধরতে পারছে না", body: `Hook Rate ${m.hookRate.toFixed(1)}% — ৩০%+ টার্গেট করুন। প্রথম ৩ সেকেন্ডে strong visual hook দিন।`, severity: "warning", metric: "Hook Rate", value: m.hookRate, color: "hsl(38 92% 50%)" });
   }
   
-  // Warning: Low Hold Rate
   if (m.holdRate > 0 && m.holdRate < 20) {
-    recs.push({
-      id: "low-hold",
-      title: "Hold Rate কম — ভিডিও body তে viewer হারাচ্ছেন",
-      body: `Hold Rate ${m.holdRate.toFixed(1)}% — viewer hook এর পরেই চলে যাচ্ছে। ৫ সেকেন্ডের মধ্যে offer/value দেখান।`,
-      severity: "warning",
-      metric: "Hold Rate",
-      value: m.holdRate,
-      color: "hsl(38 92% 50%)",
-    });
+    recs.push({ id: "low-hold", title: "Hold Rate কম — ভিডিও body তে viewer হারাচ্ছেন", body: `Hold Rate ${m.holdRate.toFixed(1)}% — viewer hook এর পরেই চলে যাচ্ছে। ৫ সেকেন্ডের মধ্যে offer/value দেখান।`, severity: "warning", metric: "Hold Rate", value: m.holdRate, color: "hsl(38 92% 50%)" });
+  }
+
+  // LPVR warning
+  if (m.lpvr > 0 && m.lpvr < 50) {
+    recs.push({ id: "low-lpvr", title: "Landing Page View Rate কম — Page Speed চেক করুন", body: `LPVR ${m.lpvr.toFixed(1)}% — ৫০% এর নিচে মানে click হচ্ছে কিন্তু page load হচ্ছে না। Page speed optimize করুন, AMP বা lightweight page ব্যবহার করুন।`, severity: "warning", metric: "LPVR", value: m.lpvr, color: "hsl(38 92% 50%)" });
   }
   
-  // Positive: Scale opportunity
   if (m.roas >= 3) {
-    recs.push({
-      id: "scale-opp",
-      title: "🚀 Scale করার সুযোগ!",
-      body: `ROAS ${m.roas.toFixed(2)}× — excellent! Increase budget 20%, wait 3 days, then check again. Total spend $${Math.round(m.totalSpend).toLocaleString()} → $${Math.round(m.totalSpend * 1.2).toLocaleString()}.`,
-      severity: "positive",
-      metric: "ROAS",
-      value: m.roas,
-      color: "hsl(152 60% 40%)",
-    });
+    recs.push({ id: "scale-opp", title: "🚀 Scale করার সুযোগ!", body: `ROAS ${m.roas.toFixed(2)}× — excellent! Increase budget 20%, wait 3 days, then check again. Total spend $${Math.round(m.totalSpend).toLocaleString()} → $${Math.round(m.totalSpend * 1.2).toLocaleString()}.`, severity: "positive", metric: "ROAS", value: m.roas, color: "hsl(152 60% 40%)" });
   }
   
-  // Positive: Good CTR
   if (m.ctrLink >= 2) {
-    recs.push({
-      id: "good-ctr",
-      title: "✅ CTR Excellent",
-      body: `CTR ${m.ctrLink.toFixed(2)}% — creative ভালো কাজ করছে। Post ID ব্যবহার করে social proof stack করুন — নতুন campaign এ এই ad এর like/comment আনুন।`,
-      severity: "positive",
-      metric: "CTR",
-      value: m.ctrLink,
-      color: "hsl(152 60% 40%)",
-    });
+    recs.push({ id: "good-ctr", title: "✅ CTR Excellent", body: `CTR ${m.ctrLink.toFixed(2)}% — creative ভালো কাজ করছে। Post ID ব্যবহার করে social proof stack করুন।`, severity: "positive", metric: "CTR", value: m.ctrLink, color: "hsl(152 60% 40%)" });
+  }
+
+  if (m.lpvr >= 70) {
+    recs.push({ id: "good-lpvr", title: "✅ Landing Page View Rate ভালো", body: `LPVR ${m.lpvr.toFixed(1)}% — page speed ভালো, user experience smooth।`, severity: "positive", metric: "LPVR", value: m.lpvr, color: "hsl(152 60% 40%)" });
   }
   
-  // Multiple ad sets warning
   if (m.adSetCount > 5) {
-    recs.push({
-      id: "many-adsets",
-      title: "Auction Overlap হতে পারে",
-      body: `${m.adSetCount}টা active ad set আছে — নিজেই নিজের সাথে compete হচ্ছে। Ads Manager → Delivery → Auction Overlap চেক করুন এবং overlapping গুলো merge করুন।`,
-      severity: "warning",
-      metric: "Ad Sets",
-      value: m.adSetCount,
-      color: "hsl(38 92% 50%)",
-    });
+    recs.push({ id: "many-adsets", title: "Auction Overlap হতে পারে", body: `${m.adSetCount}টা active ad set আছে — নিজেই নিজের সাথে compete হচ্ছে। Overlapping গুলো merge করুন।`, severity: "warning", metric: "Ad Sets", value: m.adSetCount, color: "hsl(38 92% 50%)" });
   }
   
-  // No conversions but spending
   if (m.totalConversions === 0 && m.totalSpend > 500) {
-    recs.push({
-      id: "no-conv",
-      title: "কোনো Conversion নেই!",
-      body: `$${Math.round(m.totalSpend).toLocaleString()} spent but no conversions. Check Pixel events — go to Events Manager and run Test Events.`,
-      severity: "critical",
-      metric: "Conversions",
-      value: 0,
-      color: "hsl(0 72% 51%)",
-    });
+    recs.push({ id: "no-conv", title: "কোনো Conversion নেই!", body: `$${Math.round(m.totalSpend).toLocaleString()} spent but no conversions. Check Pixel events — go to Events Manager and run Test Events.`, severity: "critical", metric: "Conversions", value: 0, color: "hsl(0 72% 51%)" });
   }
   
-  // High CPM but good CTR = audience is fine, need scale
   if (m.cpm > 200 && m.ctrLink >= 1.5) {
-    recs.push({
-      id: "cpm-ctr-mismatch",
-      title: "CPM বেশি কিন্তু CTR ভালো — Audience expansion দরকার",
-      body: `CPM ৳${Math.round(m.cpm)} বেশি কিন্তু CTR ${m.ctrLink.toFixed(2)}% ভালো — creative strong, audience ছোট। Lookalike বা Broad targeting ট্রাই করুন।`,
-      severity: "warning",
-      metric: "CPM",
-      value: m.cpm,
-      color: "hsl(280 60% 55%)",
-    });
+    recs.push({ id: "cpm-ctr-mismatch", title: "CPM বেশি কিন্তু CTR ভালো — Audience expansion দরকার", body: `CPM $${Math.round(m.cpm)} বেশি কিন্তু CTR ${m.ctrLink.toFixed(2)}% ভালো — creative strong, audience ছোট। Lookalike বা Broad targeting ট্রাই করুন।`, severity: "warning", metric: "CPM", value: m.cpm, color: "hsl(280 60% 55%)" });
   }
   
-  // Sort: critical first, then warning, then positive
   const order = { critical: 0, warning: 1, positive: 2 };
   recs.sort((a, b) => order[a.severity] - order[b.severity]);
   
-  // If no recommendations, add a positive one
   if (recs.length === 0) {
-    recs.push({
-      id: "all-good",
-      title: "✅ সব মেট্রিক্স ভালো আছে!",
-      body: "আপনার ad performance healthy। Best performing ad set গুলোতে budget বাড়ানোর কথা ভাবুন।",
-      severity: "positive",
-      color: "hsl(152 60% 40%)",
-    });
+    recs.push({ id: "all-good", title: "✅ সব মেট্রিক্স ভালো আছে!", body: "আপনার ad performance healthy। Best performing ad set গুলোতে budget বাড়ানোর কথা ভাবুন।", severity: "positive", color: "hsl(152 60% 40%)" });
   }
   
   return recs;
+}
+
+function deriveAutoSignals(rows: any[], metrics: CROMetrics): AutoSignals {
+  const signals = { ...EMPTY_SIGNALS };
+  if (!rows.length) return signals;
+
+  // Pixel status: based on conversion count
+  const totalConv = metrics.totalConversions;
+  if (totalConv >= 50) {
+    signals.pixelStatus = "green";
+    signals.pixelDisplay = `Firing — ${totalConv} conversions tracked`;
+  } else if (totalConv > 0) {
+    signals.pixelStatus = "amber";
+    signals.pixelDisplay = `Partial — only ${totalConv} conversions (need 50+)`;
+  } else {
+    signals.pixelStatus = "red";
+    signals.pixelDisplay = "No conversions detected";
+  }
+  signals.hasConversions = totalConv > 0;
+
+  // Learning phase: from effective_status
+  const statuses = new Set<string>();
+  for (const r of rows) {
+    if (r.effective_status) statuses.add(r.effective_status.toUpperCase());
+  }
+  if (statuses.has("CAMPAIGN_PAUSED") || statuses.has("ADSET_PAUSED") || statuses.has("PAUSED")) {
+    // check if any are active
+  }
+  if (statuses.has("IN_LEARNING") || statuses.has("LEARNING")) {
+    signals.learningPhase = "amber";
+    signals.learningDisplay = "Active — some ad sets still learning";
+  } else if (statuses.has("LEARNING_LIMITED")) {
+    signals.learningPhase = "red";
+    signals.learningDisplay = "Limited — not enough conversions to optimize";
+  } else if (statuses.has("ACTIVE")) {
+    signals.learningPhase = "green";
+    signals.learningDisplay = "Completed — delivery optimized";
+  } else {
+    signals.learningPhase = "amber";
+    signals.learningDisplay = `Status: ${Array.from(statuses).slice(0, 2).join(", ")}`;
+  }
+
+  // CAPI: check ad_connections table (done separately)
+  // Audience overlap estimate: if avg frequency > 3 across multiple ad sets
+  signals.frequency = metrics.frequency;
+  signals.activeAdSets = metrics.adSetCount;
+  if (metrics.adSetCount > 3 && metrics.frequency > 2.5) {
+    signals.audienceOverlapEstimate = Math.min(80, Math.round((metrics.frequency - 1) * 20));
+  } else if (metrics.adSetCount > 1) {
+    signals.audienceOverlapEstimate = Math.min(50, Math.round(metrics.frequency * 8));
+  }
+
+  // LPVR
+  signals.lpvr = metrics.lpvr;
+  if (metrics.lpvr === 0) {
+    signals.lpvrStatus = "red";
+    signals.lpvrDisplay = "No data";
+  } else if (metrics.lpvr >= 70) {
+    signals.lpvrStatus = "green";
+    signals.lpvrDisplay = `${metrics.lpvr.toFixed(1)}% — Excellent`;
+  } else if (metrics.lpvr >= 50) {
+    signals.lpvrStatus = "amber";
+    signals.lpvrDisplay = `${metrics.lpvr.toFixed(1)}% — Needs improvement`;
+  } else {
+    signals.lpvrStatus = "red";
+    signals.lpvrDisplay = `${metrics.lpvr.toFixed(1)}% — Page speed issue`;
+  }
+
+  return signals;
 }
 
 export function useCROData(): CROData {
@@ -279,6 +272,7 @@ export function useCROData(): CROData {
   const [metrics, setMetrics] = useState<CROMetrics>(EMPTY);
   const [campaignData, setCampaignData] = useState<CROCampaignData[]>([]);
   const [dayData, setDayData] = useState<CRODayData[]>([]);
+  const [autoSignals, setAutoSignals] = useState<AutoSignals>(EMPTY_SIGNALS);
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
 
@@ -302,20 +296,31 @@ export function useCROData(): CROData {
       const wsId = members?.[0]?.workspace_id;
       if (!wsId) { setLoading(false); return; }
 
-      const { data: rows } = await supabase
-        .from("ad_metrics")
-        .select("*")
-        .eq("workspace_id", wsId)
-        .gte("date", fromStr)
-        .lte("date", toStr)
-        .order("date", { ascending: false })
-        .limit(1000);
+      // Fetch ad_metrics and ad_connections in parallel
+      const [metricsRes, connRes] = await Promise.all([
+        supabase
+          .from("ad_metrics")
+          .select("*")
+          .eq("workspace_id", wsId)
+          .gte("date", fromStr)
+          .lte("date", toStr)
+          .order("date", { ascending: false })
+          .limit(1000),
+        supabase
+          .from("ad_connections")
+          .select("platform")
+          .eq("workspace_id", wsId)
+          .limit(1),
+      ]);
+
+      const rows = metricsRes.data;
 
       if (cancelled) return;
       if (!rows || rows.length === 0) {
         setMetrics(EMPTY);
         setCampaignData([]);
         setDayData([]);
+        setAutoSignals(EMPTY_SIGNALS);
         setHasData(false);
         setLoading(false);
         return;
@@ -327,6 +332,7 @@ export function useCROData(): CROData {
           totalClicks = 0, totalConversions = 0;
       let totalFrequency = 0, freqCount = 0;
       let totalThruPlay = 0, total3sViews = 0, totalVideoImpressions = 0;
+      let totalLpv = 0, totalLinkClicks = 0;
 
       const campaignMap = new Map<string, {
         spend: number; revenue: number; impressions: number;
@@ -349,7 +355,6 @@ export function useCROData(): CROData {
         totalClicks += clicks;
         totalConversions += conversions;
 
-        // Frequency from meta_raw
         const raw = r.meta_raw as any;
         const freq = extractMetaNumber(raw, "frequency");
         if (freq > 0) { totalFrequency += freq; freqCount++; }
@@ -360,10 +365,14 @@ export function useCROData(): CROData {
         total3sViews += video.views3s;
         if (video.views3s > 0) totalVideoImpressions += impressions;
 
-        // Ad set tracking
+        // Landing page view from actions
+        const lpv = extractActionValue(raw, "landing_page_view");
+        const linkClick = extractActionValue(raw, "link_click");
+        totalLpv += lpv;
+        totalLinkClicks += linkClick;
+
         if (r.ad_set_id) adSetIds.add(r.ad_set_id);
 
-        // Campaign aggregation
         const campName = r.campaign_name || r.campaign_id || "Unknown";
         const existing = campaignMap.get(campName) || {
           spend: 0, revenue: 0, impressions: 0, clicks: 0,
@@ -379,7 +388,6 @@ export function useCROData(): CROData {
         if (video.views3s > 0) existing.videoImps += impressions;
         campaignMap.set(campName, existing);
 
-        // Day aggregation
         const dayKey = r.date;
         const dayExisting = dayMap.get(dayKey) || { spend: 0, revenue: 0 };
         dayExisting.spend += spend;
@@ -393,14 +401,20 @@ export function useCROData(): CROData {
       const frequency = freqCount > 0 ? totalFrequency / freqCount : 0;
       const hookRate = totalVideoImpressions > 0 ? (total3sViews / totalVideoImpressions) * 100 : 0;
       const holdRate = total3sViews > 0 ? (totalThruPlay / total3sViews) * 100 : 0;
+      const lpvr = totalLinkClicks > 0 ? (totalLpv / totalLinkClicks) * 100 : 0;
 
       const newMetrics: CROMetrics = {
-        cpm, hookRate, holdRate, ctrLink, frequency, roas,
+        cpm, hookRate, holdRate, ctrLink, frequency, roas, lpvr,
         totalSpend, totalRevenue, totalImpressions, totalClicks, totalConversions,
         campaignCount: campaignMap.size,
         adSetCount: adSetIds.size,
       };
       setMetrics(newMetrics);
+
+      // Auto signals
+      const derived = deriveAutoSignals(rows, newMetrics);
+      derived.capiConnected = !!(connRes.data && connRes.data.length > 0);
+      setAutoSignals(derived);
 
       // Campaign data for charts
       const campData: CROCampaignData[] = Array.from(campaignMap.entries())
@@ -436,5 +450,5 @@ export function useCROData(): CROData {
 
   const recommendations = generateRecommendations(metrics, campaignData);
 
-  return { metrics, campaignData, dayData, recommendations, loading, hasData };
+  return { metrics, campaignData, dayData, recommendations, autoSignals, loading, hasData };
 }
