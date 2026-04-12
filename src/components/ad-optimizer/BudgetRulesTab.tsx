@@ -41,7 +41,7 @@ export function BudgetRulesTab({ currentBudget, setCurrentBudget, heatmap, toggl
             ))}
           </div>
           <div className="flex items-center gap-3 mt-4">
-            <span className="text-sm text-muted-foreground">Current budget (৳)</span>
+            <span className="text-sm text-muted-foreground">Current budget ($)</span>
             <Input
               type="number"
               value={currentBudget}
@@ -49,7 +49,7 @@ export function BudgetRulesTab({ currentBudget, setCurrentBudget, heatmap, toggl
               className="h-9 w-28 text-sm"
             />
             <span className="text-sm text-muted-foreground">→ 20% scale:</span>
-            <span className="text-base font-semibold text-primary">৳{scaledBudget.toLocaleString()}</span>
+            <span className="text-base font-semibold text-primary">${scaledBudget.toLocaleString()}</span>
           </div>
           <p className="text-xs text-destructive mt-2">⚠ Do not scale if ROAS {"<"} 2.5×</p>
         </CardContent>

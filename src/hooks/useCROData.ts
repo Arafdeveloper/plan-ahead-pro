@@ -121,7 +121,7 @@ function generateRecommendations(m: CROMetrics, campaigns: CROCampaignData[]): C
     recs.push({
       id: "high-cpm",
       title: "Audience Saturated — CPM অনেক বেশি",
-      body: `CPM ৳${Math.round(m.cpm)} — ৳300+ মানে audience exhausted। Broad targeting ট্রাই করুন, interest targeting বাদ দিন। Bangla copy + Broad = best combo।`,
+      body: `CPM $${Math.round(m.cpm)} — $300+ means audience exhausted. Try broad targeting, drop interest targeting. Broad + strong copy = best combo.`,
       severity: "critical",
       metric: "CPM",
       value: m.cpm,
@@ -196,7 +196,7 @@ function generateRecommendations(m: CROMetrics, campaigns: CROCampaignData[]): C
     recs.push({
       id: "scale-opp",
       title: "🚀 Scale করার সুযোগ!",
-      body: `ROAS ${m.roas.toFixed(2)}× — খুবই ভালো! Budget ২০% বাড়ান, ৩ দিন wait করুন, তারপর আবার check করুন। মোট spend ৳${Math.round(m.totalSpend).toLocaleString()} থেকে ৳${Math.round(m.totalSpend * 1.2).toLocaleString()} করুন।`,
+      body: `ROAS ${m.roas.toFixed(2)}× — excellent! Increase budget 20%, wait 3 days, then check again. Total spend $${Math.round(m.totalSpend).toLocaleString()} → $${Math.round(m.totalSpend * 1.2).toLocaleString()}.`,
       severity: "positive",
       metric: "ROAS",
       value: m.roas,
@@ -235,7 +235,7 @@ function generateRecommendations(m: CROMetrics, campaigns: CROCampaignData[]): C
     recs.push({
       id: "no-conv",
       title: "কোনো Conversion নেই!",
-      body: `৳${Math.round(m.totalSpend).toLocaleString()} spend হয়েছে কিন্তু কোনো conversion আসেনি। Pixel events চেক করুন — Events Manager এ গিয়ে Test Events চালান।`,
+      body: `$${Math.round(m.totalSpend).toLocaleString()} spent but no conversions. Check Pixel events — go to Events Manager and run Test Events.`,
       severity: "critical",
       metric: "Conversions",
       value: 0,

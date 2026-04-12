@@ -18,7 +18,7 @@ interface Props {
 }
 
 const FIELDS: { key: keyof AdMetricsInput; label: string; suffix: string }[] = [
-  { key: "cpm", label: "CPM (৳)", suffix: "" },
+  { key: "cpm", label: "CPM ($)", suffix: "" },
   { key: "hookRate", label: "Hook Rate", suffix: "%" },
   { key: "holdRate", label: "Hold Rate", suffix: "%" },
   { key: "ctrLink", label: "CTR (Link)", suffix: "%" },

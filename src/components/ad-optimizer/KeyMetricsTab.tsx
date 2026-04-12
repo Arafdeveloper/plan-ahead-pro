@@ -14,7 +14,7 @@ interface Props {
 }
 
 const METRIC_CONFIG = [
-  { key: "cpm" as const, label: "CPM", prefix: "৳", suffix: "", tooltip: "Cost Per Mille — প্রতি ১,০০০ impressions এ খরচ", good: (v: number) => v > 0 && v <= 200, badLabel: "Saturated", goodLabel: "Good", color: "hsl(264 67% 65%)" },
+  { key: "cpm" as const, label: "CPM", prefix: "$", suffix: "", tooltip: "Cost Per Mille — cost per 1,000 impressions", good: (v: number) => v > 0 && v <= 200, badLabel: "Saturated", goodLabel: "Good", color: "hsl(264 67% 65%)" },
   { key: "hookRate" as const, label: "Hook Rate", prefix: "", suffix: "%", tooltip: "% viewers যারা ৩ সেকেন্ডের বেশি দেখেছে", good: (v: number) => v >= 30, badLabel: "Low", goodLabel: "Good", color: "hsl(152 60% 40%)" },
   { key: "holdRate" as const, label: "Hold Rate", prefix: "", suffix: "%", tooltip: "% viewers যারা ThruPlay পর্যন্ত দেখেছে", good: (v: number) => v >= 25, badLabel: "Low", goodLabel: "Good", color: "hsl(210 80% 56%)" },
   { key: "ctrLink" as const, label: "CTR (Link)", prefix: "", suffix: "%", tooltip: "Link click-through rate", good: (v: number) => v >= 1.5, badLabel: "Low", goodLabel: "Good", color: "hsl(38 92% 50%)" },
@@ -32,7 +32,7 @@ function formatValue(key: string, val: number): string {
 
 function getInsight(m: CROMetrics): string {
   if (!m.totalSpend) return "ডেটা পাওয়া যায়নি — date range চেক করুন অথবা Meta Sync চালান।";
-  if (m.cpm > 200 && m.ctrLink < 1.5) return `Insight: CPM ৳${Math.round(m.cpm)} বেশি কিন্তু CTR ${m.ctrLink.toFixed(2)}% কম — creative issue, audience না। নতুন hook টেস্ট করুন।`;
+  if (m.cpm > 200 && m.ctrLink < 1.5) return `Insight: CPM $${Math.round(m.cpm)} is high but CTR ${m.ctrLink.toFixed(2)}% is low — creative issue, not audience. Test new hooks.`;
   if (m.holdRate > 0 && m.holdRate < 25) return `Insight: Hold Rate ${m.holdRate.toFixed(1)}% — ২৫% এর নিচে। ভিডিও body তে viewer হারাচ্ছেন। ৫ সেকেন্ডের মধ্যে offer দেখান।`;
   if (m.frequency > 2.5) return `Insight: Frequency ${m.frequency.toFixed(1)} — audience বারবার ad দেখছে। Creative refresh বা audience expand করুন।`;
   if (m.roas > 0 && m.roas < 2.5) return `Insight: ROAS ${m.roas.toFixed(2)}× — ২.৫× এর নিচে। Low performing ad set pause করে budget reallocate করুন।`;

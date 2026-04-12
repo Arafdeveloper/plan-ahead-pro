@@ -21,7 +21,7 @@ export function GoalsSection({ tab, goals, currentValues, onAdd, onDelete }: Pro
 
   const filtered = goals.filter(g => g.tab === tab && g.period === period);
 
-  const fmt = (v: number) => v >= 1000 ? `৳${(v / 1000).toFixed(0)}K` : `৳${v.toLocaleString("en-IN")}`;
+  const fmt = (v: number) => v >= 1000 ? `$${(v / 1000).toFixed(0)}K` : `$${v.toLocaleString("en-US")}`;
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">

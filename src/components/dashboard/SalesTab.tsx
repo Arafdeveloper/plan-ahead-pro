@@ -20,10 +20,7 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
 
   const fmt = formatCurrency;
   const fmtShort = (v: number) => {
-    if (currencySymbol === "$") {
-      return v >= 1000 ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(0)}`;
-    }
-    return v >= 1000 ? `৳${(v / 1000).toFixed(0)}K` : `৳${v.toFixed(0)}`;
+    return v >= 1000 ? `$${(v / 1000).toFixed(0)}K` : `$${v.toFixed(0)}`;
   };
 
   const totalSales = metrics.totalConversions;
