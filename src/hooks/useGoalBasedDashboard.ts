@@ -324,7 +324,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         cInsights.push({
           name, signal: sig, roas: +roas.toFixed(2), cpa: +cpa.toFixed(2),
           spend: v.spend, revenue: v.revenue, conversions: v.conversions,
-          cpl: v.conversions > 0 ? +(v.spend / v.conversions).toFixed(2) : 0,
+          cpl: v.leads > 0 ? +(v.spend / v.leads).toFixed(2) : (v.conversions > 0 ? +(v.spend / v.conversions).toFixed(2) : 0),
           objective: v.objective,
         });
       });
