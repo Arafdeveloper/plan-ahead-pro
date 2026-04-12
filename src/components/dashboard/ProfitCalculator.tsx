@@ -70,11 +70,12 @@ export function ProfitCalculator() {
   const { totalRevenue, totalSales, adSpend } = salesData;
   const avgSaleValue = totalSales > 0 ? totalRevenue / totalSales : 0;
 
+  const productCost = totalRevenue * (localSettings.product_price / 100);
   const cancelCost = totalSales * (localSettings.cancel_rate / 100) * avgSaleValue;
   const deliveryCost = totalSales * localSettings.delivery_charge;
   const returnCost = totalSales * (localSettings.return_rate / 100) * avgSaleValue;
   const damageCost = totalSales * (localSettings.damage_rate / 100) * avgSaleValue;
-  const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
+  const netProfit = totalRevenue - productCost - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
   const margin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
   const profitPerOrder = totalSales > 0 ? netProfit / totalSales : 0;
 
@@ -94,6 +95,7 @@ export function ProfitCalculator() {
   };
 
   const inputRows: { label: string; field: keyof ProfitSettings; suffix?: string }[] = [
+    { label: t("productPrice"), field: "product_price", suffix: "%" },
     { label: t("deliveryCharge"), field: "delivery_charge" },
     { label: t("cancelRate"), field: "cancel_rate", suffix: "%" },
     { label: t("returnRate"), field: "return_rate", suffix: "%" },
@@ -102,6 +104,7 @@ export function ProfitCalculator() {
 
   const breakdownRows = [
     { label: t("totalSaleAmount"), value: totalRevenue, sign: "" },
+    { label: `${t("productCost")} (${localSettings.product_price}%)`, value: productCost, sign: "−" },
     { label: `${t("cancelLoss")} (${localSettings.cancel_rate}%)`, value: cancelCost, sign: "−" },
     { label: t("deliveryCost"), value: deliveryCost, sign: "−" },
     { label: `${t("returnLoss")} (${localSettings.return_rate}%)`, value: returnCost, sign: "−" },
