@@ -132,25 +132,23 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
       if (!wsId) { setLoading(false); return; }
 
       // Fetch ad_metrics and orders in parallel
-      const [adRes, orderRes, convRes] = await Promise.all([
+      const [adRes, orderRes] = await Promise.all([
         supabase.from("ad_metrics").select("*").eq("workspace_id", wsId)
           .gte("date", fromStr).lte("date", toStr).order("date").limit(1000),
         supabase.from("orders").select("*").eq("workspace_id", wsId)
           .gte("date", fromStr).lte("date", toStr).limit(1000),
-        supabase.from("social_conversations").select("id, platform, direction, created_at")
-          .eq("workspace_id", wsId).eq("direction", "inbound")
-          .gte("created_at", fromStr).lte("created_at", toStr + "T23:59:59Z").limit(1000),
       ]);
 
       if (cancelled) return;
       const ads = adRes.data || [];
       const orders = orderRes.data || [];
-      const convs = convRes.data || [];
 
       // Ad aggregates
       let totalSpend = 0, totalRevenue = 0, totalConversions = 0, totalClicks = 0, totalImpressions = 0;
       let totalReach = 0, totalEngagements = 0, totalPageLikes = 0, totalComments = 0, totalShares = 0;
       let totalLinkClicks = 0, totalLpv = 0, totalOutbound = 0;
+      // Leads from meta_raw actions
+      let totalWhatsappLeads = 0, totalMessageLeads = 0, totalFormLeads = 0;
 
       for (const r of ads) {
         totalSpend += Number(r.spend) || 0;
@@ -168,19 +166,23 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         totalLinkClicks += extractMetaAction(raw, "link_click");
         totalLpv += extractMetaAction(raw, "landing_page_view");
         totalOutbound += extractMetaAction(raw, "outbound_click");
+
+        // Extract leads from meta_raw actions
+        totalWhatsappLeads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d");
+        totalMessageLeads += extractMetaAction(raw, "onsite_conversion.messaging_first_reply");
+        totalFormLeads += extractMetaAction(raw, "leadgen_grouped") + extractMetaAction(raw, "onsite_conversion.lead_grouped") + extractMetaAction(raw, "onsite_web_lead");
       }
+
+      const totalLeads = totalWhatsappLeads + totalMessageLeads + totalFormLeads;
+      const whatsappLeads = totalWhatsappLeads;
+      const messageLeads = totalMessageLeads;
+      const formLeads = totalFormLeads;
 
       // Orders aggregates
       const confirmedOrders = orders.filter(o => o.status === "paid" || o.status === "confirmed").length;
       const cancelledOrders = orders.filter(o => o.status === "cancelled").length;
       const pendingOrders = orders.filter(o => o.status === "pending").length;
       const orderRevenue = orders.reduce((s, o) => s + (Number(o.revenue) || 0), 0);
-
-      // Leads from conversations
-      const totalLeads = convs.length;
-      const whatsappLeads = convs.filter(c => c.platform === "whatsapp").length;
-      const messageLeads = convs.filter(c => c.platform === "facebook" || c.platform === "messenger").length;
-      const formLeads = convs.filter(c => c.platform === "form").length;
 
       const avgRoas = totalSpend > 0 ? totalRevenue / totalSpend : 0;
       const netProfit = totalRevenue - totalSpend;
