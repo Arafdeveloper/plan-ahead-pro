@@ -247,6 +247,12 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         d.engagements += extractMetaAction(raw, "post_engagement");
         d.linkClicks += extractMetaAction(raw, "link_click");
         d.lpv += extractMetaAction(raw, "landing_page_view");
+        // Leads per day from meta_raw
+        d.leads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d")
+          + extractMetaAction(raw, "onsite_conversion.messaging_first_reply")
+          + extractMetaAction(raw, "leadgen_grouped")
+          + extractMetaAction(raw, "onsite_conversion.lead_grouped")
+          + extractMetaAction(raw, "onsite_web_lead");
         dayMap.set(r.date, d);
       }
 
