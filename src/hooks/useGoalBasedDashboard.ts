@@ -113,6 +113,9 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
   const [chartData, setChartData] = useState<ChartDay[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignInsight[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refetch = () => setRefreshKey(k => k + 1);
 
   const fromStr = format(from, "yyyy-MM-dd");
   const toStr = format(to, "yyyy-MM-dd");
@@ -312,7 +315,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
     }
     fetch();
     return () => { cancelled = true; };
-  }, [fromStr, toStr]);
+  }, [fromStr, toStr, refreshKey]);
 
-  return { metrics, chartData, campaigns, loading };
+  return { metrics, chartData, campaigns, loading, refetch };
 }
