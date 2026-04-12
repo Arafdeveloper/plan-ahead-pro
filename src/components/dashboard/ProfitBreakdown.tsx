@@ -51,16 +51,19 @@ export function ProfitBreakdown() {
   const totalSales = totalConversions;
   const costPerSale = totalSales > 0 ? adSpend / totalSales : 0;
 
-  const cancelCost = totalSales * (settings.cancel_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
+  const avgSaleValue = totalRevenue / Math.max(totalSales, 1);
+  const productCost = totalRevenue * (settings.product_price / 100);
+  const cancelCost = totalSales * (settings.cancel_rate / 100) * avgSaleValue;
   const deliveryCost = totalSales * settings.delivery_charge;
-  const returnCost = totalSales * (settings.return_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
-  const damageCost = totalSales * (settings.damage_rate / 100) * (totalRevenue / Math.max(totalSales, 1));
-  const netProfit = totalRevenue - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
+  const returnCost = totalSales * (settings.return_rate / 100) * avgSaleValue;
+  const damageCost = totalSales * (settings.damage_rate / 100) * avgSaleValue;
+  const netProfit = totalRevenue - productCost - cancelCost - deliveryCost - returnCost - adSpend - damageCost;
   const margin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
   const profitPerSale = totalSales > 0 ? netProfit / totalSales : 0;
 
   const rows = [
     { label: t("totalSaleAmount"), value: totalRevenue, sign: "" },
+    { label: `${t("productCost")} (${settings.product_price}%)`, value: productCost, sign: "−" },
     { label: `${t("cancelLoss")} (${settings.cancel_rate}%)`, value: cancelCost, sign: "−" },
     { label: t("deliveryCost"), value: deliveryCost, sign: "−" },
     { label: `${t("returnLoss")} (${settings.return_rate}%)`, value: returnCost, sign: "−" },
