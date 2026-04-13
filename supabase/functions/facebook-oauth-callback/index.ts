@@ -1,6 +1,37 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const FACEBOOK_APP_ID = '2741984079502937'
+const FALLBACK_FRONTEND_URL = 'https://id-preview--f667914a-4bd1-48df-bb69-ceb61f285f77.lovable.app'
+const DEFAULT_RETURN_PATH = '/ads'
+
+type OAuthState = {
+  workspace_id: string
+  user_id: string
+  purpose?: 'ads' | 'combined'
+  frontend_url?: string
+  return_path?: string
+}
+
+const normalizeFrontendUrl = (value?: string | null) => value?.replace(/\/$/, '') || FALLBACK_FRONTEND_URL
+
+const normalizeReturnPath = (value?: string | null) => {
+  if (!value) return DEFAULT_RETURN_PATH
+  return value.startsWith('/') ? value : `/${value}`
+}
+
+const buildFrontendRedirect = (
+  frontendUrl: string,
+  returnPath: string,
+  params: Record<string, string>,
+) => {
+  const redirectUrl = new URL(normalizeReturnPath(returnPath), `${normalizeFrontendUrl(frontendUrl)}/`)
+
+  for (const [key, value] of Object.entries(params)) {
+    redirectUrl.searchParams.set(key, value)
+  }
+
+  return redirectUrl.toString()
+}
 
 Deno.serve(async (req) => {
   try {
@@ -9,30 +40,36 @@ Deno.serve(async (req) => {
     const stateParam = url.searchParams.get('state')
     const errorParam = url.searchParams.get('error')
 
-    // Base redirect URL (frontend)
-    const frontendUrl = 'https://id-preview--f667914a-4bd1-48df-bb69-ceb61f285f77.lovable.app'
+    let state: OAuthState | null = null
+    let frontendUrl = FALLBACK_FRONTEND_URL
+    let returnPath = DEFAULT_RETURN_PATH
+
+    if (stateParam) {
+      try {
+        const parsedState = JSON.parse(atob(decodeURIComponent(stateParam))) as OAuthState
+        if (!parsedState.workspace_id) throw new Error('Missing workspace_id')
+
+        state = parsedState
+        frontendUrl = normalizeFrontendUrl(parsedState.frontend_url)
+        returnPath = normalizeReturnPath(parsedState.return_path)
+      } catch {
+        return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'invalid_state' }), 302)
+      }
+    }
 
     if (errorParam) {
       console.error('Facebook OAuth error:', errorParam)
-      return Response.redirect(`${frontendUrl}/ads?fb_error=${encodeURIComponent(errorParam)}`, 302)
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: errorParam }), 302)
     }
 
-    if (!code || !stateParam) {
-      return Response.redirect(`${frontendUrl}/ads?fb_error=missing_params`, 302)
+    if (!code || !state) {
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'missing_params' }), 302)
     }
 
     const FACEBOOK_APP_SECRET = Deno.env.get('FACEBOOK_APP_SECRET')
     if (!FACEBOOK_APP_SECRET) {
       console.error('FACEBOOK_APP_SECRET not configured')
-      return Response.redirect(`${frontendUrl}/ads?fb_error=server_config`, 302)
-    }
-
-    // Parse state
-    let state: { workspace_id: string; user_id: string }
-    try {
-      state = JSON.parse(atob(decodeURIComponent(stateParam)))
-    } catch {
-      return Response.redirect(`${frontendUrl}/ads?fb_error=invalid_state`, 302)
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'server_config' }), 302)
     }
 
     // Exchange code for access token
@@ -48,7 +85,7 @@ Deno.serve(async (req) => {
 
     if (tokenData.error) {
       console.error('Token exchange error:', tokenData.error)
-      return Response.redirect(`${frontendUrl}/ads?fb_error=token_exchange`, 302)
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'token_exchange' }), 302)
     }
 
     const { access_token, expires_in } = tokenData
@@ -106,10 +143,10 @@ Deno.serve(async (req) => {
 
     if (insertError) {
       console.error('DB insert error:', insertError)
-      return Response.redirect(`${frontendUrl}/ads?fb_error=db_error`, 302)
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
     }
 
-    return Response.redirect(`${frontendUrl}/ads?fb_connected=true`, 302)
+    return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_connected: 'true' }), 302)
   } catch (error) {
     console.error('Callback error:', error)
     return new Response('Internal error', { status: 500 })
