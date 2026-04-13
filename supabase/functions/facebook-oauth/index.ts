@@ -7,6 +7,20 @@ const corsHeaders = {
 
 const FACEBOOK_APP_ID = '2741984079502937'
 
+const getFrontendUrl = (req: Request) => {
+  const origin = req.headers.get('origin')
+  if (origin) return origin.replace(/\/$/, '')
+
+  const referer = req.headers.get('referer')
+  if (!referer) return null
+
+  try {
+    return new URL(referer).origin
+  } catch {
+    return null
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -45,10 +59,25 @@ Deno.serve(async (req) => {
       })
     }
 
+    const frontendUrl = getFrontendUrl(req)
+    if (!frontendUrl) {
+      return new Response(JSON.stringify({ error: 'Unable to determine app URL' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
     // Build Facebook OAuth URL
     const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/facebook-oauth-callback`
     const requestedPurpose = purpose === 'ads' ? 'ads' : 'combined'
-    const state = btoa(JSON.stringify({ workspace_id, user_id: user.id, purpose: requestedPurpose }))
+    const returnPath = requestedPurpose === 'ads' ? '/ads' : '/social-leads'
+    const state = btoa(JSON.stringify({
+      workspace_id,
+      user_id: user.id,
+      purpose: requestedPurpose,
+      frontend_url: frontendUrl,
+      return_path: returnPath,
+    }))
     const scopes = requestedPurpose === 'ads'
       ? 'ads_read,ads_management,business_management'
       : 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
