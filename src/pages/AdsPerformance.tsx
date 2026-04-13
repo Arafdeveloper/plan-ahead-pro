@@ -119,7 +119,7 @@ export default function AdsPerformance() {
             Authorization: `Bearer ${session?.access_token}`,
             apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
           },
-          body: JSON.stringify({ workspace_id: workspaceId }),
+          body: JSON.stringify({ workspace_id: workspaceId, purpose: "ads" }),
         }
       );
       const { url, error } = await res.json();

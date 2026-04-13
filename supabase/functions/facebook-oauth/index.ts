@@ -36,8 +36,8 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Get workspace_id from request
-    const { workspace_id } = await req.json()
+    // Get workspace_id and requested permission set from request
+    const { workspace_id, purpose } = await req.json()
     if (!workspace_id) {
       return new Response(JSON.stringify({ error: 'workspace_id is required' }), {
         status: 400,
@@ -47,8 +47,11 @@ Deno.serve(async (req) => {
 
     // Build Facebook OAuth URL
     const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/facebook-oauth-callback`
-    const state = btoa(JSON.stringify({ workspace_id, user_id: user.id }))
-    const scopes = 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
+    const requestedPurpose = purpose === 'ads' ? 'ads' : 'combined'
+    const state = btoa(JSON.stringify({ workspace_id, user_id: user.id, purpose: requestedPurpose }))
+    const scopes = requestedPurpose === 'ads'
+      ? 'ads_read,ads_management,business_management'
+      : 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
 
     const authUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
       `client_id=${FACEBOOK_APP_ID}` +
