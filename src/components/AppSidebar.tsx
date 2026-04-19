@@ -78,7 +78,7 @@ export function AppSidebar() {
                   >
                     <NavLink
                       to={item.url}
-                      end={item.url === "/"}
+                      end={item.url === "/admin"}
                       className="flex items-center gap-2"
                       activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                     >
