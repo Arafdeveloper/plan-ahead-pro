@@ -41,18 +41,21 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
-              {/* Protected app shell */}
-              <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-                <Route path="/" element={<Index />} />
-                <Route path="/ads" element={<AdsPerformance />} />
-                <Route path="/social-leads" element={<SocialLeads />} />
-                <Route path="/cro" element={<AdOptimizer />} />
-                <Route path="/orders" element={<PlaceholderPage title="Orders & Profit" />} />
-                <Route path="/insights" element={<PlaceholderPage title="AI Insights" />} />
-                <Route path="/leads" element={<PlaceholderPage title="Team" />} />
-                <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
-                <Route path="/settings/signal-rules" element={<SignalRules />} />
+              {/* Protected app shell — all under /admin */}
+              <Route path="/admin" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+                <Route index element={<Index />} />
+                <Route path="ads" element={<AdsPerformance />} />
+                <Route path="social-leads" element={<SocialLeads />} />
+                <Route path="cro" element={<AdOptimizer />} />
+                <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
+                <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
+                <Route path="leads" element={<PlaceholderPage title="Team" />} />
+                <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+                <Route path="settings/signal-rules" element={<SignalRules />} />
               </Route>
+
+              {/* Redirect root to /admin */}
+              <Route path="/" element={<Navigate to="/admin" replace />} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
