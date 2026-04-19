@@ -49,7 +49,7 @@ export function AppSidebar() {
   const { t } = useLanguage();
 
   const isActive = (path: string) =>
-    path === "/" ? currentPath === "/" : currentPath.startsWith(path);
+    path === "/admin" ? currentPath === "/admin" : currentPath.startsWith(path);
 
   return (
     <Sidebar collapsible="icon">
