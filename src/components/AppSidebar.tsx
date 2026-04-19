@@ -27,18 +27,18 @@ import {
 } from "@/components/ui/sidebar";
 
 const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
-  { titleKey: "dashboard", url: "/", icon: LayoutDashboard },
-  { titleKey: "ads", url: "/ads", icon: BarChart3 },
-  { titleKey: "socialLeads", url: "/social-leads", icon: MessageSquare },
-  { titleKey: "orders", url: "/orders", icon: ShoppingCart },
-  { titleKey: "cro", url: "/cro", icon: Target },
-  { titleKey: "aiInsights", url: "/insights", icon: Lightbulb },
-  { titleKey: "team", url: "/leads", icon: Users },
+  { titleKey: "dashboard", url: "/admin", icon: LayoutDashboard },
+  { titleKey: "ads", url: "/admin/ads", icon: BarChart3 },
+  { titleKey: "socialLeads", url: "/admin/social-leads", icon: MessageSquare },
+  { titleKey: "orders", url: "/admin/orders", icon: ShoppingCart },
+  { titleKey: "cro", url: "/admin/cro", icon: Target },
+  { titleKey: "aiInsights", url: "/admin/insights", icon: Lightbulb },
+  { titleKey: "team", url: "/admin/leads", icon: Users },
 ];
 
 const bottomNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
-  { titleKey: "signalRules", url: "/settings/signal-rules", icon: Zap },
-  { titleKey: "settings", url: "/settings", icon: Settings },
+  { titleKey: "signalRules", url: "/admin/settings/signal-rules", icon: Zap },
+  { titleKey: "settings", url: "/admin/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
