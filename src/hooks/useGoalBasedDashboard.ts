@@ -18,7 +18,6 @@ export interface TabMetrics {
   whatsappLeads: number;
   messageLeads: number;
   formLeads: number;
-  messageOrders: number;
   costPerLead: number;
   bestCplCampaign: string;
   bestCplValue: number;
@@ -88,7 +87,7 @@ export interface CampaignInsight {
 const EMPTY: TabMetrics = {
   totalOrders: 0, confirmedOrders: 0, cancelledOrders: 0, pendingOrders: 0,
   orderRevenue: 0, totalSpend: 0, netProfit: 0, profitMargin: 0, avgRoas: 0,
-  totalLeads: 0, whatsappLeads: 0, messageLeads: 0, formLeads: 0, messageOrders: 0,
+  totalLeads: 0, whatsappLeads: 0, messageLeads: 0, formLeads: 0,
   costPerLead: 0, bestCplCampaign: "-", bestCplValue: 0,
   totalEngagements: 0, pageLikes: 0, comments: 0, shares: 0,
   costPerEngagement: 0, reach: 0,
@@ -149,7 +148,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
       let totalReach = 0, totalEngagements = 0, totalPageLikes = 0, totalComments = 0, totalShares = 0;
       let totalLinkClicks = 0, totalLpv = 0, totalOutbound = 0;
       // Leads from meta_raw actions
-      let totalWhatsappLeads = 0, totalMessageLeads = 0, totalFormLeads = 0, totalMessageOrders = 0;
+      let totalWhatsappLeads = 0, totalMessageLeads = 0, totalFormLeads = 0;
 
       for (const r of ads) {
         totalSpend += Number(r.spend) || 0;
@@ -172,9 +171,6 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         totalWhatsappLeads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d");
         totalMessageLeads += extractMetaAction(raw, "onsite_conversion.messaging_first_reply");
         totalFormLeads += extractMetaAction(raw, "leadgen_grouped") + extractMetaAction(raw, "onsite_conversion.lead_grouped") + extractMetaAction(raw, "onsite_web_lead");
-        // "Orders Created" in Meta = onsite_conversion.purchase (purchases via messaging/chat/shop)
-        // This matches the "Orders created" column in Meta Ads Manager exactly
-        totalMessageOrders += extractMetaAction(raw, "onsite_conversion.purchase");
       }
 
       const totalLeads = totalWhatsappLeads + totalMessageLeads + totalFormLeads;
@@ -229,7 +225,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
       setMetrics({
         totalOrders: orders.length, confirmedOrders, cancelledOrders, pendingOrders,
         orderRevenue, totalSpend, netProfit, profitMargin, avgRoas,
-        totalLeads, whatsappLeads, messageLeads, formLeads, messageOrders: totalMessageOrders,
+        totalLeads, whatsappLeads, messageLeads, formLeads,
         costPerLead, bestCplCampaign, bestCplValue,
         totalEngagements, pageLikes: totalPageLikes, comments: totalComments,
         shares: totalShares, costPerEngagement, reach: totalReach,

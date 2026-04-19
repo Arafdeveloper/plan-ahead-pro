@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Users, MessageCircle, Phone, FileText, Target, Trophy, ShoppingBag } from "lucide-react";
+import { Users, MessageCircle, Phone, FileText, Target, Trophy } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
 import { ThemedMetricCard } from "./ThemedMetricCard";
 import { GoalsSection } from "./GoalsSection";
@@ -39,11 +39,10 @@ export function LeadsTab({ metrics, chartData, campaigns, goals, onAddGoal, onDe
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <ThemedMetricCard label={t("totalLeads")} value={metrics.totalLeads.toString()} icon={Users} colorTheme="purple" iconLabel="L" progressPercent={70} />
         <ThemedMetricCard label={t("whatsappLeads")} value={metrics.whatsappLeads.toString()} icon={Phone} colorTheme="teal" iconLabel="W" progressPercent={65} />
         <ThemedMetricCard label={t("messageLeads")} value={metrics.messageLeads.toString()} icon={MessageCircle} colorTheme="pink" iconLabel="M" progressPercent={55} />
-        <ThemedMetricCard label="Message Order" value={metrics.messageOrders.toString()} icon={ShoppingBag} colorTheme="green" iconLabel="MO" progressPercent={60} />
         <ThemedMetricCard label={t("formLeads")} value={metrics.formLeads.toString()} icon={FileText} colorTheme="blue" progressPercent={40} />
         <ThemedMetricCard label={t("costPerLead")} value={fmt(metrics.costPerLead)} icon={Target} colorTheme="red" iconLabel="CPL" subtitle={`↑ Target ${fmt(100)}`} progressPercent={28} />
         <ThemedMetricCard label={t("bestCplCampaign")} value={metrics.bestCplCampaign.slice(0, 15)} icon={Trophy} colorTheme="cyan" subtitle={metrics.bestCplValue > 0 ? fmt(metrics.bestCplValue) : undefined} progressPercent={90} />
