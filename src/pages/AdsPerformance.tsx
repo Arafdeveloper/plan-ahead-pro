@@ -322,7 +322,7 @@ export default function AdsPerformance() {
               </button>
             ))}
           </div>
-          <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => navigate("/settings/signal-rules")}>
+          <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => navigate("/admin/settings/signal-rules")}>
             <Zap className="h-3 w-3" /> Manage Rules
           </Button>
         </div>
