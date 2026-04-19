@@ -79,7 +79,7 @@ export function ProfitBreakdown() {
           {t("profitBreakdown")}
         </h3>
         <Link
-          to="/settings/signal-rules"
+          to="/admin/settings/signal-rules"
           className="text-xs text-primary hover:underline flex items-center gap-1"
         >
           {t("settings")} <ArrowRight className="h-3 w-3" />
