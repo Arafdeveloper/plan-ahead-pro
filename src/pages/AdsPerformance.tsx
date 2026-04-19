@@ -207,21 +207,63 @@ export default function AdsPerformance() {
   };
 
   const handleSelectAccount = async (account: FbAdAccount) => {
-    if (!fbConnection) return;
+    if (!fbConnection || !workspaceId) return;
     setSelectingAccount(account.id);
     try {
+      // 1. Update connection to new account
       const { error } = await supabase
         .from("ad_connections")
         .update({ account_id: account.id, account_name: account.name })
         .eq("id", fbConnection.id);
       if (error) throw error;
-      setFbConnection({ ...fbConnection, account_id: account.id, account_name: account.name });
+
+      // 2. Wipe ALL old metrics from previous account (workspace+platform scoped)
+      await supabase
+        .from("ad_metrics")
+        .delete()
+        .eq("workspace_id", workspaceId)
+        .eq("platform", "facebook");
+
+      const updatedConn = { ...fbConnection, account_id: account.id, account_name: account.name };
+      setFbConnection(updatedConn);
+      setMetrics([]);
       setShowAccountPicker(false);
-      toast({ title: "Account changed", description: `Now using "${account.name}".` });
+      toast({ title: "Account changed", description: `Now using "${account.name}". Syncing fresh data...` });
+
+      // 3. Trigger fresh sync for the new account
+      setSyncing(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/facebook-sync-metrics`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+          },
+          body: JSON.stringify({ workspace_id: workspaceId }),
+        }
+      );
+      const result = await res.json();
+      if (result.error) throw new Error(result.error);
+
+      const { data: metricsData } = await supabase
+        .from("ad_metrics")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .eq("platform", "facebook")
+        .gte("date", fromStr)
+        .lte("date", toStr)
+        .order("date", { ascending: false })
+        .limit(500);
+      setMetrics(metricsData || []);
+      toast({ title: "Sync complete", description: `${result.rows_synced || 0} campaign rows synced from new account.` });
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
     } finally {
       setSelectingAccount(null);
+      setSyncing(false);
     }
   };
 
