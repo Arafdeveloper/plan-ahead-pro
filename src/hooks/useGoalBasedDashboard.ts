@@ -172,10 +172,9 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         totalWhatsappLeads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d");
         totalMessageLeads += extractMetaAction(raw, "onsite_conversion.messaging_first_reply");
         totalFormLeads += extractMetaAction(raw, "leadgen_grouped") + extractMetaAction(raw, "onsite_conversion.lead_grouped") + extractMetaAction(raw, "onsite_web_lead");
-        // "Orders created" from Meta = purchase actions (onsite + offsite pixel)
-        totalMessageOrders += extractMetaAction(raw, "onsite_conversion.purchase")
-          + extractMetaAction(raw, "offsite_conversion.fb_pixel_purchase")
-          + extractMetaAction(raw, "purchase");
+        // "Orders Created" in Meta = onsite_conversion.purchase (purchases via messaging/chat/shop)
+        // This matches the "Orders created" column in Meta Ads Manager exactly
+        totalMessageOrders += extractMetaAction(raw, "onsite_conversion.purchase");
       }
 
       const totalLeads = totalWhatsappLeads + totalMessageLeads + totalFormLeads;
