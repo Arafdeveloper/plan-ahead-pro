@@ -39,6 +39,8 @@ export const ALL_COLUMNS: AdColumnDef[] = [
   // Conversions
   { key: 'purchases', label: 'Website Purchases', category: 'Conversions', format: 'action', actionType: 'purchase' },
   { key: 'cost_per_purchase', label: 'Cost Per Purchase', category: 'Conversions', format: 'cost_per_action', actionType: 'purchase' },
+  { key: 'orders_created_conv', label: 'Orders Created (Messaging)', category: 'Conversions', format: 'action', actionType: 'onsite_conversion.purchase' },
+  { key: 'cost_per_order_created', label: 'Cost Per Order Created', category: 'Conversions', format: 'cost_per_action', actionType: 'onsite_conversion.purchase' },
   { key: 'add_to_cart', label: 'Add to Cart', category: 'Conversions', format: 'action', actionType: 'add_to_cart' },
   { key: 'cost_per_atc', label: 'Cost Per ATC', category: 'Conversions', format: 'cost_per_action', actionType: 'add_to_cart' },
   { key: 'initiate_checkout', label: 'Checkout Initiated', category: 'Conversions', format: 'action', actionType: 'initiate_checkout' },
