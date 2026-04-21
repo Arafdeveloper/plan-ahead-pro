@@ -3,6 +3,7 @@ import { Plus, Check } from "lucide-react";
 import { useTasksData, type Task, type Client } from "@/hooks/useTasksData";
 import { AddClientModal } from "@/components/tasks/AddClientModal";
 import { AddTaskModal } from "@/components/tasks/AddTaskModal";
+import { useDesignVariant } from "@/contexts/DesignVariantContext";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
