@@ -152,6 +152,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export default function Tasks() {
   const { clients, tasks, loading, addClient, addTask, toggleTask } = useTasksData();
+  const { isDark } = useDesignVariant();
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const [platformFilter, setPlatformFilter] = useState<"all" | "facebook" | "google">("all");
   const [clientModalOpen, setClientModalOpen] = useState(false);
