@@ -3,6 +3,7 @@ import { Plus, Check } from "lucide-react";
 import { useTasksData, type Task, type Client } from "@/hooks/useTasksData";
 import { AddClientModal } from "@/components/tasks/AddClientModal";
 import { AddTaskModal } from "@/components/tasks/AddTaskModal";
+import { useDesignVariant } from "@/contexts/DesignVariantContext";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -151,6 +152,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export default function Tasks() {
   const { clients, tasks, loading, addClient, addTask, toggleTask } = useTasksData();
+  const { isDark } = useDesignVariant();
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const [platformFilter, setPlatformFilter] = useState<"all" | "facebook" | "google">("all");
   const [clientModalOpen, setClientModalOpen] = useState(false);
@@ -229,7 +231,7 @@ export default function Tasks() {
   ] as const;
 
   return (
-    <div className="-m-6 p-6 min-h-[calc(100vh-3.5rem)] bg-[#0d0f1a] flex gap-4">
+    <div className="-m-6 p-6 min-h-[calc(100vh-3.5rem)] flex gap-4" style={{ background: isDark ? "#0d0f1a" : "#ffffff" }}>
       {/* LEFT SIDEBAR */}
       <aside className="w-[195px] shrink-0 rounded-[14px] border border-[#1e2240] bg-[#111327] p-3 flex flex-col">
         <div className="text-[10px] uppercase tracking-[1.5px] text-[#3d4270] font-semibold px-1 mb-2">
