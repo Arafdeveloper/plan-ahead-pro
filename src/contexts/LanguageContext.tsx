@@ -135,6 +135,7 @@ const translations = {
     topAction: "Top action",
     confirmed: "Confirmed",
     revenue: "Revenue",
+    tasks: "Tasks",
   },
   bn: {
     dashboard: "ড্যাশবোর্ড",
@@ -268,6 +269,7 @@ const translations = {
     topAction: "শীর্ষ কার্যক্রম",
     confirmed: "নিশ্চিত",
     revenue: "রেভিনিউ",
+    tasks: "কাজ",
   },
 } as const;
 

@@ -14,6 +14,7 @@ import AdsPerformance from "./pages/AdsPerformance";
 import SocialLeads from "./pages/SocialLeads";
 import SignalRules from "./pages/SignalRules";
 import AdOptimizer from "./pages/AdOptimizer";
+import Tasks from "./pages/Tasks";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -46,6 +47,7 @@ const App = () => (
                 <Route index element={<Index />} />
                 <Route path="ads" element={<AdsPerformance />} />
                 <Route path="social-leads" element={<SocialLeads />} />
+                <Route path="tasks" element={<Tasks />} />
                 <Route path="cro" element={<AdOptimizer />} />
                 <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
