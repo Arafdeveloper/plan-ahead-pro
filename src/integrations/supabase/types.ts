@@ -166,9 +166,12 @@ export type Database = {
           color: string
           created_at: string
           created_by: string | null
+          deleted_at: string | null
           id: string
+          is_pinned: boolean
           name: string
           platforms: string[]
+          position: number
           updated_at: string
           workspace_id: string
         }
@@ -177,9 +180,12 @@ export type Database = {
           color?: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           id?: string
+          is_pinned?: boolean
           name: string
           platforms?: string[]
+          position?: number
           updated_at?: string
           workspace_id: string
         }
@@ -188,9 +194,12 @@ export type Database = {
           color?: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           id?: string
+          is_pinned?: boolean
           name?: string
           platforms?: string[]
+          position?: number
           updated_at?: string
           workspace_id?: string
         }
@@ -363,6 +372,41 @@ export type Database = {
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_completions: {
+        Row: {
+          completed_at: string
+          completed_by: string | null
+          completed_date: string
+          id: string
+          routine_task_id: string
+          workspace_id: string
+        }
+        Insert: {
+          completed_at?: string
+          completed_by?: string | null
+          completed_date?: string
+          id?: string
+          routine_task_id: string
+          workspace_id: string
+        }
+        Update: {
+          completed_at?: string
+          completed_by?: string | null
+          completed_date?: string
+          id?: string
+          routine_task_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_completions_routine_task_id_fkey"
+            columns: ["routine_task_id"]
+            isOneToOne: false
+            referencedRelation: "routine_tasks"
             referencedColumns: ["id"]
           },
         ]
@@ -793,6 +837,39 @@ export type Database = {
           },
         ]
       }
+      routine_tasks: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          position: number
+          title: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          position?: number
+          title: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          position?: number
+          title?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       sessions: {
         Row: {
           bounced: boolean | null
@@ -1120,6 +1197,7 @@ export type Database = {
         Returns: boolean
       }
       is_workspace_member: { Args: { _workspace_id: string }; Returns: boolean }
+      purge_old_trashed_clients: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
