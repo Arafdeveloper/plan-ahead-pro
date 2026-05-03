@@ -83,7 +83,7 @@ export default function AdsPerformance() {
 
       const { data: conn } = await supabase
         .from("ad_connections")
-        .select("*")
+        .select("id, workspace_id, platform, account_id, account_name, expires_at, created_at, updated_at")
         .eq("workspace_id", wsId)
         .eq("platform", "facebook")
         .maybeSingle();
