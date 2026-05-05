@@ -20,7 +20,7 @@ export const ALL_COLUMNS: AdColumnDef[] = [
   // Default visible
   { key: 'results', label: 'Results', category: 'default', format: 'two_line' },
   { key: 'cost_per_result', label: 'Cost Per Result', category: 'default', format: 'two_line' },
-  { key: 'orders_created', label: 'Orders Created', category: 'default', format: 'number', metaRawKey: 'orders_created' },
+  { key: 'orders_created', label: 'Orders Created', category: 'Conversions', format: 'number', metaRawKey: 'orders_created' },
   { key: 'spend', label: 'Amount Spent', category: 'default', format: 'currency' },
   { key: 'roas', label: 'ROAS', category: 'default', format: 'roas' },
   { key: 'ctr', label: 'CTR (all)', category: 'default', format: 'percent' },
