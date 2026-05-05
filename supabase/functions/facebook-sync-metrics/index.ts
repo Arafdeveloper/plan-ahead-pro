@@ -191,6 +191,7 @@ Deno.serve(async (req) => {
         objective: campaignInfo.objective || row.objective || null,
         effective_status: campaignInfo.effective_status || null,
         meta_raw: {
+          orders_created: ordersCreated,
           reach: parseInt(row.reach || '0'),
           frequency: parseFloat(row.frequency || '0'),
           unique_clicks: parseInt(row.unique_clicks || '0'),
