@@ -151,14 +151,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Action types that Meta uses for "Orders Created" (FB/IG Shop + website purchases)
-    const ORDER_ACTION_TYPES = [
-      'onsite_conversion.purchase',
-      'onsite_web_purchase',
-      'commerce_event.purchase',
-      'offsite_conversion.fb_pixel_purchase',
-      'purchase',
-    ]
+    // Exact Meta action type for the Ads Manager "Orders Created" metric.
+    const ORDERS_CREATED_ACTION_TYPE = 'onsite_conversion.messaging_order_created_v2'
 
     const rows = (insightsData.data || []).map((row: any) => {
       const purchases = row.actions?.find((a: any) => a.action_type === 'purchase')
@@ -168,13 +162,9 @@ Deno.serve(async (req) => {
       const spend = parseFloat(row.spend || '0')
       const campaignInfo = campaignStatusMap[row.campaign_id] || {}
 
-      // Compute Orders Created — prefer onsite_conversion.purchase, else fallback to standard purchase.
-      // Avoids double counting between onsite + offsite for the same order.
       const findAction = (type: string) =>
         parseInt(row.actions?.find((a: any) => a.action_type === type)?.value || '0')
-      const onsitePurchase = findAction('onsite_conversion.purchase') + findAction('onsite_web_purchase') + findAction('commerce_event.purchase')
-      const offsitePurchase = findAction('offsite_conversion.fb_pixel_purchase') || findAction('purchase')
-      const ordersCreated = onsitePurchase > 0 ? onsitePurchase : offsitePurchase
+      const ordersCreated = findAction(ORDERS_CREATED_ACTION_TYPE)
 
       return {
         workspace_id,
