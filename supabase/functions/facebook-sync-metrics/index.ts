@@ -108,18 +108,37 @@ Deno.serve(async (req) => {
       `&limit=500` +
       `&access_token=${connection.access_token}`
 
-    const [insightsRes, campaignsRes] = await Promise.all([
-      fetch(insightsUrl),
-      fetch(campaignsUrl),
-    ])
+    // Fetch with exponential backoff to handle Meta rate limits (code 4, 17, 32, 613)
+    const fetchWithRetry = async (url: string, label: string): Promise<any> => {
+      const RATE_LIMIT_CODES = new Set([4, 17, 32, 613])
+      let lastErr: any = null
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const res = await fetch(url)
+        const json = await res.json()
+        if (!json.error) return json
+        lastErr = json.error
+        const isRateLimit = RATE_LIMIT_CODES.has(json.error.code) || json.error.is_transient
+        if (!isRateLimit) return json
+        const delay = Math.min(30000, 2000 * Math.pow(2, attempt)) + Math.floor(Math.random() * 500)
+        console.warn(`${label} rate limited (code ${json.error.code}), retry ${attempt + 1} in ${delay}ms`)
+        await new Promise(r => setTimeout(r, delay))
+      }
+      return { error: lastErr }
+    }
 
-    const insightsData = await insightsRes.json()
-    const campaignsData = await campaignsRes.json()
+    // Sequential (not parallel) to reduce burst load on Meta API
+    const insightsData = await fetchWithRetry(insightsUrl, 'insights')
+    const campaignsData = await fetchWithRetry(campaignsUrl, 'campaigns')
 
     if (insightsData.error) {
       console.error('Facebook API error:', insightsData.error)
-      return new Response(JSON.stringify({ error: insightsData.error.message }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      const isRateLimit = [4, 17, 32, 613].includes(insightsData.error.code) || insightsData.error.is_transient
+      const userMsg = isRateLimit
+        ? 'Meta API rate limit reached. Please wait a few minutes and try syncing again.'
+        : insightsData.error.message
+      return new Response(JSON.stringify({ error: userMsg }), {
+        status: isRateLimit ? 429 : 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
