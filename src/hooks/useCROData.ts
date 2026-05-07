@@ -329,14 +329,14 @@ export function useCROData(): CROData & { refetch: () => void } {
 
       let totalSpend = 0, totalRevenue = 0, totalImpressions = 0,
           totalClicks = 0, totalConversions = 0;
-      let totalFrequency = 0, freqCount = 0;
-      let totalThruPlay = 0, total3sViews = 0, totalVideoImpressions = 0;
+      let totalReach = 0;
+      let totalThruPlay = 0, total3sViews = 0;
       let totalLpv = 0, totalLinkClicks = 0;
 
       const campaignMap = new Map<string, {
         spend: number; revenue: number; impressions: number;
-        clicks: number; frequency: number; freqCount: number;
-        thruPlay: number; views3s: number; videoImps: number;
+        clicks: number; reach: number;
+        thruPlay: number; views3s: number;
       }>();
       const adSetIds = new Set<string>();
       const dayMap = new Map<string, { spend: number; revenue: number }>();
@@ -355,36 +355,34 @@ export function useCROData(): CROData & { refetch: () => void } {
         totalConversions += conversions;
 
         const raw = r.meta_raw as any;
-        const freq = extractMetaNumber(raw, "frequency");
-        if (freq > 0) { totalFrequency += freq; freqCount++; }
+        const reach = extractMetaNumber(raw, "reach");
+        totalReach += reach;
 
-        // Video metrics
+        // Video metrics (Meta-aligned)
         const video = extractVideoMetrics(raw);
         totalThruPlay += video.thruPlay;
         total3sViews += video.views3s;
-        if (video.views3s > 0) totalVideoImpressions += impressions;
 
-        // Landing page view from actions
+        // Inline link clicks (Meta CTR-Link uses inline_link_clicks / impressions)
+        const inlineLinkClicks = extractMetaNumber(raw, "inline_link_clicks");
         const lpv = extractActionValue(raw, "landing_page_view");
-        const linkClick = extractActionValue(raw, "link_click");
         totalLpv += lpv;
-        totalLinkClicks += linkClick;
+        totalLinkClicks += inlineLinkClicks || extractActionValue(raw, "link_click");
 
         if (r.ad_set_id) adSetIds.add(r.ad_set_id);
 
         const campName = r.campaign_name || r.campaign_id || "Unknown";
         const existing = campaignMap.get(campName) || {
           spend: 0, revenue: 0, impressions: 0, clicks: 0,
-          frequency: 0, freqCount: 0, thruPlay: 0, views3s: 0, videoImps: 0,
+          reach: 0, thruPlay: 0, views3s: 0,
         };
         existing.spend += spend;
         existing.revenue += revenue;
         existing.impressions += impressions;
         existing.clicks += clicks;
-        if (freq > 0) { existing.frequency += freq; existing.freqCount++; }
+        existing.reach += reach;
         existing.thruPlay += video.thruPlay;
         existing.views3s += video.views3s;
-        if (video.views3s > 0) existing.videoImps += impressions;
         campaignMap.set(campName, existing);
 
         const dayKey = r.date;
@@ -395,11 +393,15 @@ export function useCROData(): CROData & { refetch: () => void } {
       }
 
       const cpm = totalImpressions > 0 ? (totalSpend / totalImpressions) * 1000 : 0;
-      const ctrLink = totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0;
+      // Meta CTR (Link) = inline link clicks / impressions × 100
+      const ctrLink = totalImpressions > 0 ? (totalLinkClicks / totalImpressions) * 100 : 0;
       const roas = totalSpend > 0 ? totalRevenue / totalSpend : 0;
-      const frequency = freqCount > 0 ? totalFrequency / freqCount : 0;
-      const hookRate = totalVideoImpressions > 0 ? (total3sViews / totalVideoImpressions) * 100 : 0;
-      const holdRate = total3sViews > 0 ? (totalThruPlay / total3sViews) * 100 : 0;
+      // Meta Frequency = impressions / reach (overall, not avg)
+      const frequency = totalReach > 0 ? totalImpressions / totalReach : 0;
+      // Hook Rate = 3s video plays / impressions × 100
+      const hookRate = totalImpressions > 0 ? (total3sViews / totalImpressions) * 100 : 0;
+      // Hold Rate = ThruPlays / impressions × 100
+      const holdRate = totalImpressions > 0 ? (totalThruPlay / totalImpressions) * 100 : 0;
       const lpvr = totalLinkClicks > 0 ? (totalLpv / totalLinkClicks) * 100 : 0;
 
       const newMetrics: CROMetrics = {
