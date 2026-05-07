@@ -102,29 +102,25 @@ function extractActionValue(raw: any, actionType: string): number {
   return 0;
 }
 
+function sumActionArray(arr: any): number {
+  if (!Array.isArray(arr)) return 0;
+  let total = 0;
+  for (const a of arr) total += Number(a?.value) || 0;
+  return total;
+}
+
 function extractVideoMetrics(raw: any): { thruPlay: number; views3s: number; impressions: number } {
   if (!raw) return { thruPlay: 0, views3s: 0, impressions: 0 };
-  
-  let thruPlay = 0;
-  let views3s = 0;
-  
-  const thruPlayActions = raw.video_thruplay_watched_actions;
-  if (Array.isArray(thruPlayActions)) {
-    for (const a of thruPlayActions) {
-      if (a.action_type === "video_view") thruPlay += Number(a.value) || 0;
-    }
-  }
-  
-  const p25Actions = raw.video_p25_watched_actions;
-  if (Array.isArray(p25Actions)) {
-    for (const a of p25Actions) {
-      if (a.action_type === "video_view") views3s += Number(a.value) || 0;
-    }
-  }
-  
-  if (!views3s) views3s = extractMetaNumber(raw, "video_play_actions_count");
+
+  // Meta definitions:
+  //  - 3-second video plays: video_3_sec_watched_actions
+  //  - ThruPlays (15s or full): video_thruplay_watched_actions
+  let views3s = sumActionArray(raw.video_3_sec_watched_actions);
+  let thruPlay = sumActionArray(raw.video_thruplay_watched_actions);
+
+  if (!views3s) views3s = extractMetaNumber(raw, "video_3_sec_watched");
   if (!thruPlay) thruPlay = extractMetaNumber(raw, "video_thruplay_watched");
-  
+
   return { thruPlay, views3s, impressions: extractMetaNumber(raw, "impressions") };
 }
 
