@@ -422,11 +422,11 @@ export function useCROData(): CROData & { refetch: () => void } {
         .map(([name, d]) => ({
           name: name.length > 20 ? name.slice(0, 18) + "…" : name,
           cpm: d.impressions > 0 ? Number(((d.spend / d.impressions) * 1000).toFixed(0)) : 0,
-          hookRate: d.videoImps > 0 ? Number(((d.views3s / d.videoImps) * 100).toFixed(1)) : 0,
+          hookRate: d.impressions > 0 ? Number(((d.views3s / d.impressions) * 100).toFixed(1)) : 0,
           ctr: d.impressions > 0 ? Number(((d.clicks / d.impressions) * 100).toFixed(2)) : 0,
           roas: d.spend > 0 ? Number((d.revenue / d.spend).toFixed(2)) : 0,
           spend: d.spend,
-          frequency: d.freqCount > 0 ? Number((d.frequency / d.freqCount).toFixed(1)) : 0,
+          frequency: d.reach > 0 ? Number((d.impressions / d.reach).toFixed(1)) : 0,
         }))
         .sort((a, b) => b.spend - a.spend)
         .slice(0, 8);
