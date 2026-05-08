@@ -26,6 +26,7 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
   { titleKey: "dashboard", url: "/admin", icon: LayoutDashboard },
@@ -56,15 +57,15 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarContent className="pt-4">
-        <div className="flex items-center gap-2 px-4 pb-4">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-sm">
-            A
-          </div>
-          {!collapsed && (
-            <span className="text-lg font-bold text-sidebar-primary-foreground">
-              Adliq
-            </span>
-          )}
+        <div className="flex items-center justify-center px-3 pb-4">
+          <img
+            src="/adliq-logo.png"
+            alt="Adliq"
+            className={cn(
+              "object-contain bg-white rounded-md p-1.5",
+              collapsed ? "h-8 w-8" : "h-10 w-auto"
+            )}
+          />
         </div>
 
         <SidebarGroup>
