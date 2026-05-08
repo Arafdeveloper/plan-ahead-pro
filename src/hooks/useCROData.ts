@@ -365,9 +365,10 @@ export function useCROData(): CROData & { refetch: () => void } {
 
         // Inline link clicks (Meta CTR-Link uses inline_link_clicks / impressions)
         const inlineLinkClicks = extractMetaNumber(raw, "inline_link_clicks");
+        const linkClicks = extractActionValue(raw, "link_click");
         const lpv = extractActionValue(raw, "landing_page_view");
         totalLpv += lpv;
-        totalLinkClicks += inlineLinkClicks || extractActionValue(raw, "link_click");
+        totalLinkClicks += inlineLinkClicks || linkClicks;
 
         if (r.ad_set_id) adSetIds.add(r.ad_set_id);
 
