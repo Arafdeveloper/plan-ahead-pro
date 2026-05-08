@@ -331,7 +331,7 @@ export function useCROData(): CROData & { refetch: () => void } {
           totalClicks = 0, totalConversions = 0;
       let totalReach = 0;
       let totalThruPlay = 0, total3sViews = 0;
-      let totalLpv = 0, totalLinkClicks = 0;
+      let totalLpv = 0, totalLinkClicks = 0, totalLpvLinkClicks = 0;
 
       const campaignMap = new Map<string, {
         spend: number; revenue: number; impressions: number;
@@ -365,9 +365,12 @@ export function useCROData(): CROData & { refetch: () => void } {
 
         // Inline link clicks (Meta CTR-Link uses inline_link_clicks / impressions)
         const inlineLinkClicks = extractMetaNumber(raw, "inline_link_clicks");
+        const linkClicks = extractActionValue(raw, "link_click");
         const lpv = extractActionValue(raw, "landing_page_view");
         totalLpv += lpv;
-        totalLinkClicks += inlineLinkClicks || extractActionValue(raw, "link_click");
+        totalLinkClicks += inlineLinkClicks || linkClicks;
+        // Meta UI's LPVR uses link_click action as denominator (not inline_link_clicks)
+        totalLpvLinkClicks += linkClicks;
 
         if (r.ad_set_id) adSetIds.add(r.ad_set_id);
 
@@ -402,7 +405,7 @@ export function useCROData(): CROData & { refetch: () => void } {
       const hookRate = totalImpressions > 0 ? (total3sViews / totalImpressions) * 100 : 0;
       // Hold Rate = ThruPlays / impressions × 100
       const holdRate = totalImpressions > 0 ? (totalThruPlay / totalImpressions) * 100 : 0;
-      const lpvr = totalLinkClicks > 0 ? (totalLpv / totalLinkClicks) * 100 : 0;
+      const lpvr = totalLpvLinkClicks > 0 ? (totalLpv / totalLpvLinkClicks) * 100 : 0;
 
       const newMetrics: CROMetrics = {
         cpm, hookRate, holdRate, ctrLink, frequency, roas, lpvr,
