@@ -26,6 +26,7 @@ import {
   SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
   { titleKey: "dashboard", url: "/admin", icon: LayoutDashboard },
