@@ -369,6 +369,8 @@ export function useCROData(): CROData & { refetch: () => void } {
         const lpv = extractActionValue(raw, "landing_page_view");
         totalLpv += lpv;
         totalLinkClicks += inlineLinkClicks || linkClicks;
+        // Meta UI's LPVR uses link_click action as denominator (not inline_link_clicks)
+        totalLpvLinkClicks += linkClicks;
 
         if (r.ad_set_id) adSetIds.add(r.ad_set_id);
 
