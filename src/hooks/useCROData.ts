@@ -405,7 +405,7 @@ export function useCROData(): CROData & { refetch: () => void } {
       const hookRate = totalImpressions > 0 ? (total3sViews / totalImpressions) * 100 : 0;
       // Hold Rate = ThruPlays / impressions × 100
       const holdRate = totalImpressions > 0 ? (totalThruPlay / totalImpressions) * 100 : 0;
-      const lpvr = totalLinkClicks > 0 ? (totalLpv / totalLinkClicks) * 100 : 0;
+      const lpvr = totalLpvLinkClicks > 0 ? (totalLpv / totalLpvLinkClicks) * 100 : 0;
 
       const newMetrics: CROMetrics = {
         cpm, hookRate, holdRate, ctrLink, frequency, roas, lpvr,
