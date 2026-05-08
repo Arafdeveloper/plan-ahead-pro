@@ -331,7 +331,7 @@ export function useCROData(): CROData & { refetch: () => void } {
           totalClicks = 0, totalConversions = 0;
       let totalReach = 0;
       let totalThruPlay = 0, total3sViews = 0;
-      let totalLpv = 0, totalLinkClicks = 0;
+      let totalLpv = 0, totalLinkClicks = 0, totalLpvLinkClicks = 0;
 
       const campaignMap = new Map<string, {
         spend: number; revenue: number; impressions: number;
