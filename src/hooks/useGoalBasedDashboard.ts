@@ -46,6 +46,8 @@ export interface TabMetrics {
   totalClicks: number;
   totalImpressions: number;
   totalRevenue: number;
+  campaignCount: number;
+  ordersCreated: number;
 }
 
 export interface ChartDay {
@@ -94,6 +96,7 @@ const EMPTY: TabMetrics = {
   impressions: 0, frequency: 0, cpm: 0, uniqueReach: 0, adRecallRate: 0,
   linkClicks: 0, landingPageViews: 0, lpvRate: 0, cpc: 0, costPerLpv: 0, outboundClicks: 0,
   totalConversions: 0, totalClicks: 0, totalImpressions: 0, totalRevenue: 0,
+  campaignCount: 0, ordersCreated: 0,
 };
 
 function extractMetaAction(raw: any, actionType: string): number {
@@ -147,6 +150,8 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
       let totalSpend = 0, totalRevenue = 0, totalConversions = 0, totalClicks = 0, totalImpressions = 0;
       let totalReach = 0, totalEngagements = 0, totalPageLikes = 0, totalComments = 0, totalShares = 0;
       let totalLinkClicks = 0, totalLpv = 0, totalOutbound = 0;
+      let totalOrdersCreated = 0;
+      const campaignIds = new Set<string>();
       // Leads from meta_raw actions
       let totalWhatsappLeads = 0, totalMessageLeads = 0, totalFormLeads = 0;
 
@@ -166,6 +171,13 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         totalLinkClicks += extractMetaAction(raw, "link_click");
         totalLpv += extractMetaAction(raw, "landing_page_view");
         totalOutbound += extractMetaAction(raw, "outbound_click");
+
+        // Orders Created from Meta purchase actions
+        totalOrdersCreated += extractMetaAction(raw, "onsite_conversion.purchase")
+          + extractMetaAction(raw, "omni_purchase")
+          + extractMetaAction(raw, "purchase")
+          + extractMetaAction(raw, "offsite_conversion.fb_pixel_purchase");
+        if (r.campaign_id) campaignIds.add(String(r.campaign_id));
 
         // Extract leads from meta_raw actions
         totalWhatsappLeads += extractMetaAction(raw, "onsite_conversion.messaging_conversation_started_7d");
@@ -234,6 +246,8 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         linkClicks: totalLinkClicks, landingPageViews: totalLpv, lpvRate,
         cpc, costPerLpv, outboundClicks: totalOutbound,
         totalConversions, totalClicks, totalImpressions, totalRevenue,
+        campaignCount: campaignIds.size,
+        ordersCreated: totalOrdersCreated,
       });
 
       // Chart data by day
