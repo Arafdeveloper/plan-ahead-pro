@@ -31,7 +31,8 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
   const totalSales = metrics.totalConversions;
   const avgCtr = metrics.totalImpressions > 0 ? (metrics.totalClicks / metrics.totalImpressions) * 100 : 0;
   const avgCpc = metrics.totalClicks > 0 ? metrics.totalSpend / metrics.totalClicks : 0;
-  const costPerResult = metrics.totalConversions > 0 ? metrics.totalSpend / metrics.totalConversions : 0;
+  const totalResults = metrics.ordersCreated + metrics.websitePurchases;
+  const costPerResult = totalResults > 0 ? metrics.totalSpend / totalResults : 0;
   const cpmLabel = metrics.cpm > 0 && metrics.cpm < 200 ? t("veryEfficient") : metrics.cpm < 500 ? t("averageLabel") : t("highLabel");
 
   const ordersPie = [
@@ -62,7 +63,7 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <ThemedMetricCard label={t("avgFrequency")} value={metrics.frequency.toFixed(2)} icon={Activity} colorTheme={metrics.frequency >= 3 ? "amber" : "teal"} iconLabel="F" subtitle={t("dangerZoneFreq")} progressPercent={Math.min(metrics.frequency * 25, 100)} />
         <ThemedMetricCard label={t("avgCpm")} value={fmt(metrics.cpm)} icon={Gauge} colorTheme="green" iconLabel={currencySymbol} subtitle={cpmLabel} progressPercent={50} />
-        <ThemedMetricCard label={t("costPerResult")} value={fmt(costPerResult)} icon={TargetIcon} colorTheme="pink" iconLabel="C" subtitle={`${fmtCompact(metrics.totalConversions)} ${t("resultsLabel")}`} progressPercent={55} />
+        <ThemedMetricCard label={t("costPerResult")} value={fmt(costPerResult)} icon={TargetIcon} colorTheme="pink" iconLabel="C" subtitle={`${fmtCompact(totalResults)} ${t("resultsLabel")}`} progressPercent={55} />
         <ThemedMetricCard label={t("totalSaleAmount")} value={fmt(metrics.totalRevenue)} icon={DollarSign} colorTheme="purple" iconLabel={currencySymbol} subtitle={`${totalSales} ${t("totalSales").toLowerCase()}`} progressPercent={72} />
         <ThemedMetricCard label={t("ordersCreated")} value={fmtCompact(metrics.ordersCreated)} icon={Package} colorTheme="blue" iconLabel="O" subtitle={`${metrics.ordersCreated} ${t("purchasesLabel")}`} progressPercent={68} />
       </div>
