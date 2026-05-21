@@ -48,6 +48,7 @@ export interface TabMetrics {
   totalRevenue: number;
   campaignCount: number;
   ordersCreated: number;
+  websitePurchases: number;
 }
 
 export interface ChartDay {
@@ -96,7 +97,7 @@ const EMPTY: TabMetrics = {
   impressions: 0, frequency: 0, cpm: 0, uniqueReach: 0, adRecallRate: 0,
   linkClicks: 0, landingPageViews: 0, lpvRate: 0, cpc: 0, costPerLpv: 0, outboundClicks: 0,
   totalConversions: 0, totalClicks: 0, totalImpressions: 0, totalRevenue: 0,
-  campaignCount: 0, ordersCreated: 0,
+  campaignCount: 0, ordersCreated: 0, websitePurchases: 0,
 };
 
 function extractMetaAction(raw: any, actionType: string): number {
@@ -151,6 +152,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
       let totalReach = 0, totalEngagements = 0, totalPageLikes = 0, totalComments = 0, totalShares = 0;
       let totalLinkClicks = 0, totalLpv = 0, totalOutbound = 0;
       let totalOrdersCreated = 0;
+      let totalWebsitePurchases = 0;
       const campaignIds = new Set<string>();
       // Leads from meta_raw actions
       let totalWhatsappLeads = 0, totalMessageLeads = 0, totalFormLeads = 0;
@@ -174,6 +176,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
 
         // Orders Created — match Ads section (Meta's messaging order created action)
         totalOrdersCreated += extractMetaAction(raw, "onsite_conversion.messaging_order_created_v2");
+        totalWebsitePurchases += extractMetaAction(raw, "offsite_conversion.fb_pixel_purchase");
         if (r.campaign_id) campaignIds.add(String(r.campaign_id));
 
         // Extract leads from meta_raw actions
@@ -245,6 +248,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         totalConversions, totalClicks, totalImpressions, totalRevenue,
         campaignCount: campaignIds.size,
         ordersCreated: totalOrdersCreated,
+        websitePurchases: totalWebsitePurchases,
       });
 
       // Chart data by day
