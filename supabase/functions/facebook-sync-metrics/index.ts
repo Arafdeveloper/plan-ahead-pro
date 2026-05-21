@@ -156,7 +156,12 @@ Deno.serve(async (req) => {
     // Exact Meta action type for the Ads Manager "Orders Created" metric.
     const ORDERS_CREATED_ACTION_TYPE = 'onsite_conversion.messaging_order_created_v2'
 
-    const rows = (insightsData.data || []).map((row: any) => {
+    const rows = (insightsData.data || [])
+      .filter((row: any) => {
+        const status = campaignStatusMap[row.campaign_id]?.effective_status
+        return status === 'ACTIVE'
+      })
+      .map((row: any) => {
       const purchases = row.actions?.find((a: any) => a.action_type === 'purchase')
       const purchaseValue = row.action_values?.find((a: any) => a.action_type === 'purchase')
       const conversions = parseInt(purchases?.value || '0')
