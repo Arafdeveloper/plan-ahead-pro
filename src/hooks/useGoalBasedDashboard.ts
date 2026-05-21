@@ -172,11 +172,8 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
         totalLpv += extractMetaAction(raw, "landing_page_view");
         totalOutbound += extractMetaAction(raw, "outbound_click");
 
-        // Orders Created from Meta purchase actions
-        totalOrdersCreated += extractMetaAction(raw, "onsite_conversion.purchase")
-          + extractMetaAction(raw, "omni_purchase")
-          + extractMetaAction(raw, "purchase")
-          + extractMetaAction(raw, "offsite_conversion.fb_pixel_purchase");
+        // Orders Created — match Ads section (Meta's messaging order created action)
+        totalOrdersCreated += extractMetaAction(raw, "onsite_conversion.messaging_order_created_v2");
         if (r.campaign_id) campaignIds.add(String(r.campaign_id));
 
         // Extract leads from meta_raw actions
