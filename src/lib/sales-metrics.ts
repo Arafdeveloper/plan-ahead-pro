@@ -7,7 +7,7 @@ import type { TabMetrics } from "@/hooks/useGoalBasedDashboard";
 type Theme = "cyan" | "blue" | "green" | "purple" | "pink" | "amber" | "teal";
 
 export interface MetricHelpers {
-  t: (k: string) => string;
+  t: (k: any) => string;
   fmt: (n: number) => string;
   fmtCompact: (n: number) => string;
   currencySymbol: string;
