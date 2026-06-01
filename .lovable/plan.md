@@ -1,45 +1,49 @@
 ## Goal
+Sales tab e fixed 10 metric card er bodole user nije select korbe kon metrics dekhabe. Top-right e "Edit" button → modal/sidebar e checkbox list → save korle preference persist hobe.
 
-Restructure the **Sales tab** top metric cards on the Dashboard to match the uploaded screenshot layout, plus add **Total Sale Amount** and **Orders Created** (from Meta ads "onsite_conversion.purchase" / orders action) next to **Total Sales**.
+## Architecture
 
-## Target Layout (Sales Tab — top section)
+### 1. Metric Registry (`src/lib/sales-metrics.ts` — new)
+Single source of truth for available metrics. Each entry:
+```ts
+{
+  key: string;              // 'total_spend', 'cpr', 'roas', etc.
+  labelKey: string;         // i18n key for t()
+  icon: LucideIcon;
+  colorTheme: 'cyan'|'blue'|'green'|'purple'|'pink'|'amber'|'teal';
+  iconLabel: string;
+  compute: (m: TabMetrics, helpers) => { value: string; subtitle: string; progressPercent: number };
+}
+```
+~12-15 metrics: Total Spend, Reach, ROAS, CTR, CPC, Frequency, CPM, Cost/Result, Total Sale, Orders Created, Website Purchases, Results, Impressions, Net Profit, Confirmed Orders.
 
-**Row 1 (5 cards):**
-1. মোট খরচ (Total Spend) — `$13,408` + subtext: `{N} campaigns`
-2. মোট Reach (Total Reach) — `4.1M` + subtext: `{N}M impressions`
-3. Avg ROAS — `9.09x` + subtext: `Target: 3x+` (green if ≥3)
-4. Avg CTR — `5.38%` + subtext: `Benchmark: 1.2–2.5%` (green if ≥2)
-5. Avg CPC — `$0.04` + subtext: `Benchmark: $0.80+`
+### 2. Preference Storage (`src/hooks/useSalesMetricPrefs.ts` — new)
+- Key: `adliq_sales_metrics` in localStorage
+- Default: current 10 metrics (backward compatible)
+- Returns: `{ selectedKeys, setSelectedKeys }`
+- Workspace-scoped not needed (per-user UI pref) — localStorage sufficient, matches existing `adliq-theme`/`adliq_lang` pattern.
 
-**Row 2 (3 cards + Total Sale + Orders Created = 5 cards):**
-1. Avg Frequency — `2.09` + subtext: `Danger zone: 3+` (amber if ≥3)
-2. Avg CPM — `$1.77` + subtext: `Very efficient` / `Average` / `High` based on value
-3. Cost/Result — `$2.99` + subtext: `{N} results`
-4. **Total Sale Amount** — `${revenue}` (already exists, move here)
-5. **Orders Created** — count from Meta `onsite_conversion.purchase` / `omni_purchase` actions
+### 3. Edit Modal (`src/components/dashboard/SalesMetricsEditor.tsx` — new)
+- Dialog (shadcn) triggered by "Edit Metrics" button
+- Checkbox list of all registry metrics, grouped optionally (Spend / Performance / Conversion)
+- Save → updates pref hook → modal closes → grid re-renders
 
-## Data Sources
+### 4. SalesTab refactor
+- Remove hardcoded two `<div className="grid ...">` blocks of cards
+- Replace with single dynamic grid mapping over `selectedKeys` → render `<ThemedMetricCard>` via registry's `compute()`
+- Add Edit button (top-right of metrics section) opening the editor
+- Keep Profit Breakdown, Goals, Charts untouched
 
-All values already aggregated in `useGoalBasedDashboard`:
-- `totalSpend`, `totalImpressions`, `avgRoas`, `avgCtr`, `totalRevenue`, `totalConversions` ✅ available
-- **New aggregates needed** in `useGoalBasedDashboard.ts`:
-  - `totalReach` — sum `reach` from `ad_metrics` (already a column)
-  - `avgCpc` — `totalSpend / totalClicks`
-  - `avgFrequency` — weighted: `totalImpressions / totalReach`
-  - `avgCpm` — `(totalSpend / totalImpressions) * 1000`
-  - `costPerResult` — `totalSpend / totalConversions` (= existing CPA)
-  - `totalResults` — `totalConversions`
-  - `campaignCount` — distinct `campaign_id` count
-  - `ordersCreated` — parse from `meta_raw.actions[]` where `action_type` in (`onsite_conversion.purchase`, `omni_purchase`, `purchase`) — sum values
+## Out of scope
+- Drag-to-reorder (can add later if needed)
+- Per-workspace sync to Supabase
+- Other tabs (Awareness/Traffic/Engagement/Leads) — only Sales as requested
 
-## Files to Change
+## Files
+- NEW: `src/lib/sales-metrics.ts`
+- NEW: `src/hooks/useSalesMetricPrefs.ts`
+- NEW: `src/components/dashboard/SalesMetricsEditor.tsx`
+- EDIT: `src/components/dashboard/SalesTab.tsx`
+- EDIT: `src/contexts/LanguageContext.tsx` (add any missing label keys, if needed)
 
-1. **`src/hooks/useGoalBasedDashboard.ts`** — extend `TabMetrics` interface with new fields above; compute them in the aggregation loop.
-2. **`src/components/dashboard/SalesTab.tsx`** — replace current Row 1 + Row 2 of `ThemedMetricCard`s with the 5+5 grid described above. Remove `costPerSale` card (duplicated by Cost/Result). Keep ProfitBreakdown, GoalsSection, charts unchanged.
-3. **`src/contexts/LanguageContext.tsx`** — add translation keys: `totalReach`, `avgCpc`, `avgFrequency`, `avgCpm`, `costPerResult`, `ordersCreated`, plus benchmark subtext strings (EN + BN).
-
-## Out of Scope
-
-- No changes to Leads / Engagement / Awareness / Traffic tabs
-- No changes to charts, AI summary card, goals, or profit breakdown
-- No edge function / DB / backend changes — all data already synced
+Confirm korle implement kori.
