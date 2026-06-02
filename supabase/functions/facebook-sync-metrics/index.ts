@@ -96,24 +96,14 @@ Deno.serve(async (req) => {
       'engagement_rate_ranking', 'conversion_rate_ranking'
     ].join(',')
 
-    // Only sync ACTIVE campaigns to avoid pulling thousands of old/paused ones
-    const activeFilter = encodeURIComponent(JSON.stringify([
-      { field: 'campaign.effective_status', operator: 'IN', value: ['ACTIVE'] }
-    ]))
-
+    // Sync ALL campaigns that had activity (spend/impressions) in the time range.
+    // Account-level insights with time_range naturally excludes zero-activity campaigns,
+    // so we don't pull thousands of old/dormant ones.
     const insightsUrl = `https://graph.facebook.com/v21.0/${accountId}/insights?` +
       `fields=${fields}` +
       `&time_range={"since":"${since}","until":"${until}"}` +
       `&time_increment=1` +
       `&level=campaign` +
-      `&filtering=${activeFilter}` +
-      `&limit=500` +
-      `&access_token=${connection.access_token}`
-
-    // Also fetch campaign statuses
-    const campaignsUrl = `https://graph.facebook.com/v21.0/${accountId}/campaigns?` +
-      `fields=id,name,status,effective_status,daily_budget,lifetime_budget,budget_remaining,objective` +
-      `&filtering=${encodeURIComponent(JSON.stringify([{ field: 'effective_status', operator: 'IN', value: ['ACTIVE'] }]))}` +
       `&limit=500` +
       `&access_token=${connection.access_token}`
 
@@ -135,9 +125,17 @@ Deno.serve(async (req) => {
       return { error: lastErr }
     }
 
-    // Sequential (not parallel) to reduce burst load on Meta API
-    const insightsData = await fetchWithRetry(insightsUrl, 'insights')
-    const campaignsData = await fetchWithRetry(campaignsUrl, 'campaigns')
+    // Paginate insights so we get every spending campaign in the window
+    const insightsRows: any[] = []
+    let nextUrl: string | null = insightsUrl
+    let insightsErr: any = null
+    while (nextUrl) {
+      const page: any = await fetchWithRetry(nextUrl, 'insights')
+      if (page.error) { insightsErr = page.error; break }
+      insightsRows.push(...(page.data || []))
+      nextUrl = page.paging?.next || null
+    }
+    const insightsData = insightsErr ? { error: insightsErr } : { data: insightsRows }
 
     if (insightsData.error) {
       console.error('Facebook API error:', insightsData.error)
@@ -151,12 +149,22 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Build campaign status map
+    // Fetch statuses ONLY for the campaigns that appear in insights (batched by IDs)
     const campaignStatusMap: Record<string, { effective_status: string; objective: string }> = {}
-    for (const c of (campaignsData.data || [])) {
-      campaignStatusMap[c.id] = {
-        effective_status: c.effective_status || c.status || 'UNKNOWN',
-        objective: c.objective || '',
+    const uniqueIds = Array.from(new Set(insightsRows.map((r: any) => r.campaign_id).filter(Boolean)))
+    for (let i = 0; i < uniqueIds.length; i += 50) {
+      const batch = uniqueIds.slice(i, i + 50)
+      const url = `https://graph.facebook.com/v21.0/?ids=${batch.join(',')}` +
+        `&fields=id,effective_status,status,objective` +
+        `&access_token=${connection.access_token}`
+      const res: any = await fetchWithRetry(url, 'campaign-status')
+      if (res.error) continue
+      for (const id of batch) {
+        const c = res[id]
+        if (c) campaignStatusMap[id] = {
+          effective_status: c.effective_status || c.status || 'UNKNOWN',
+          objective: c.objective || '',
+        }
       }
     }
 
