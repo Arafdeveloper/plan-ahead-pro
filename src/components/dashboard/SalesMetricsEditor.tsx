@@ -48,7 +48,7 @@ export function SalesMetricsEditor({ open, onOpenChange, selectedKeys, onSave }:
                   onCheckedChange={() => toggle(m.key)}
                 />
                 <m.icon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">{t(m.labelKey as any)}</span>
+                <span className="text-sm font-medium">{m.labelOverride ?? t(m.labelKey as any)}</span>
               </label>
             ))}
           </div>
