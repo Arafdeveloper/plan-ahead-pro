@@ -149,12 +149,22 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Build campaign status map
+    // Fetch statuses ONLY for the campaigns that appear in insights (batched by IDs)
     const campaignStatusMap: Record<string, { effective_status: string; objective: string }> = {}
-    for (const c of (campaignsData.data || [])) {
-      campaignStatusMap[c.id] = {
-        effective_status: c.effective_status || c.status || 'UNKNOWN',
-        objective: c.objective || '',
+    const uniqueIds = Array.from(new Set(insightsRows.map((r: any) => r.campaign_id).filter(Boolean)))
+    for (let i = 0; i < uniqueIds.length; i += 50) {
+      const batch = uniqueIds.slice(i, i + 50)
+      const url = `https://graph.facebook.com/v21.0/?ids=${batch.join(',')}` +
+        `&fields=id,effective_status,status,objective` +
+        `&access_token=${connection.access_token}`
+      const res: any = await fetchWithRetry(url, 'campaign-status')
+      if (res.error) continue
+      for (const id of batch) {
+        const c = res[id]
+        if (c) campaignStatusMap[id] = {
+          effective_status: c.effective_status || c.status || 'UNKNOWN',
+          objective: c.objective || '',
+        }
       }
     }
 
