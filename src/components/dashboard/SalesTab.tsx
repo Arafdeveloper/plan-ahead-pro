@@ -62,13 +62,13 @@ export function SalesTab({ metrics, chartData, goals, onAddGoal, onDeleteGoal }:
       </div>
 
       {/* Dynamic metric grid */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {selectedMetrics.map(def => {
           const { value, subtitle, progressPercent } = def.compute(metrics, helpers);
           return (
             <ThemedMetricCard
               key={def.key}
-              label={t(def.labelKey as any)}
+              label={def.labelOverride ?? t(def.labelKey as any)}
               value={value}
               icon={def.icon}
               colorTheme={def.theme}

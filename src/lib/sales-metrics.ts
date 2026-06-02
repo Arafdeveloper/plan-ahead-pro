@@ -16,6 +16,7 @@ export interface MetricHelpers {
 export interface MetricDef {
   key: string;
   labelKey: string; // i18n key
+  labelOverride?: string;
   icon: LucideIcon;
   theme: Theme;
   iconLabel: (h: MetricHelpers) => string;
