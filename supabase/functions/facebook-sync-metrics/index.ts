@@ -96,15 +96,35 @@ Deno.serve(async (req) => {
       'engagement_rate_ranking', 'conversion_rate_ranking'
     ].join(',')
 
-    // Sync ALL campaigns that had activity (spend/impressions) in the time range.
-    // Account-level insights with time_range naturally excludes zero-activity campaigns,
-    // so we don't pull thousands of old/dormant ones.
-    const insightsUrl = `https://graph.facebook.com/v21.0/${accountId}/insights?` +
+    // Build chunked date windows (7 days each) to stay under Meta's payload cap.
+    // Fetching 30 days × all fields × all campaigns in one call triggers
+    // "Please reduce the amount of data you're asking for".
+    const buildWindows = (sinceStr: string, untilStr: string, chunkDays = 7) => {
+      const out: Array<{ since: string; until: string }> = []
+      const start = new Date(sinceStr)
+      const end = new Date(untilStr)
+      let cur = new Date(start)
+      while (cur <= end) {
+        const winEnd = new Date(cur)
+        winEnd.setDate(winEnd.getDate() + chunkDays - 1)
+        if (winEnd > end) winEnd.setTime(end.getTime())
+        out.push({
+          since: cur.toISOString().split('T')[0],
+          until: winEnd.toISOString().split('T')[0],
+        })
+        cur = new Date(winEnd)
+        cur.setDate(cur.getDate() + 1)
+      }
+      return out
+    }
+
+    const buildInsightsUrl = (winSince: string, winUntil: string) =>
+      `https://graph.facebook.com/v21.0/${accountId}/insights?` +
       `fields=${fields}` +
-      `&time_range={"since":"${since}","until":"${until}"}` +
+      `&time_range={"since":"${winSince}","until":"${winUntil}"}` +
       `&time_increment=1` +
       `&level=campaign` +
-      `&limit=500` +
+      `&limit=200` +
       `&access_token=${connection.access_token}`
 
     // Fetch with exponential backoff to handle Meta rate limits (code 4, 17, 32, 613)
@@ -125,17 +145,22 @@ Deno.serve(async (req) => {
       return { error: lastErr }
     }
 
-    // Paginate insights so we get every spending campaign in the window
+    // Paginate insights per window, then merge
     const insightsRows: any[] = []
-    let nextUrl: string | null = insightsUrl
     let insightsErr: any = null
-    while (nextUrl) {
-      const page: any = await fetchWithRetry(nextUrl, 'insights')
-      if (page.error) { insightsErr = page.error; break }
-      insightsRows.push(...(page.data || []))
-      nextUrl = page.paging?.next || null
+    const windows = buildWindows(since, until, 7)
+    for (const w of windows) {
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until)
+      while (nextUrl) {
+        const page: any = await fetchWithRetry(nextUrl, `insights ${w.since}..${w.until}`)
+        if (page.error) { insightsErr = page.error; break }
+        insightsRows.push(...(page.data || []))
+        nextUrl = page.paging?.next || null
+      }
+      if (insightsErr) break
     }
     const insightsData = insightsErr ? { error: insightsErr } : { data: insightsRows }
+
 
     if (insightsData.error) {
       console.error('Facebook API error:', insightsData.error)
