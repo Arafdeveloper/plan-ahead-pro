@@ -165,6 +165,7 @@ export const SALES_METRICS: MetricDef[] = [
   {
     key: "orders_created",
     labelKey: "ordersCreated",
+    labelOverride: "Messenger Sales",
     icon: Package,
     theme: "blue",
     iconLabel: () => "O",
