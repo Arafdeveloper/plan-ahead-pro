@@ -96,11 +96,17 @@ Deno.serve(async (req) => {
       'engagement_rate_ranking', 'conversion_rate_ranking'
     ].join(',')
 
+    // Only sync ACTIVE campaigns to avoid pulling thousands of old/paused ones
+    const activeFilter = encodeURIComponent(JSON.stringify([
+      { field: 'campaign.effective_status', operator: 'IN', value: ['ACTIVE'] }
+    ]))
+
     const insightsUrl = `https://graph.facebook.com/v21.0/${accountId}/insights?` +
       `fields=${fields}` +
       `&time_range={"since":"${since}","until":"${until}"}` +
       `&time_increment=1` +
       `&level=campaign` +
+      `&filtering=${activeFilter}` +
       `&limit=500` +
       `&access_token=${connection.access_token}`
 
