@@ -113,6 +113,7 @@ Deno.serve(async (req) => {
     // Also fetch campaign statuses
     const campaignsUrl = `https://graph.facebook.com/v21.0/${accountId}/campaigns?` +
       `fields=id,name,status,effective_status,daily_budget,lifetime_budget,budget_remaining,objective` +
+      `&filtering=${encodeURIComponent(JSON.stringify([{ field: 'effective_status', operator: 'IN', value: ['ACTIVE'] }]))}` +
       `&limit=500` +
       `&access_token=${connection.access_token}`
 
