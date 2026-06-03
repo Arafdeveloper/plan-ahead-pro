@@ -51,6 +51,8 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
   const [name, setName] = useState("");
   const [campaignType, setCampaignType] = useState("all");
   const [metric, setMetric] = useState("roas");
+  const [opExcellent, setOpExcellent] = useState(">");
+  const [valExcellent, setValExcellent] = useState<number | "">("");
   const [opPositive, setOpPositive] = useState(">");
   const [valPositive, setValPositive] = useState<number | "">("");
   const [opWarning, setOpWarning] = useState(">");
@@ -64,6 +66,8 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
       setName(editingGroup.name);
       setCampaignType(editingGroup.campaign_type);
       setMetric(editingGroup.metric);
+      setOpExcellent(editingGroup.operator_excellent || ">");
+      setValExcellent(editingGroup.value_excellent ?? "");
       setOpPositive(editingGroup.operator_positive);
       setValPositive(editingGroup.value_positive);
       setOpWarning(editingGroup.operator_warning);
@@ -74,6 +78,8 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
       setName("");
       setCampaignType("all");
       setMetric("roas");
+      setOpExcellent(">");
+      setValExcellent("");
       setOpPositive(">");
       setValPositive("");
       setOpWarning(">");
@@ -87,14 +93,15 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
 
   const handleSave = async () => {
     if (!name.trim()) return;
-    // At least one threshold must be filled
-    if (valPositive === "" && valWarning === "" && valCritical === "") return;
+    if (valExcellent === "" && valPositive === "" && valWarning === "" && valCritical === "") return;
     setSaving(true);
     try {
       await onSaveGrouped({
         name: name.trim(),
         campaign_type: campaignType,
         metric,
+        operator_excellent: opExcellent,
+        value_excellent: valExcellent,
         operator_positive: opPositive,
         value_positive: valPositive,
         operator_warning: opWarning,
@@ -108,7 +115,7 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
     }
   };
 
-  const hasValue = valPositive !== "" || valWarning !== "" || valCritical !== "";
+  const hasValue = valExcellent !== "" || valPositive !== "" || valWarning !== "" || valCritical !== "";
 
   const OPERATORS = [
     { value: ">", label: ">" },
