@@ -62,6 +62,10 @@ export default {
           DEFAULT: "hsl(var(--critical))",
           foreground: "hsl(var(--critical-foreground))",
         },
+        excellent: {
+          DEFAULT: "hsl(var(--excellent))",
+          foreground: "hsl(var(--excellent-foreground))",
+        },
         info: {
           DEFAULT: "hsl(var(--info))",
           foreground: "hsl(var(--info-foreground))",
