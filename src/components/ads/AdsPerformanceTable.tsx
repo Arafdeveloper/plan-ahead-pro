@@ -514,17 +514,25 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     </td>
                     {stickyColumns.map((col, i) => {
                       const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      const metric = COLUMN_TO_METRIC[col.key];
+                      const cellMatch = metric && signalRules ? evaluateRuleForMetric(row, signalRules, metric) : null;
+                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                       return (
-                        <td key={col.key} className="sticky z-10 bg-card px-3 py-2.5" style={{ left: leftOffset }}>
+                        <td key={col.key} className={cn("sticky z-10 px-3 py-2.5", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
                          {renderCell(col, row, signalRules, handleSignalClick)}
                         </td>
                       );
                     })}
-                    {scrollColumns.map(col => (
-                      <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
-                        {renderCell(col, row, signalRules, handleSignalClick)}
-                      </td>
-                    ))}
+                    {scrollColumns.map(col => {
+                      const metric = COLUMN_TO_METRIC[col.key];
+                      const cellMatch = metric && signalRules ? evaluateRuleForMetric(row, signalRules, metric) : null;
+                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
+                      return (
+                        <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap", cellBg)} title={cellMatch?.tooltip}>
+                          {renderCell(col, row, signalRules, handleSignalClick)}
+                        </td>
+                      );
+                    })}
                   </tr>
                 );
               })}
