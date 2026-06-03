@@ -56,6 +56,15 @@ function formatPercent(v: number): string {
   return v.toFixed(2) + "%";
 }
 
+function cellBgClass(level: SignalLevel): string {
+  switch (level) {
+    case "positive": return "bg-success/15";
+    case "warning": return "bg-warning/15";
+    case "critical": return "bg-destructive/15";
+    default: return "";
+  }
+}
+
 // Aggregate metrics per campaign across all date rows
 function aggregateByCampaign(rows: any[]): any[] {
   const map = new Map<string, any>();
