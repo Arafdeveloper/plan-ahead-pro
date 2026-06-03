@@ -112,9 +112,11 @@ export default function SignalRules() {
       return { operator: conds[0]?.operator || ">", value: conds[0]?.value ?? "" };
     };
 
+    const exc = findRule("excellent");
     const pos = findRule("positive");
     const warn = findRule("warning");
     const crit = findRule("critical");
+    const excC = getCondition(exc);
     const posC = getCondition(pos);
     const warnC = getCondition(warn);
     const critC = getCondition(crit);
@@ -125,6 +127,8 @@ export default function SignalRules() {
         name: group.name,
         campaign_type: group.campaign_type,
         metric: group.metric,
+        operator_excellent: excC.operator,
+        value_excellent: excC.value,
         operator_positive: posC.operator,
         value_positive: posC.value,
         operator_warning: warnC.operator,

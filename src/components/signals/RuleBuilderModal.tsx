@@ -14,6 +14,8 @@ export interface GroupedRuleData {
   name: string;
   campaign_type: string;
   metric: string;
+  operator_excellent: string;
+  value_excellent: number | "";
   operator_positive: string;
   value_positive: number | "";
   operator_warning: string;
@@ -49,6 +51,8 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
   const [name, setName] = useState("");
   const [campaignType, setCampaignType] = useState("all");
   const [metric, setMetric] = useState("roas");
+  const [opExcellent, setOpExcellent] = useState(">");
+  const [valExcellent, setValExcellent] = useState<number | "">("");
   const [opPositive, setOpPositive] = useState(">");
   const [valPositive, setValPositive] = useState<number | "">("");
   const [opWarning, setOpWarning] = useState(">");
@@ -62,6 +66,8 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
       setName(editingGroup.name);
       setCampaignType(editingGroup.campaign_type);
       setMetric(editingGroup.metric);
+      setOpExcellent(editingGroup.operator_excellent || ">");
+      setValExcellent(editingGroup.value_excellent ?? "");
       setOpPositive(editingGroup.operator_positive);
       setValPositive(editingGroup.value_positive);
       setOpWarning(editingGroup.operator_warning);
@@ -72,6 +78,8 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
       setName("");
       setCampaignType("all");
       setMetric("roas");
+      setOpExcellent(">");
+      setValExcellent("");
       setOpPositive(">");
       setValPositive("");
       setOpWarning(">");
@@ -85,14 +93,15 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
 
   const handleSave = async () => {
     if (!name.trim()) return;
-    // At least one threshold must be filled
-    if (valPositive === "" && valWarning === "" && valCritical === "") return;
+    if (valExcellent === "" && valPositive === "" && valWarning === "" && valCritical === "") return;
     setSaving(true);
     try {
       await onSaveGrouped({
         name: name.trim(),
         campaign_type: campaignType,
         metric,
+        operator_excellent: opExcellent,
+        value_excellent: valExcellent,
         operator_positive: opPositive,
         value_positive: valPositive,
         operator_warning: opWarning,
@@ -106,7 +115,7 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
     }
   };
 
-  const hasValue = valPositive !== "" || valWarning !== "" || valCritical !== "";
+  const hasValue = valExcellent !== "" || valPositive !== "" || valWarning !== "" || valCritical !== "";
 
   const OPERATORS = [
     { value: ">", label: ">" },
@@ -165,8 +174,33 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
             <Label className="text-xs font-medium">Thresholds</Label>
             <p className="text-[11px] text-muted-foreground">Set value for each signal level (leave empty to skip)</p>
             <div className="space-y-2 mt-2">
+              {/* Excellent */}
+              <div className="flex items-center gap-2 p-2 rounded-lg border border-border bg-background">
+                <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px shrink-0", SIGNAL_COLORS.excellent.bg, SIGNAL_COLORS.excellent.text)} style={{ fontSize: "10px", fontWeight: 600 }}>
+                  {SIGNAL_COLORS.excellent.dot} Excellent
+                </span>
+                <span className="text-xs text-muted-foreground">IF {getMetricLabel(metric)}</span>
+                <Select value={opExcellent} onValueChange={setOpExcellent}>
+                  <SelectTrigger className="w-[60px] text-xs h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {OPERATORS.map(op => <SelectItem key={op.value} value={op.value} className="text-xs">{op.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <div className="relative flex-1 min-w-[70px]">
+                  <Input
+                    type="number"
+                    value={valExcellent}
+                    onChange={e => setValExcellent(e.target.value === "" ? "" : Number(e.target.value))}
+                    className="text-xs h-8 pr-6"
+                    placeholder="—"
+                  />
+                  {unit && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">{unit}</span>}
+                </div>
+              </div>
+
               {/* Positive */}
               <div className="flex items-center gap-2 p-2 rounded-lg border border-border bg-background">
+
                 <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px shrink-0", SIGNAL_COLORS.positive.bg, SIGNAL_COLORS.positive.text)} style={{ fontSize: "10px", fontWeight: 600 }}>
                   {SIGNAL_COLORS.positive.dot} Scale
                 </span>

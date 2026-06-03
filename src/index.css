@@ -46,6 +46,8 @@
     --warning-foreground: 0 0% 100%;
     --critical: 0 72% 51%;
     --critical-foreground: 0 0% 100%;
+    --excellent: 270 70% 55%;
+    --excellent-foreground: 0 0% 100%;
     --info: 210 80% 56%;
     --info-foreground: 0 0% 100%;
 
@@ -102,6 +104,8 @@
     --warning-foreground: 0 0% 100%;
     --critical: 0 65% 50%;
     --critical-foreground: 0 0% 100%;
+    --excellent: 270 65% 62%;
+    --excellent-foreground: 0 0% 100%;
     --info: 210 75% 60%;
     --info-foreground: 0 0% 100%;
 

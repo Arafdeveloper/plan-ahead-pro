@@ -4,6 +4,11 @@ import type { SignalRule } from "@/lib/rule-engine";
 import type { GroupedRuleData } from "@/components/signals/RuleBuilderModal";
 
 const SIGNAL_DEFAULTS: Record<string, { badge: string; priority: number; tooltip: (metric: string, op: string, val: number) => string }> = {
+  excellent: {
+    badge: "Excellent",
+    priority: 15,
+    tooltip: (m, op, v) => `${m} is ${op} ${v} — excellent performance.`,
+  },
   positive: {
     badge: "Scale",
     priority: 25,
@@ -50,6 +55,7 @@ export function useSignalRules(workspaceId: string | null) {
     const groupId = crypto.randomUUID();
 
     const levels = [
+      { type: "excellent", op: data.operator_excellent, val: data.value_excellent },
       { type: "positive", op: data.operator_positive, val: data.value_positive },
       { type: "warning", op: data.operator_warning, val: data.value_warning },
       { type: "critical", op: data.operator_critical, val: data.value_critical },

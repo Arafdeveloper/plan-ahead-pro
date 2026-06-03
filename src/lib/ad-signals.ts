@@ -1,6 +1,6 @@
 import { getAction, getMetaRawValue, getCostPerAction, getPrimaryConversion } from "./ad-columns";
 
-export type SignalLevel = "critical" | "warning" | "positive" | "none";
+export type SignalLevel = "critical" | "warning" | "positive" | "excellent" | "none";
 
 export type CampaignGoal = "sales" | "leads" | "traffic" | "awareness" | "engagement" | "unknown";
 
@@ -30,6 +30,12 @@ const SIGNAL_COLORS = {
     bg: "bg-[#dcfce7]",
     text: "text-[#15803d]",
     dot: "🟢",
+  },
+  excellent: {
+    border: "#7c3aed",
+    bg: "bg-[#ede9fe]",
+    text: "text-[#5b21b6]",
+    dot: "🟣",
   },
   none: {
     border: "transparent",
