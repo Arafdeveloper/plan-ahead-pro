@@ -58,6 +58,7 @@ function formatPercent(v: number): string {
 
 function cellBgClass(level: SignalLevel): string {
   switch (level) {
+    case "excellent": return "bg-excellent/20";
     case "positive": return "bg-success/15";
     case "warning": return "bg-warning/15";
     case "critical": return "bg-destructive/15";

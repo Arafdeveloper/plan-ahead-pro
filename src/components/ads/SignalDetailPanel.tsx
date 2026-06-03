@@ -238,6 +238,7 @@ const HEADER_COLORS: Record<SignalLevel, { bg: string; text: string }> = {
   critical: { bg: "bg-[#dc2626]", text: "text-white" },
   warning: { bg: "bg-[#d97706]", text: "text-white" },
   positive: { bg: "bg-[#16a34a]", text: "text-white" },
+  excellent: { bg: "bg-[#7c3aed]", text: "text-white" },
   none: { bg: "bg-muted", text: "text-foreground" },
 };
 
