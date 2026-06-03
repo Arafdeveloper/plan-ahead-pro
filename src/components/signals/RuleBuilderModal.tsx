@@ -14,6 +14,8 @@ export interface GroupedRuleData {
   name: string;
   campaign_type: string;
   metric: string;
+  operator_excellent: string;
+  value_excellent: number | "";
   operator_positive: string;
   value_positive: number | "";
   operator_warning: string;
