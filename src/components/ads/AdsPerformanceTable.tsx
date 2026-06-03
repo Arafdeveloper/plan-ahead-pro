@@ -29,7 +29,7 @@ import {
   type AdColumnDef,
 } from "@/lib/ad-columns";
 import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
-import { evaluateRules, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
+import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
 
@@ -54,6 +54,15 @@ function formatNumber(v: number): string {
 function formatPercent(v: number): string {
   if (!v && v !== 0) return "—";
   return v.toFixed(2) + "%";
+}
+
+function cellBgClass(level: SignalLevel): string {
+  switch (level) {
+    case "positive": return "bg-success/15";
+    case "warning": return "bg-warning/15";
+    case "critical": return "bg-destructive/15";
+    default: return "";
+  }
 }
 
 // Aggregate metrics per campaign across all date rows
@@ -514,17 +523,25 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     </td>
                     {stickyColumns.map((col, i) => {
                       const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      const metric = COLUMN_TO_METRIC[col.key];
+                      const cellMatch = metric && signalRules ? evaluateRuleForMetric(row, signalRules, metric) : null;
+                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                       return (
-                        <td key={col.key} className="sticky z-10 bg-card px-3 py-2.5" style={{ left: leftOffset }}>
+                        <td key={col.key} className={cn("sticky z-10 px-3 py-2.5", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
                          {renderCell(col, row, signalRules, handleSignalClick)}
                         </td>
                       );
                     })}
-                    {scrollColumns.map(col => (
-                      <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
-                        {renderCell(col, row, signalRules, handleSignalClick)}
-                      </td>
-                    ))}
+                    {scrollColumns.map(col => {
+                      const metric = COLUMN_TO_METRIC[col.key];
+                      const cellMatch = metric && signalRules ? evaluateRuleForMetric(row, signalRules, metric) : null;
+                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
+                      return (
+                        <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap", cellBg)} title={cellMatch?.tooltip}>
+                          {renderCell(col, row, signalRules, handleSignalClick)}
+                        </td>
+                      );
+                    })}
                   </tr>
                 );
               })}
