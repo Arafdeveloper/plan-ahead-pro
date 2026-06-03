@@ -175,7 +175,7 @@ export function evaluateRuleForMetric(row: any, rules: SignalRule[], metric: str
       return conds.length > 0 && conds.every(c => c.metric === metric);
     })
     .sort((a, b) => {
-      const typePriority: Record<string, number> = { critical: 3, warning: 2, positive: 1 };
+      const typePriority: Record<string, number> = { critical: 4, excellent: 3, warning: 2, positive: 1 };
       const typeA = typePriority[a.signal_type] || 0;
       const typeB = typePriority[b.signal_type] || 0;
       if (typeA !== typeB) return typeB - typeA;
