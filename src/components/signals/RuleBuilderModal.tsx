@@ -167,8 +167,33 @@ export function RuleBuilderModal({ open, onClose, onSaveGrouped, editingGroup }:
             <Label className="text-xs font-medium">Thresholds</Label>
             <p className="text-[11px] text-muted-foreground">Set value for each signal level (leave empty to skip)</p>
             <div className="space-y-2 mt-2">
+              {/* Excellent */}
+              <div className="flex items-center gap-2 p-2 rounded-lg border border-border bg-background">
+                <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px shrink-0", SIGNAL_COLORS.excellent.bg, SIGNAL_COLORS.excellent.text)} style={{ fontSize: "10px", fontWeight: 600 }}>
+                  {SIGNAL_COLORS.excellent.dot} Excellent
+                </span>
+                <span className="text-xs text-muted-foreground">IF {getMetricLabel(metric)}</span>
+                <Select value={opExcellent} onValueChange={setOpExcellent}>
+                  <SelectTrigger className="w-[60px] text-xs h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {OPERATORS.map(op => <SelectItem key={op.value} value={op.value} className="text-xs">{op.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <div className="relative flex-1 min-w-[70px]">
+                  <Input
+                    type="number"
+                    value={valExcellent}
+                    onChange={e => setValExcellent(e.target.value === "" ? "" : Number(e.target.value))}
+                    className="text-xs h-8 pr-6"
+                    placeholder="—"
+                  />
+                  {unit && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">{unit}</span>}
+                </div>
+              </div>
+
               {/* Positive */}
               <div className="flex items-center gap-2 p-2 rounded-lg border border-border bg-background">
+
                 <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px shrink-0", SIGNAL_COLORS.positive.bg, SIGNAL_COLORS.positive.text)} style={{ fontSize: "10px", fontWeight: 600 }}>
                   {SIGNAL_COLORS.positive.dot} Scale
                 </span>
