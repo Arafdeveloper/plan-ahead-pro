@@ -134,6 +134,67 @@ function evaluateConditions(row: any, conditions: ConditionEntry[]): boolean {
   return result;
 }
 
+// Map ads-table column keys to rule-engine metric names
+export const COLUMN_TO_METRIC: Record<string, string> = {
+  spend: "spend",
+  impressions: "impressions",
+  clicks: "clicks",
+  reach: "reach",
+  frequency: "frequency",
+  cpm: "cpm",
+  cpc: "cpc",
+  ctr: "ctr",
+  roas: "roas",
+  cost_per_purchase: "cpp",
+  purchases: "purchases",
+  add_to_cart: "atc",
+  cost_per_atc: "cost_per_atc",
+  meta_form_leads: "leads",
+  cost_per_form_lead: "cpl",
+  whatsapp_leads: "whatsapp_leads",
+  cost_per_wa_lead: "cpl_whatsapp",
+  message_leads: "message_leads",
+  cost_per_msg_lead: "cpl_message",
+  landing_page_views: "lpv",
+  cost_per_lpv: "cplpv",
+  lpv_rate: "lpv_rate",
+  link_clicks: "link_clicks",
+  post_engagement: "engagements",
+  cost_per_engagement: "cpe",
+  page_likes: "page_likes",
+};
+
+export function evaluateRuleForMetric(row: any, rules: SignalRule[], metric: string): RuleMatch | null {
+  const campType = getCampaignType(row.objective);
+  const applicable = rules
+    .filter(r => r.is_active)
+    .filter(r => r.campaign_type === "all" || r.campaign_type === campType)
+    .filter(r => {
+      // Only single-condition rules targeting this exact metric
+      const conds = (r.conditions as ConditionEntry[]).filter(c => !("logic" in c)) as RuleCondition[];
+      return conds.length > 0 && conds.every(c => c.metric === metric);
+    })
+    .sort((a, b) => {
+      const typePriority: Record<string, number> = { critical: 3, warning: 2, positive: 1 };
+      const typeA = typePriority[a.signal_type] || 0;
+      const typeB = typePriority[b.signal_type] || 0;
+      if (typeA !== typeB) return typeB - typeA;
+      return b.priority - a.priority;
+    });
+
+  for (const rule of applicable) {
+    if (evaluateConditions(row, rule.conditions as ConditionEntry[])) {
+      return {
+        signal: rule.signal_type as SignalLevel,
+        badge: rule.badge_label,
+        tooltip: rule.tooltip_message || "",
+        ruleName: rule.name,
+      };
+    }
+  }
+  return null;
+}
+
 export function evaluateRules(row: any, rules: SignalRule[]): RuleMatch | null {
   const campType = getCampaignType(row.objective);
 
