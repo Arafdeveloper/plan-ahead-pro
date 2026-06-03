@@ -29,7 +29,7 @@ import {
   type AdColumnDef,
 } from "@/lib/ad-columns";
 import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
-import { evaluateRules, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
+import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
 
