@@ -340,11 +340,19 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
 
-  // Apply signal filter
+  const badgeRules = useMemo(
+    () => (signalRules || []).filter(r => !((r as any).rule_group || "").startsWith("cellcolor:")),
+    [signalRules]
+  );
+  const cellColorRules = useMemo(
+    () => (signalRules || []).filter(r => ((r as any).rule_group || "").startsWith("cellcolor:")),
+    [signalRules]
+  );
+
   const filtered = useMemo(() => {
     if (signalFilter === "all") return aggregated;
-    return aggregated.filter(row => getRowSignal(row, signalRules).level === signalFilter);
-  }, [aggregated, signalFilter, signalRules]);
+    return aggregated.filter(row => getRowSignal(row, badgeRules).level === signalFilter);
+  }, [aggregated, signalFilter, badgeRules]);
 
   const sorted = useMemo(() => {
     const col = getColumnDef(sortKey);
