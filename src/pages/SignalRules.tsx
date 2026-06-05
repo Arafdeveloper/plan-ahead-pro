@@ -159,6 +159,16 @@ export default function SignalRules() {
     toast({ title: editingGroup ? "Rule updated" : "Rule created" });
   };
 
+  const handleSaveColor = async (data: GroupedRuleData) => {
+    if (editingColorGroup) {
+      for (const rule of rules.filter(r => (r as any).rule_group === editingColorGroup.groupId || r.id === editingColorGroup.groupId)) {
+        await deleteRule(rule.id);
+      }
+    }
+    await createCellColorRule(data);
+    toast({ title: editingColorGroup ? "Cell color rule updated" : "Cell color rule created" });
+  };
+
   const handleDeleteGroup = async (group: RuleGroup) => {
     for (const rule of group.rules) {
       await deleteRule(rule.id);
@@ -172,6 +182,7 @@ export default function SignalRules() {
       await toggleRule(rule.id, active);
     }
   };
+
 
   if (loadingWs || loading) {
     return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
