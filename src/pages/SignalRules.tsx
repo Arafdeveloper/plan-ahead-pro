@@ -293,6 +293,93 @@ export default function SignalRules() {
           </div>
         </TabsContent>
 
+        <TabsContent value="colors">
+          <div className="space-y-6 max-w-3xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold flex items-center gap-2">
+                  <Palette className="h-5 w-5 text-primary" /> Cell Color Rules
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Per-metric thresholds that color individual table cells (Excellent / Scale / Review / Pause).
+                </p>
+              </div>
+              <Button size="sm" onClick={handleNewColor}>
+                <Plus className="h-4 w-4 mr-1" /> New Cell Rule
+              </Button>
+            </div>
+
+            {colorGroups.length === 0 ? (
+              <Card className="border-dashed">
+                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                  <Palette className="h-12 w-12 text-muted-foreground/40 mb-4" />
+                  <h3 className="font-medium mb-1">No cell color rules yet</h3>
+                  <p className="text-sm text-muted-foreground max-w-sm">
+                    Add a rule per metric (CPL, ROAS, CTR…) to highlight each cell by performance.
+                  </p>
+                  <Button size="sm" className="mt-4" onClick={handleNewColor}>
+                    <Plus className="h-4 w-4 mr-1" /> Create First Cell Rule
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-2">
+                {colorGroups.map(group => (
+                  <Card key={group.groupId} className={cn("transition-opacity", !group.is_active && "opacity-50")}>
+                    <CardContent className="py-3 px-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <Switch
+                            checked={group.is_active}
+                            onCheckedChange={v => handleToggleGroup(group, v)}
+                            className="shrink-0 data-[state=checked]:bg-primary"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-sm truncate">{group.name}</span>
+                              <span className="text-[10px] text-muted-foreground">• {getCampaignLabel(group.campaign_type)}</span>
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              Metric: <span className="font-mono">{getMetricLabel(group.metric)}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                              {(["excellent", "positive", "warning", "critical"] as const).map(level => {
+                                const rule = group.rules.find(r => r.signal_type === level);
+                                if (!rule) return null;
+                                const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
+                                const cond = conds[0];
+                                if (!cond) return null;
+                                const colors = SIGNAL_COLORS[level];
+                                return (
+                                  <span
+                                    key={level}
+                                    className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-px", colors.bg, colors.text)}
+                                    style={{ fontSize: "10px", fontWeight: 600 }}
+                                  >
+                                    {colors.dot} {cond.operator} {cond.value}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0 ml-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditColor(group)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteGroup(group)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
         <TabsContent value="profit">
           <div className="space-y-4">
             <div>
@@ -314,6 +401,13 @@ export default function SignalRules() {
         onSaveGrouped={handleSaveGrouped}
         editingGroup={editingGroup?.data || null}
       />
+      <RuleBuilderModal
+        open={colorModalOpen}
+        onClose={() => setColorModalOpen(false)}
+        onSaveGrouped={handleSaveColor}
+        editingGroup={editingColorGroup?.data || null}
+      />
     </div>
   );
 }
+
