@@ -49,10 +49,10 @@ export function useSignalRules(workspaceId: string | null) {
 
   useEffect(() => { fetchRules(); }, [fetchRules]);
 
-  const createGroupedRule = async (data: GroupedRuleData) => {
+  const createGroupedRule = async (data: GroupedRuleData, kind: "badge" | "cellcolor" = "badge") => {
     if (!workspaceId) return;
     const { data: { user } } = await supabase.auth.getUser();
-    const groupId = crypto.randomUUID();
+    const groupId = (kind === "cellcolor" ? "cellcolor:" : "") + crypto.randomUUID();
 
     const levels = [
       { type: "excellent", op: data.operator_excellent, val: data.value_excellent },
@@ -81,13 +81,15 @@ export function useSignalRules(workspaceId: string | null) {
     await fetchRules();
   };
 
+  const createCellColorRule = (data: GroupedRuleData) => createGroupedRule(data, "cellcolor");
+
   const updateGroupedRule = async (groupId: string, data: GroupedRuleData) => {
-    // Delete old rules in group, then recreate
+    const isCellColor = groupId.startsWith("cellcolor:");
     const groupRules = rules.filter(r => (r as any).rule_group === groupId);
     for (const rule of groupRules) {
       await supabase.from("signal_rules").delete().eq("id", rule.id);
     }
-    await createGroupedRule(data);
+    await createGroupedRule(data, isCellColor ? "cellcolor" : "badge");
   };
 
   const deleteRule = async (id: string) => {
@@ -99,5 +101,5 @@ export function useSignalRules(workspaceId: string | null) {
     setRules(prev => prev.map(r => r.id === id ? { ...r, is_active } : r));
   };
 
-  return { rules, loading, fetchRules, createGroupedRule, updateGroupedRule, deleteRule, toggleRule };
+  return { rules, loading, fetchRules, createGroupedRule, createCellColorRule, updateGroupedRule, deleteRule, toggleRule };
 }
