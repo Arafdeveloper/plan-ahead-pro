@@ -197,10 +197,14 @@ export default function SignalRules() {
           <TabsTrigger value="rules" className="gap-1.5">
             <Zap className="h-4 w-4" /> {t("signalRules") || "Signal Rules"}
           </TabsTrigger>
+          <TabsTrigger value="colors" className="gap-1.5">
+            <Palette className="h-4 w-4" /> Cell Colors
+          </TabsTrigger>
           <TabsTrigger value="profit" className="gap-1.5">
             <Calculator className="h-4 w-4" /> {t("profitCalculator")}
           </TabsTrigger>
         </TabsList>
+
 
         <TabsContent value="rules">
           <div className="space-y-6 max-w-3xl">
