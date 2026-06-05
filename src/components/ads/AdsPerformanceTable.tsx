@@ -466,7 +466,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className="sticky left-0 z-20 bg-muted/30 px-3 py-2.5 w-10">
+                <th className="sticky left-0 z-20 bg-muted/30 px-3 py-2.5 w-10 border-r border-border">
                   <Checkbox
                     checked={sorted.length > 0 && selectedRows.size === sorted.length}
                     onCheckedChange={toggleAll}
@@ -480,7 +480,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       key={col.key}
                       onClick={() => col.format !== 'toggle' && toggleSort(col.key)}
                       className={cn(
-                        "sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap",
+                        "sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border",
                         col.format !== 'toggle' && "cursor-pointer hover:text-foreground"
                       )}
                       style={{ left: leftOffset, width: col.width || 120 }}
@@ -496,7 +496,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                   <th
                     key={col.key}
                     onClick={() => toggleSort(col.key)}
-                    className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground"
+                    className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0"
                   >
                     <span className="inline-flex items-center gap-1">
                       {col.label}
@@ -510,7 +510,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               {sorted.map((row, idx) => {
                 const rowId = row.campaign_id || row.campaign_name;
                 const isSelected = selectedRows.has(rowId);
-                const signal = getRowSignal(row, signalRules);
+                const signal = getRowSignal(row, badgeRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
                 return (
                   <tr
@@ -523,7 +523,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
                     }}
                   >
-                    <td className="sticky left-0 z-10 bg-card px-3 py-2.5">
+                    <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
                       <Checkbox
                         checked={isSelected}
                         onCheckedChange={() => toggleRow(rowId)}
@@ -533,21 +533,21 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     {stickyColumns.map((col, i) => {
                       const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                       const metric = COLUMN_TO_METRIC[col.key];
-                      const cellMatch = metric && signalRules ? evaluateRuleForMetric(row, signalRules, metric) : null;
+                      const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                       const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                       return (
-                        <td key={col.key} className={cn("sticky z-10 px-3 py-2.5", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
-                         {renderCell(col, row, signalRules, handleSignalClick)}
+                        <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
+                         {renderCell(col, row, badgeRules, handleSignalClick)}
                         </td>
                       );
                     })}
                     {scrollColumns.map(col => {
                       const metric = COLUMN_TO_METRIC[col.key];
-                      const cellMatch = metric && signalRules ? evaluateRuleForMetric(row, signalRules, metric) : null;
+                      const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                       const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
                       return (
-                        <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap", cellBg)} title={cellMatch?.tooltip}>
-                          {renderCell(col, row, signalRules, handleSignalClick)}
+                        <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
+                          {renderCell(col, row, badgeRules, handleSignalClick)}
                         </td>
                       );
                     })}
@@ -565,17 +565,17 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
             {summaryRow && sorted.length > 0 && (
               <tfoot>
                 <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
-                  <td className="sticky left-0 z-10 bg-muted/30 px-3 py-2.5"></td>
+                  <td className="sticky left-0 z-10 bg-muted/30 px-3 py-2.5 border-r border-border"></td>
                   {stickyColumns.map((col, i) => {
                     const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                     return (
-                      <td key={col.key} className="sticky z-10 bg-muted/30 px-3 py-2.5" style={{ left: leftOffset }}>
+                      <td key={col.key} className="sticky z-10 bg-muted/30 px-3 py-2.5 border-r border-border" style={{ left: leftOffset }}>
                         {col.key === 'campaign_name' ? `${sorted.length} campaigns` : ''}
                       </td>
                     );
                   })}
                   {scrollColumns.map(col => (
-                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
+                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0">
                       {col.key === 'spend' ? formatCurrency(summaryRow.spend) :
                        col.key === 'impressions' ? formatNumber(summaryRow.impressions) :
                        col.key === 'clicks' ? formatNumber(summaryRow.clicks) :
