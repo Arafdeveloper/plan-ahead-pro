@@ -96,49 +96,58 @@ export default function SignalRules() {
     })();
   }, [user]);
 
-  const { rules, loading, createGroupedRule, updateGroupedRule, deleteRule, toggleRule, fetchRules } = useSignalRules(workspaceId);
+  const { rules, loading, createGroupedRule, createCellColorRule, updateGroupedRule, deleteRule, toggleRule, fetchRules } = useSignalRules(workspaceId);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<{ data: GroupedRuleData; groupId: string } | null>(null);
+  const [colorModalOpen, setColorModalOpen] = useState(false);
+  const [editingColorGroup, setEditingColorGroup] = useState<{ data: GroupedRuleData; groupId: string } | null>(null);
 
-  const ruleGroups = groupRules(rules);
+  // Split rules: badge vs cell-color
+  const badgeRulesList = rules.filter(r => !((r as any).rule_group || "").startsWith("cellcolor:"));
+  const cellColorRulesList = rules.filter(r => ((r as any).rule_group || "").startsWith("cellcolor:"));
+
+  const ruleGroups = groupRules(badgeRulesList);
+  const colorGroups = groupRules(cellColorRulesList);
 
   const handleNew = () => { setEditingGroup(null); setModalOpen(true); };
-  
-  const handleEdit = (group: RuleGroup) => {
+  const handleNewColor = () => { setEditingColorGroup(null); setColorModalOpen(true); };
+
+  const buildEditData = (group: RuleGroup) => {
     const findRule = (type: string) => group.rules.find(r => r.signal_type === type);
     const getCondition = (rule?: SignalRule) => {
       if (!rule) return { operator: ">", value: "" as "" | number };
       const conds = (rule.conditions as any[]).filter((c: any) => !c.logic);
       return { operator: conds[0]?.operator || ">", value: conds[0]?.value ?? "" };
     };
+    const excC = getCondition(findRule("excellent"));
+    const posC = getCondition(findRule("positive"));
+    const warnC = getCondition(findRule("warning"));
+    const critC = getCondition(findRule("critical"));
+    return {
+      name: group.name,
+      campaign_type: group.campaign_type,
+      metric: group.metric,
+      operator_excellent: excC.operator,
+      value_excellent: excC.value,
+      operator_positive: posC.operator,
+      value_positive: posC.value,
+      operator_warning: warnC.operator,
+      value_warning: warnC.value,
+      operator_critical: critC.operator,
+      value_critical: critC.value,
+    };
+  };
 
-    const exc = findRule("excellent");
-    const pos = findRule("positive");
-    const warn = findRule("warning");
-    const crit = findRule("critical");
-    const excC = getCondition(exc);
-    const posC = getCondition(pos);
-    const warnC = getCondition(warn);
-    const critC = getCondition(crit);
-
-    setEditingGroup({
-      groupId: group.groupId,
-      data: {
-        name: group.name,
-        campaign_type: group.campaign_type,
-        metric: group.metric,
-        operator_excellent: excC.operator,
-        value_excellent: excC.value,
-        operator_positive: posC.operator,
-        value_positive: posC.value,
-        operator_warning: warnC.operator,
-        value_warning: warnC.value,
-        operator_critical: critC.operator,
-        value_critical: critC.value,
-      },
-    });
+  const handleEdit = (group: RuleGroup) => {
+    setEditingGroup({ groupId: group.groupId, data: buildEditData(group) });
     setModalOpen(true);
   };
+
+  const handleEditColor = (group: RuleGroup) => {
+    setEditingColorGroup({ groupId: group.groupId, data: buildEditData(group) });
+    setColorModalOpen(true);
+  };
+
 
   const handleSaveGrouped = async (data: GroupedRuleData) => {
     if (editingGroup) {
