@@ -53,7 +53,7 @@ export function useSignalRules(workspaceId: string | null) {
     ].filter(l => l.val !== "" && l.val !== undefined);
 
     for (const level of levels) {
-      const defaults = SIGNAL_DEFAULTS[level.type];
+      const defaults = (kind === "cellcolor" ? CELLCOLOR_DEFAULTS : SIGNAL_DEFAULTS)[level.type];
       await supabase.from("signal_rules").insert({
         workspace_id: workspaceId,
         name: data.name,
