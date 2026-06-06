@@ -342,11 +342,11 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
 
   // Badge: only non-cellcolor rules drive the campaign-status badge
   const badgeRules = useMemo(
-    () => (signalRules || []).filter(r => !((r as any).rule_group || "").startsWith("cellcolor:")),
+    () => (signalRules || []).filter(r => (r as any).kind !== "cellcolor"),
     [signalRules]
   );
-  // Cell coloring uses ALL rules (badge + dedicated cellcolor rules) so every
-  // metric the user has a rule for gets a coloured background automatically.
+  // Cell coloring uses ALL rules (badge + cellcolor) so every metric the user
+  // has a rule for gets a coloured background automatically.
   const cellColorRules = useMemo(() => signalRules || [], [signalRules]);
 
   const filtered = useMemo(() => {

@@ -1,0 +1,1 @@
+ALTER TABLE public.signal_rules ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'badge';

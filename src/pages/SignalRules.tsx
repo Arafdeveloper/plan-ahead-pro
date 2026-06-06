@@ -102,9 +102,9 @@ export default function SignalRules() {
   const [colorModalOpen, setColorModalOpen] = useState(false);
   const [editingColorGroup, setEditingColorGroup] = useState<{ data: GroupedRuleData; groupId: string } | null>(null);
 
-  // Split rules: badge vs cell-color
-  const badgeRulesList = rules.filter(r => !((r as any).rule_group || "").startsWith("cellcolor:"));
-  const cellColorRulesList = rules.filter(r => ((r as any).rule_group || "").startsWith("cellcolor:"));
+  // Split rules: badge vs cell-color (uses new `kind` column)
+  const badgeRulesList = rules.filter(r => (r as any).kind !== "cellcolor");
+  const cellColorRulesList = rules.filter(r => (r as any).kind === "cellcolor");
 
   const ruleGroups = groupRules(badgeRulesList);
   const colorGroups = groupRules(cellColorRulesList);
