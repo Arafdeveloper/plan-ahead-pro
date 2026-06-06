@@ -938,6 +938,7 @@ export type Database = {
           created_by: string | null
           id: string
           is_active: boolean
+          kind: string
           name: string
           priority: number
           rule_group: string | null
@@ -954,6 +955,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           is_active?: boolean
+          kind?: string
           name: string
           priority?: number
           rule_group?: string | null
@@ -970,6 +972,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           is_active?: boolean
+          kind?: string
           name?: string
           priority?: number
           rule_group?: string | null

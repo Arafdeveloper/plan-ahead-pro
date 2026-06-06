@@ -43,7 +43,7 @@ export function useSignalRules(workspaceId: string | null) {
   const createGroupedRule = async (data: GroupedRuleData, kind: "badge" | "cellcolor" = "badge") => {
     if (!workspaceId) return;
     const { data: { user } } = await supabase.auth.getUser();
-    const groupId = (kind === "cellcolor" ? "cellcolor:" : "") + crypto.randomUUID();
+    const groupId = crypto.randomUUID();
 
     const levels = [
       { type: "excellent", op: data.operator_excellent, val: data.value_excellent },
@@ -54,7 +54,7 @@ export function useSignalRules(workspaceId: string | null) {
 
     for (const level of levels) {
       const defaults = (kind === "cellcolor" ? CELLCOLOR_DEFAULTS : SIGNAL_DEFAULTS)[level.type];
-      await supabase.from("signal_rules").insert({
+      const { error } = await supabase.from("signal_rules").insert({
         workspace_id: workspaceId,
         name: data.name,
         campaign_type: data.campaign_type,
@@ -66,7 +66,9 @@ export function useSignalRules(workspaceId: string | null) {
         priority: defaults.priority,
         created_by: user?.id,
         rule_group: groupId,
+        kind,
       } as any);
+      if (error) console.error("signal_rules insert error", error);
     }
 
     await fetchRules();
@@ -75,12 +77,12 @@ export function useSignalRules(workspaceId: string | null) {
   const createCellColorRule = (data: GroupedRuleData) => createGroupedRule(data, "cellcolor");
 
   const updateGroupedRule = async (groupId: string, data: GroupedRuleData) => {
-    const isCellColor = groupId.startsWith("cellcolor:");
-    const groupRules = rules.filter(r => (r as any).rule_group === groupId);
-    for (const rule of groupRules) {
+    const existing = rules.filter(r => (r as any).rule_group === groupId);
+    const kind: "badge" | "cellcolor" = (existing[0] as any)?.kind === "cellcolor" ? "cellcolor" : "badge";
+    for (const rule of existing) {
       await supabase.from("signal_rules").delete().eq("id", rule.id);
     }
-    await createGroupedRule(data, isCellColor ? "cellcolor" : "badge");
+    await createGroupedRule(data, kind);
   };
 
   const deleteRule = async (id: string) => {
