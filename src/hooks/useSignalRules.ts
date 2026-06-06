@@ -4,26 +4,17 @@ import type { SignalRule } from "@/lib/rule-engine";
 import type { GroupedRuleData } from "@/components/signals/RuleBuilderModal";
 
 const SIGNAL_DEFAULTS: Record<string, { badge: string; priority: number; tooltip: (metric: string, op: string, val: number) => string }> = {
-  excellent: {
-    badge: "Excellent",
-    priority: 15,
-    tooltip: (m, op, v) => `${m} is ${op} ${v} — excellent performance.`,
-  },
-  positive: {
-    badge: "Scale",
-    priority: 25,
-    tooltip: (m, op, v) => `${m} is ${op} ${v} — strong performance. Consider scaling.`,
-  },
-  warning: {
-    badge: "Review",
-    priority: 50,
-    tooltip: (m, op, v) => `${m} is ${op} ${v} — needs attention. Review and optimize.`,
-  },
-  critical: {
-    badge: "Pause",
-    priority: 100,
-    tooltip: (m, op, v) => `${m} is ${op} ${v} — critical threshold. Consider pausing.`,
-  },
+  excellent: { badge: "Excellent", priority: 15, tooltip: (m, op, v) => `${m} is ${op} ${v} — excellent performance.` },
+  positive:  { badge: "Scale",     priority: 25, tooltip: (m, op, v) => `${m} is ${op} ${v} — strong performance. Consider scaling.` },
+  warning:   { badge: "Review",    priority: 50, tooltip: (m, op, v) => `${m} is ${op} ${v} — needs attention. Review and optimize.` },
+  critical:  { badge: "Pause",     priority: 100,tooltip: (m, op, v) => `${m} is ${op} ${v} — critical threshold. Consider pausing.` },
+};
+
+const CELLCOLOR_DEFAULTS: Record<string, { badge: string; priority: number; tooltip: (metric: string, op: string, val: number) => string }> = {
+  excellent: { badge: "Excellent", priority: 15, tooltip: (m, op, v) => `${m} ${op} ${v} — Excellent` },
+  positive:  { badge: "Good",      priority: 25, tooltip: (m, op, v) => `${m} ${op} ${v} — Good` },
+  warning:   { badge: "Average",   priority: 50, tooltip: (m, op, v) => `${m} ${op} ${v} — Average` },
+  critical:  { badge: "Bad",       priority: 100,tooltip: (m, op, v) => `${m} ${op} ${v} — Bad` },
 };
 
 export function useSignalRules(workspaceId: string | null) {
@@ -62,7 +53,7 @@ export function useSignalRules(workspaceId: string | null) {
     ].filter(l => l.val !== "" && l.val !== undefined);
 
     for (const level of levels) {
-      const defaults = SIGNAL_DEFAULTS[level.type];
+      const defaults = (kind === "cellcolor" ? CELLCOLOR_DEFAULTS : SIGNAL_DEFAULTS)[level.type];
       await supabase.from("signal_rules").insert({
         workspace_id: workspaceId,
         name: data.name,

@@ -58,10 +58,10 @@ function formatPercent(v: number): string {
 
 function cellBgClass(level: SignalLevel): string {
   switch (level) {
-    case "excellent": return "bg-excellent/20";
-    case "positive": return "bg-success/15";
-    case "warning": return "bg-warning/15";
-    case "critical": return "bg-destructive/15";
+    case "excellent": return "bg-excellent/40 text-excellent-foreground font-medium";
+    case "positive":  return "bg-success/40 text-success-foreground font-medium";
+    case "warning":   return "bg-warning/40 text-warning-foreground font-medium";
+    case "critical":  return "bg-destructive/40 text-destructive-foreground font-medium";
     default: return "";
   }
 }
@@ -340,14 +340,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
 
+  // Badge: only non-cellcolor rules drive the campaign-status badge
   const badgeRules = useMemo(
     () => (signalRules || []).filter(r => !((r as any).rule_group || "").startsWith("cellcolor:")),
     [signalRules]
   );
-  const cellColorRules = useMemo(
-    () => (signalRules || []).filter(r => ((r as any).rule_group || "").startsWith("cellcolor:")),
-    [signalRules]
-  );
+  // Cell coloring uses ALL rules (badge + dedicated cellcolor rules) so every
+  // metric the user has a rule for gets a coloured background automatically.
+  const cellColorRules = useMemo(() => signalRules || [], [signalRules]);
 
   const filtered = useMemo(() => {
     if (signalFilter === "all") return aggregated;
