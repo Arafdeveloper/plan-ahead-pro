@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_breakdown_metrics: {
+        Row: {
+          breakdown_key: string
+          breakdown_value: Json
+          campaign_id: string
+          created_at: string
+          date_from: string
+          date_to: string
+          id: string
+          meta_raw: Json
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          breakdown_key: string
+          breakdown_value: Json
+          campaign_id: string
+          created_at?: string
+          date_from: string
+          date_to: string
+          id?: string
+          meta_raw: Json
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          breakdown_key?: string
+          breakdown_value?: Json
+          campaign_id?: string
+          created_at?: string
+          date_from?: string
+          date_to?: string
+          id?: string
+          meta_raw?: Json
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       ad_connections: {
         Row: {
           access_token: string | null
@@ -67,6 +106,8 @@ export type Database = {
           ad_name: string | null
           ad_set_id: string | null
           ad_set_name: string | null
+          bid_strategy: string | null
+          buying_type: string | null
           campaign_id: string | null
           campaign_name: string | null
           clicks: number
@@ -74,10 +115,12 @@ export type Database = {
           cpa: number | null
           created_at: string
           ctr: number | null
+          daily_budget: number | null
           date: string
           effective_status: string | null
           id: string
           impressions: number
+          lifetime_budget: number | null
           meta_raw: Json | null
           objective: string | null
           platform: string
@@ -86,6 +129,8 @@ export type Database = {
           signal: string | null
           source: string | null
           spend: number
+          start_time: string | null
+          stop_time: string | null
           upload_id: string | null
           workspace_id: string
         }
@@ -94,6 +139,8 @@ export type Database = {
           ad_name?: string | null
           ad_set_id?: string | null
           ad_set_name?: string | null
+          bid_strategy?: string | null
+          buying_type?: string | null
           campaign_id?: string | null
           campaign_name?: string | null
           clicks?: number
@@ -101,10 +148,12 @@ export type Database = {
           cpa?: number | null
           created_at?: string
           ctr?: number | null
+          daily_budget?: number | null
           date: string
           effective_status?: string | null
           id?: string
           impressions?: number
+          lifetime_budget?: number | null
           meta_raw?: Json | null
           objective?: string | null
           platform: string
@@ -113,6 +162,8 @@ export type Database = {
           signal?: string | null
           source?: string | null
           spend?: number
+          start_time?: string | null
+          stop_time?: string | null
           upload_id?: string | null
           workspace_id: string
         }
@@ -121,6 +172,8 @@ export type Database = {
           ad_name?: string | null
           ad_set_id?: string | null
           ad_set_name?: string | null
+          bid_strategy?: string | null
+          buying_type?: string | null
           campaign_id?: string | null
           campaign_name?: string | null
           clicks?: number
@@ -128,10 +181,12 @@ export type Database = {
           cpa?: number | null
           created_at?: string
           ctr?: number | null
+          daily_budget?: number | null
           date?: string
           effective_status?: string | null
           id?: string
           impressions?: number
+          lifetime_budget?: number | null
           meta_raw?: Json | null
           objective?: string | null
           platform?: string
@@ -140,6 +195,8 @@ export type Database = {
           signal?: string | null
           source?: string | null
           spend?: number
+          start_time?: string | null
+          stop_time?: string | null
           upload_id?: string | null
           workspace_id?: string
         }
