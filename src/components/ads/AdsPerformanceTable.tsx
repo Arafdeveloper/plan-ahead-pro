@@ -259,6 +259,29 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       break;
   }
 
+  // Settings / text columns sourced directly from the row
+  if (col.format === 'text') {
+    const v = col.rowKey ? row[col.rowKey] : (col.metaRawKey ? mr[col.metaRawKey] : row[col.key]);
+    if (!v) return "—";
+    return <span className="text-xs">{String(v).replace(/_/g, ' ').toLowerCase()}</span>;
+  }
+  if (col.format === 'datetime') {
+    const v = col.rowKey ? row[col.rowKey] : null;
+    if (!v) return "—";
+    try { return <span className="text-xs">{new Date(v).toLocaleDateString()}</span>; }
+    catch { return "—"; }
+  }
+  if (col.format === 'duration_secs') {
+    const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : 0;
+    if (!v) return "—";
+    const s = Math.round(Number(v));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  if (col.format === 'action_value') {
+    const v = getActionValue(mr, col.actionType!);
+    return v > 0 ? formatCurrency(v) : "—";
+  }
+
   switch (col.format) {
     case 'action':
       return formatNumber(getAction(mr, col.actionType!));
@@ -267,19 +290,30 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       return cpa > 0 ? formatCurrency(cpa) : "—";
     }
     case 'currency': {
-      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      const v = col.rowKey ? row[col.rowKey]
+        : col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey)
+        : (row[col.key] || 0);
       return formatCurrency(Number(v) || 0);
     }
     case 'number': {
-      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      const v = col.rowKey ? row[col.rowKey]
+        : col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey)
+        : (row[col.key] || 0);
       if (typeof v !== 'number') return v || "—";
-      // Frequency-style decimal metrics: match Meta Ads Manager (2 decimals)
-      if (col.key === 'frequency') return v.toFixed(2);
+      if (col.key === 'frequency' || col.key === 'aw_frequency') return v.toFixed(2);
       return formatNumber(Math.round(v));
     }
     case 'percent': {
       const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
       return formatPercent(Number(v) || 0);
+    }
+    case 'roas': {
+      // Generic ROAS column (Website Purchase ROAS, Mobile App ROAS)
+      let val = 0;
+      if (col.key === 'website_purchase_roas') val = parseFloat(mr.website_purchase_roas?.[0]?.value || '0');
+      else if (col.key === 'mobile_app_purchase_roas') val = parseFloat(mr.mobile_app_purchase_roas?.[0]?.value || '0');
+      else val = row.spend > 0 ? row.revenue / row.spend : 0;
+      return val > 0 ? <span className="font-medium">{val.toFixed(2) + "x"}</span> : "—";
     }
     case 'ranking': {
       const v = col.metaRawKey ? mr[col.metaRawKey] : null;
