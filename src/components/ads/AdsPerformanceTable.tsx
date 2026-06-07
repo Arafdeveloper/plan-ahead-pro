@@ -266,7 +266,10 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
     }
     case 'number': {
       const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
-      return typeof v === 'number' ? formatNumber(Math.round(v)) : (v || "—");
+      if (typeof v !== 'number') return v || "—";
+      // Frequency-style decimal metrics: match Meta Ads Manager (2 decimals)
+      if (col.key === 'frequency') return v.toFixed(2);
+      return formatNumber(Math.round(v));
     }
     case 'percent': {
       const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
