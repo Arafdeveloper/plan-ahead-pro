@@ -80,20 +80,38 @@ Deno.serve(async (req) => {
       ? connection.account_id
       : `act_${connection.account_id}`
 
-    // Fetch all Meta API fields
+    // Full Ads Manager-grade field list.
     const fields = [
-      'campaign_id', 'campaign_name', 'objective', 'spend', 'impressions',
-      'reach', 'frequency', 'clicks', 'unique_clicks', 'ctr', 'unique_ctr',
-      'cpc', 'cpm', 'cpp', 'actions', 'action_values', 'cost_per_action_type',
-      'unique_actions', 'cost_per_unique_action_type', 'website_purchase_roas',
-      'purchase_roas', 'inline_link_clicks', 'inline_link_click_ctr',
-      'cost_per_inline_link_click', 'outbound_clicks', 'outbound_clicks_ctr',
-      'cost_per_outbound_click',
+      // Identity
+      'campaign_id', 'campaign_name', 'objective', 'account_currency',
+      // Performance & delivery
+      'spend', 'impressions', 'reach', 'frequency', 'cpm', 'cpc', 'cpp', 'ctr',
+      // Clicks
+      'clicks', 'unique_clicks', 'unique_ctr',
+      'inline_link_clicks', 'inline_link_click_ctr', 'cost_per_inline_link_click',
+      'unique_inline_link_clicks', 'unique_inline_link_click_ctr',
+      'inline_post_engagement', 'cost_per_inline_post_engagement',
+      'outbound_clicks', 'outbound_clicks_ctr', 'cost_per_outbound_click',
+      'unique_outbound_clicks', 'unique_outbound_clicks_ctr',
+      // Actions & values
+      'actions', 'action_values', 'cost_per_action_type',
+      'unique_actions', 'cost_per_unique_action_type',
+      'conversions', 'conversion_values',
+      'cost_per_conversion', 'cost_per_unique_conversion',
+      'website_ctr', 'website_purchase_roas', 'purchase_roas', 'mobile_app_purchase_roas',
+      'catalog_segment_value',
+      'attribution_setting',
+      // Video
       'video_play_actions', 'video_thruplay_watched_actions',
+      'video_continuous_2_sec_watched_actions',
+      'video_15_sec_watched_actions', 'video_30_sec_watched_actions',
       'video_p25_watched_actions', 'video_p50_watched_actions',
-      'video_p75_watched_actions', 'video_p100_watched_actions',
-      'video_avg_time_watched_actions', 'quality_ranking',
-      'engagement_rate_ranking', 'conversion_rate_ranking'
+      'video_p75_watched_actions', 'video_p95_watched_actions', 'video_p100_watched_actions',
+      'video_avg_time_watched_actions', 'video_play_curve_actions',
+      // Quality
+      'quality_ranking', 'engagement_rate_ranking', 'conversion_rate_ranking',
+      'estimated_ad_recallers', 'estimated_ad_recall_rate',
+      'cost_per_estimated_ad_recallers',
     ].join(',')
 
     // Build chunked date windows (7 days each) to stay under Meta's payload cap.
