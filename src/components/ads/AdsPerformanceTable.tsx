@@ -382,10 +382,69 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [detailRow, setDetailRow] = useState<any | null>(null);
   const [detailSignal, setDetailSignal] = useState<any | null>(null);
 
+  // Breakdown state
+  const { from, to } = useDateRange();
+  const [breakdown, setBreakdown] = useState<BreakdownOption | null>(null);
+  const [breakdownLoading, setBreakdownLoading] = useState(false);
+  const [breakdownRows, setBreakdownRows] = useState<any[]>([]);
+  const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
+
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
   };
+
+  const selectBreakdown = async (opt: BreakdownOption | null) => {
+    setBreakdown(opt);
+    setBreakdownRows([]);
+    setExpandedCampaigns(new Set());
+    if (!opt || !workspaceId) return;
+    setBreakdownLoading(true);
+    try {
+      const since = format(from, "yyyy-MM-dd");
+      const until = format(to, "yyyy-MM-dd");
+      const { data: result, error } = await supabase.functions.invoke("facebook-sync-breakdown", {
+        body: {
+          workspace_id: workspaceId,
+          breakdown_key: opt.key,
+          since, until,
+          ...(opt.timeIncrement ? { time_increment: opt.timeIncrement } : {}),
+        },
+      });
+      if (error) throw error;
+      // After sync, read from db
+      const { data: rows } = await supabase
+        .from("ad_breakdown_metrics")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .eq("breakdown_key", opt.key)
+        .eq("date_from", since)
+        .eq("date_to", until);
+      setBreakdownRows(rows || []);
+    } catch (e) {
+      console.error("breakdown load failed", e);
+    } finally {
+      setBreakdownLoading(false);
+    }
+  };
+
+  const toggleCampaignExpand = (id: string) => {
+    setExpandedCampaigns(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const breakdownByCampaign = useMemo(() => {
+    const map = new Map<string, any[]>();
+    for (const r of breakdownRows) {
+      const cid = r.campaign_id || "account";
+      if (!map.has(cid)) map.set(cid, []);
+      map.get(cid)!.push(r);
+    }
+    return map;
+  }, [breakdownRows]);
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
 
