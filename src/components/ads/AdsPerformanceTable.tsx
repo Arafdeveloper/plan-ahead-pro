@@ -651,46 +651,95 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                 const isSelected = selectedRows.has(rowId);
                 const signal = getRowSignal(row, badgeRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
+                const bdRows = breakdown ? (breakdownByCampaign.get(rowId) || []) : [];
+                const isExpanded = expandedCampaigns.has(rowId);
                 return (
-                  <tr
-                    key={rowId + idx}
-                    className={cn(
-                      "border-b border-border last:border-0 transition-colors",
-                      isSelected ? "bg-primary/5" : "hover:bg-muted/50"
-                    )}
-                    style={{
-                      borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
-                    }}
-                  >
-                    <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => toggleRow(rowId)}
-                        className="h-3.5 w-3.5"
-                      />
-                    </td>
-                    {stickyColumns.map((col, i) => {
-                      const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
-                      const metric = COLUMN_TO_METRIC[col.key];
-                      const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
-                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
+                  <Fragment key={rowId + idx}>
+                    <tr
+                      className={cn(
+                        "border-b border-border last:border-0 transition-colors",
+                        isSelected ? "bg-primary/5" : "hover:bg-muted/50"
+                      )}
+                      style={{
+                        borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
+                      }}
+                    >
+                      <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
+                        <div className="flex items-center gap-1">
+                          {breakdown && bdRows.length > 0 && (
+                            <button
+                              onClick={() => toggleCampaignExpand(rowId)}
+                              className="p-0.5 hover:bg-muted rounded"
+                              title="Toggle breakdown"
+                            >
+                              <ChevronRight className={cn("h-3 w-3 transition-transform", isExpanded && "rotate-90")} />
+                            </button>
+                          )}
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={() => toggleRow(rowId)}
+                            className="h-3.5 w-3.5"
+                          />
+                        </div>
+                      </td>
+                      {stickyColumns.map((col, i) => {
+                        const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                        const metric = COLUMN_TO_METRIC[col.key];
+                        const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
+                        const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
+                        return (
+                          <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
+                           {renderCell(col, row, badgeRules, handleSignalClick)}
+                          </td>
+                        );
+                      })}
+                      {scrollColumns.map(col => {
+                        const metric = COLUMN_TO_METRIC[col.key];
+                        const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
+                        const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
+                        return (
+                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
+                            {renderCell(col, row, badgeRules, handleSignalClick)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {isExpanded && bdRows.map((bd, j) => {
+                      // Build a synthetic "row" so renderCell works against this breakdown.
+                      const mr = bd.meta_raw || {};
+                      const synth = {
+                        campaign_id: row.campaign_id,
+                        campaign_name: Object.values(bd.breakdown_value || {}).join(' · ') || '—',
+                        objective: row.objective,
+                        spend: parseFloat(mr.spend || '0'),
+                        impressions: parseInt(mr.impressions || '0'),
+                        clicks: parseInt(mr.clicks || '0'),
+                        revenue: parseFloat(mr.action_values?.find((a: any) => a.action_type === 'purchase')?.value || '0'),
+                        meta_raw: mr,
+                      };
                       return (
-                        <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
-                         {renderCell(col, row, badgeRules, handleSignalClick)}
-                        </td>
+                        <tr key={`bd-${rowId}-${j}`} className="bg-muted/20 text-xs">
+                          <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border"></td>
+                          {stickyColumns.map((col, i) => {
+                            const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                            return (
+                              <td key={col.key} className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border pl-6 italic text-muted-foreground" style={{ left: leftOffset }}>
+                                {col.key === 'campaign_name'
+                                  ? <span>↳ {synth.campaign_name}</span>
+                                  : col.key === 'toggle' ? null
+                                  : renderCell(col, synth)}
+                              </td>
+                            );
+                          })}
+                          {scrollColumns.map(col => (
+                            <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
+                              {renderCell(col, synth)}
+                            </td>
+                          ))}
+                        </tr>
                       );
                     })}
-                    {scrollColumns.map(col => {
-                      const metric = COLUMN_TO_METRIC[col.key];
-                      const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
-                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
-                      return (
-                        <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
-                          {renderCell(col, row, badgeRules, handleSignalClick)}
-                        </td>
-                      );
-                    })}
-                  </tr>
+                  </Fragment>
                 );
               })}
               {sorted.length === 0 && (
