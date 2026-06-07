@@ -265,26 +265,33 @@ export function ColumnCustomizerSidebar({
             {/* Available metrics by category */}
             <div>
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Available Metrics</p>
-              {Object.entries(groupedAvailable).map(([category, cols]) => (
+              {Object.entries(groupedAvailable).map(([category, subs]) => (
                 <div key={category} className="mb-3">
                   <p className="text-xs font-medium text-foreground mb-1.5 flex items-center gap-1">
                     <span className="text-muted-foreground">▼</span> {category}
                   </p>
-                  <div className="space-y-0.5 pl-2">
-                    {cols.map(col => (
-                      <label
-                        key={col.key}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 cursor-pointer text-xs"
-                      >
-                        <Checkbox
-                          checked={localKeys.includes(col.key)}
-                          onCheckedChange={() => toggleColumn(col.key)}
-                          className="h-3.5 w-3.5"
-                        />
-                        <span>{col.label}</span>
-                      </label>
-                    ))}
-                  </div>
+                  {Object.entries(subs).map(([sub, cols]) => (
+                    <div key={sub} className="mb-2 pl-2">
+                      {sub !== 'General' && (
+                        <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">{sub}</p>
+                      )}
+                      <div className="space-y-0.5 pl-1">
+                        {cols.map(col => (
+                          <label
+                            key={col.key}
+                            className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 cursor-pointer text-xs"
+                          >
+                            <Checkbox
+                              checked={localKeys.includes(col.key)}
+                              onCheckedChange={() => toggleColumn(col.key)}
+                              className="h-3.5 w-3.5"
+                            />
+                            <span>{col.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
