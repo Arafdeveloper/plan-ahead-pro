@@ -192,13 +192,14 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Fetch statuses ONLY for the campaigns that appear in insights (batched by IDs)
-    const campaignStatusMap: Record<string, { effective_status: string; objective: string }> = {}
+    // Fetch full campaign settings (status, objective, budget, bid strategy, schedule)
+    const campaignStatusMap: Record<string, any> = {}
     const uniqueIds = Array.from(new Set(insightsRows.map((r: any) => r.campaign_id).filter(Boolean)))
     for (let i = 0; i < uniqueIds.length; i += 50) {
       const batch = uniqueIds.slice(i, i + 50)
       const url = `https://graph.facebook.com/v21.0/?ids=${batch.join(',')}` +
-        `&fields=id,effective_status,status,objective` +
+        `&fields=id,effective_status,status,objective,buying_type,bid_strategy,` +
+        `daily_budget,lifetime_budget,start_time,stop_time` +
         `&access_token=${connection.access_token}`
       const res: any = await fetchWithRetry(url, 'campaign-status')
       if (res.error) continue
@@ -207,6 +208,13 @@ Deno.serve(async (req) => {
         if (c) campaignStatusMap[id] = {
           effective_status: c.effective_status || c.status || 'UNKNOWN',
           objective: c.objective || '',
+          buying_type: c.buying_type || null,
+          bid_strategy: c.bid_strategy || null,
+          // Meta returns budgets in cents of account currency
+          daily_budget: c.daily_budget ? parseFloat(c.daily_budget) / 100 : null,
+          lifetime_budget: c.lifetime_budget ? parseFloat(c.lifetime_budget) / 100 : null,
+          start_time: c.start_time || null,
+          stop_time: c.stop_time || null,
         }
       }
     }
@@ -241,40 +249,17 @@ Deno.serve(async (req) => {
         source: 'api',
         objective: campaignInfo.objective || row.objective || null,
         effective_status: campaignInfo.effective_status || null,
+        bid_strategy: campaignInfo.bid_strategy || null,
+        buying_type: campaignInfo.buying_type || null,
+        daily_budget: campaignInfo.daily_budget,
+        lifetime_budget: campaignInfo.lifetime_budget,
+        start_time: campaignInfo.start_time,
+        stop_time: campaignInfo.stop_time,
+        // Persist the COMPLETE Meta insights row so the frontend can render any
+        // Ads Manager metric without another schema migration.
         meta_raw: {
+          ...row,
           orders_created: ordersCreated,
-          reach: parseInt(row.reach || '0'),
-          frequency: parseFloat(row.frequency || '0'),
-          unique_clicks: parseInt(row.unique_clicks || '0'),
-          ctr: parseFloat(row.ctr || '0'),
-          unique_ctr: parseFloat(row.unique_ctr || '0'),
-          cpc: parseFloat(row.cpc || '0'),
-          cpm: parseFloat(row.cpm || '0'),
-          cpp: parseFloat(row.cpp || '0'),
-          actions: row.actions || [],
-          action_values: row.action_values || [],
-          cost_per_action_type: row.cost_per_action_type || [],
-          unique_actions: row.unique_actions || [],
-          cost_per_unique_action_type: row.cost_per_unique_action_type || [],
-          website_purchase_roas: row.website_purchase_roas || [],
-          purchase_roas: row.purchase_roas || [],
-          inline_link_clicks: parseInt(row.inline_link_clicks || '0'),
-          inline_link_click_ctr: parseFloat(row.inline_link_click_ctr || '0'),
-          cost_per_inline_link_click: parseFloat(row.cost_per_inline_link_click || '0'),
-          outbound_clicks: row.outbound_clicks || [],
-          outbound_clicks_ctr: row.outbound_clicks_ctr || [],
-          cost_per_outbound_click: row.cost_per_outbound_click || [],
-          video_play_actions: row.video_play_actions || [],
-          video_3_sec_watched_actions: row.video_play_actions || [],
-          video_thruplay_watched_actions: row.video_thruplay_watched_actions || [],
-          video_p25_watched_actions: row.video_p25_watched_actions || [],
-          video_p50_watched_actions: row.video_p50_watched_actions || [],
-          video_p75_watched_actions: row.video_p75_watched_actions || [],
-          video_p100_watched_actions: row.video_p100_watched_actions || [],
-          video_avg_time_watched_actions: row.video_avg_time_watched_actions || [],
-          quality_ranking: row.quality_ranking || null,
-          engagement_rate_ranking: row.engagement_rate_ranking || null,
-          conversion_rate_ranking: row.conversion_rate_ranking || null,
         },
       }
     })
