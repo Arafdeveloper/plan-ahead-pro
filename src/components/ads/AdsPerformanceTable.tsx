@@ -26,12 +26,18 @@ import {
   getCostPerAction,
   getMetaRawValue,
   getPrimaryConversion,
+  BREAKDOWN_OPTIONS,
   type AdColumnDef,
+  type BreakdownOption,
 } from "@/lib/ad-columns";
 import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
 import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
+import { supabase } from "@/integrations/supabase/client";
+import { useDateRange } from "@/contexts/DateRangeContext";
+import { format } from "date-fns";
+import { ChevronRight } from "lucide-react";
 
 
 interface AdsPerformanceTableProps {
