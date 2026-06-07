@@ -540,8 +540,8 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="text-xs gap-1.5">
@@ -557,6 +557,37 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Breakdown selector — mirrors Meta Ads Manager */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                Breakdown: {breakdown ? breakdown.label : "None"}
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-[420px] overflow-y-auto w-56">
+              <DropdownMenuItem onClick={() => selectBreakdown(null)} className={cn(!breakdown && "bg-muted")}>
+                None
+              </DropdownMenuItem>
+              {Array.from(new Set(BREAKDOWN_OPTIONS.map(o => o.category))).map(cat => (
+                <div key={cat}>
+                  <div className="px-2 pt-2 pb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{cat}</div>
+                  {BREAKDOWN_OPTIONS.filter(o => o.category === cat).map(opt => (
+                    <DropdownMenuItem
+                      key={opt.key}
+                      onClick={() => selectBreakdown(opt)}
+                      className={cn(breakdown?.key === opt.key && "bg-muted")}
+                    >
+                      {opt.label}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {breakdownLoading && <span className="text-xs text-muted-foreground">Loading breakdown…</span>}
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={handleExport}>
