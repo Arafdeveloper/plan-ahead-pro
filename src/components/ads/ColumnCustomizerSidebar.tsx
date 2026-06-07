@@ -130,10 +130,13 @@ export function ColumnCustomizerSidebar({
   }, [availableColumns, search]);
 
   const groupedAvailable = useMemo(() => {
-    const groups: Record<string, AdColumnDef[]> = {};
+    // category -> subcategory -> columns
+    const groups: Record<string, Record<string, AdColumnDef[]>> = {};
     for (const col of filteredAvailable) {
-      if (!groups[col.category]) groups[col.category] = [];
-      groups[col.category].push(col);
+      const sub = col.subcategory || 'General';
+      if (!groups[col.category]) groups[col.category] = {};
+      if (!groups[col.category][sub]) groups[col.category][sub] = [];
+      groups[col.category][sub].push(col);
     }
     return groups;
   }, [filteredAvailable]);
