@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { useColumnPresets } from "@/hooks/useColumnPresets";
 import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
@@ -26,12 +26,18 @@ import {
   getCostPerAction,
   getMetaRawValue,
   getPrimaryConversion,
+  BREAKDOWN_OPTIONS,
   type AdColumnDef,
+  type BreakdownOption,
 } from "@/lib/ad-columns";
 import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals";
 import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
+import { supabase } from "@/integrations/supabase/client";
+import { useDateRange } from "@/contexts/DateRangeContext";
+import { format } from "date-fns";
+import { ChevronRight } from "lucide-react";
 
 
 interface AdsPerformanceTableProps {
@@ -77,6 +83,12 @@ function aggregateByCampaign(rows: any[]): any[] {
         campaign_name: row.campaign_name || "Unknown",
         objective: row.objective,
         effective_status: row.effective_status,
+        bid_strategy: row.bid_strategy,
+        buying_type: row.buying_type,
+        daily_budget: row.daily_budget,
+        lifetime_budget: row.lifetime_budget,
+        start_time: row.start_time,
+        stop_time: row.stop_time,
         spend: 0,
         impressions: 0,
         clicks: 0,
@@ -253,6 +265,29 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       break;
   }
 
+  // Settings / text columns sourced directly from the row
+  if (col.format === 'text') {
+    const v = col.rowKey ? row[col.rowKey] : (col.metaRawKey ? mr[col.metaRawKey] : row[col.key]);
+    if (!v) return "—";
+    return <span className="text-xs">{String(v).replace(/_/g, ' ').toLowerCase()}</span>;
+  }
+  if (col.format === 'datetime') {
+    const v = col.rowKey ? row[col.rowKey] : null;
+    if (!v) return "—";
+    try { return <span className="text-xs">{new Date(v).toLocaleDateString()}</span>; }
+    catch { return "—"; }
+  }
+  if (col.format === 'duration_secs') {
+    const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : 0;
+    if (!v) return "—";
+    const s = Math.round(Number(v));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  if (col.format === 'action_value') {
+    const v = getActionValue(mr, col.actionType!);
+    return v > 0 ? formatCurrency(v) : "—";
+  }
+
   switch (col.format) {
     case 'action':
       return formatNumber(getAction(mr, col.actionType!));
@@ -261,19 +296,30 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       return cpa > 0 ? formatCurrency(cpa) : "—";
     }
     case 'currency': {
-      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      const v = col.rowKey ? row[col.rowKey]
+        : col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey)
+        : (row[col.key] || 0);
       return formatCurrency(Number(v) || 0);
     }
     case 'number': {
-      const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
+      const v = col.rowKey ? row[col.rowKey]
+        : col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey)
+        : (row[col.key] || 0);
       if (typeof v !== 'number') return v || "—";
-      // Frequency-style decimal metrics: match Meta Ads Manager (2 decimals)
-      if (col.key === 'frequency') return v.toFixed(2);
+      if (col.key === 'frequency' || col.key === 'aw_frequency') return v.toFixed(2);
       return formatNumber(Math.round(v));
     }
     case 'percent': {
       const v = col.metaRawKey ? getMetaRawValue(mr, col.metaRawKey) : (row[col.key] || 0);
       return formatPercent(Number(v) || 0);
+    }
+    case 'roas': {
+      // Generic ROAS column (Website Purchase ROAS, Mobile App ROAS)
+      let val = 0;
+      if (col.key === 'website_purchase_roas') val = parseFloat(mr.website_purchase_roas?.[0]?.value || '0');
+      else if (col.key === 'mobile_app_purchase_roas') val = parseFloat(mr.mobile_app_purchase_roas?.[0]?.value || '0');
+      else val = row.spend > 0 ? row.revenue / row.spend : 0;
+      return val > 0 ? <span className="font-medium">{val.toFixed(2) + "x"}</span> : "—";
     }
     case 'ranking': {
       const v = col.metaRawKey ? mr[col.metaRawKey] : null;
@@ -336,10 +382,69 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [detailRow, setDetailRow] = useState<any | null>(null);
   const [detailSignal, setDetailSignal] = useState<any | null>(null);
 
+  // Breakdown state
+  const { from, to } = useDateRange();
+  const [breakdown, setBreakdown] = useState<BreakdownOption | null>(null);
+  const [breakdownLoading, setBreakdownLoading] = useState(false);
+  const [breakdownRows, setBreakdownRows] = useState<any[]>([]);
+  const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
+
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
   };
+
+  const selectBreakdown = async (opt: BreakdownOption | null) => {
+    setBreakdown(opt);
+    setBreakdownRows([]);
+    setExpandedCampaigns(new Set());
+    if (!opt || !workspaceId) return;
+    setBreakdownLoading(true);
+    try {
+      const since = format(from, "yyyy-MM-dd");
+      const until = format(to, "yyyy-MM-dd");
+      const { data: result, error } = await supabase.functions.invoke("facebook-sync-breakdown", {
+        body: {
+          workspace_id: workspaceId,
+          breakdown_key: opt.key,
+          since, until,
+          ...(opt.timeIncrement ? { time_increment: opt.timeIncrement } : {}),
+        },
+      });
+      if (error) throw error;
+      // After sync, read from db
+      const { data: rows } = await supabase
+        .from("ad_breakdown_metrics")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .eq("breakdown_key", opt.key)
+        .eq("date_from", since)
+        .eq("date_to", until);
+      setBreakdownRows(rows || []);
+    } catch (e) {
+      console.error("breakdown load failed", e);
+    } finally {
+      setBreakdownLoading(false);
+    }
+  };
+
+  const toggleCampaignExpand = (id: string) => {
+    setExpandedCampaigns(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const breakdownByCampaign = useMemo(() => {
+    const map = new Map<string, any[]>();
+    for (const r of breakdownRows) {
+      const cid = r.campaign_id || "account";
+      if (!map.has(cid)) map.set(cid, []);
+      map.get(cid)!.push(r);
+    }
+    return map;
+  }, [breakdownRows]);
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
 
@@ -435,8 +540,8 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="text-xs gap-1.5">
@@ -452,6 +557,37 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Breakdown selector — mirrors Meta Ads Manager */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                Breakdown: {breakdown ? breakdown.label : "None"}
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-[420px] overflow-y-auto w-56">
+              <DropdownMenuItem onClick={() => selectBreakdown(null)} className={cn(!breakdown && "bg-muted")}>
+                None
+              </DropdownMenuItem>
+              {Array.from(new Set(BREAKDOWN_OPTIONS.map(o => o.category))).map(cat => (
+                <div key={cat}>
+                  <div className="px-2 pt-2 pb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{cat}</div>
+                  {BREAKDOWN_OPTIONS.filter(o => o.category === cat).map(opt => (
+                    <DropdownMenuItem
+                      key={opt.key}
+                      onClick={() => selectBreakdown(opt)}
+                      className={cn(breakdown?.key === opt.key && "bg-muted")}
+                    >
+                      {opt.label}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {breakdownLoading && <span className="text-xs text-muted-foreground">Loading breakdown…</span>}
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={handleExport}>
@@ -515,46 +651,95 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                 const isSelected = selectedRows.has(rowId);
                 const signal = getRowSignal(row, badgeRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
+                const bdRows = breakdown ? (breakdownByCampaign.get(rowId) || []) : [];
+                const isExpanded = expandedCampaigns.has(rowId);
                 return (
-                  <tr
-                    key={rowId + idx}
-                    className={cn(
-                      "border-b border-border last:border-0 transition-colors",
-                      isSelected ? "bg-primary/5" : "hover:bg-muted/50"
-                    )}
-                    style={{
-                      borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
-                    }}
-                  >
-                    <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => toggleRow(rowId)}
-                        className="h-3.5 w-3.5"
-                      />
-                    </td>
-                    {stickyColumns.map((col, i) => {
-                      const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
-                      const metric = COLUMN_TO_METRIC[col.key];
-                      const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
-                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
+                  <Fragment key={rowId + idx}>
+                    <tr
+                      className={cn(
+                        "border-b border-border last:border-0 transition-colors",
+                        isSelected ? "bg-primary/5" : "hover:bg-muted/50"
+                      )}
+                      style={{
+                        borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
+                      }}
+                    >
+                      <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
+                        <div className="flex items-center gap-1">
+                          {breakdown && bdRows.length > 0 && (
+                            <button
+                              onClick={() => toggleCampaignExpand(rowId)}
+                              className="p-0.5 hover:bg-muted rounded"
+                              title="Toggle breakdown"
+                            >
+                              <ChevronRight className={cn("h-3 w-3 transition-transform", isExpanded && "rotate-90")} />
+                            </button>
+                          )}
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={() => toggleRow(rowId)}
+                            className="h-3.5 w-3.5"
+                          />
+                        </div>
+                      </td>
+                      {stickyColumns.map((col, i) => {
+                        const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                        const metric = COLUMN_TO_METRIC[col.key];
+                        const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
+                        const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
+                        return (
+                          <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
+                           {renderCell(col, row, badgeRules, handleSignalClick)}
+                          </td>
+                        );
+                      })}
+                      {scrollColumns.map(col => {
+                        const metric = COLUMN_TO_METRIC[col.key];
+                        const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
+                        const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
+                        return (
+                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
+                            {renderCell(col, row, badgeRules, handleSignalClick)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {isExpanded && bdRows.map((bd, j) => {
+                      // Build a synthetic "row" so renderCell works against this breakdown.
+                      const mr = bd.meta_raw || {};
+                      const synth = {
+                        campaign_id: row.campaign_id,
+                        campaign_name: Object.values(bd.breakdown_value || {}).join(' · ') || '—',
+                        objective: row.objective,
+                        spend: parseFloat(mr.spend || '0'),
+                        impressions: parseInt(mr.impressions || '0'),
+                        clicks: parseInt(mr.clicks || '0'),
+                        revenue: parseFloat(mr.action_values?.find((a: any) => a.action_type === 'purchase')?.value || '0'),
+                        meta_raw: mr,
+                      };
                       return (
-                        <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
-                         {renderCell(col, row, badgeRules, handleSignalClick)}
-                        </td>
+                        <tr key={`bd-${rowId}-${j}`} className="bg-muted/20 text-xs">
+                          <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border"></td>
+                          {stickyColumns.map((col, i) => {
+                            const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                            return (
+                              <td key={col.key} className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border pl-6 italic text-muted-foreground" style={{ left: leftOffset }}>
+                                {col.key === 'campaign_name'
+                                  ? <span>↳ {synth.campaign_name}</span>
+                                  : col.key === 'toggle' ? null
+                                  : renderCell(col, synth)}
+                              </td>
+                            );
+                          })}
+                          {scrollColumns.map(col => (
+                            <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
+                              {renderCell(col, synth)}
+                            </td>
+                          ))}
+                        </tr>
                       );
                     })}
-                    {scrollColumns.map(col => {
-                      const metric = COLUMN_TO_METRIC[col.key];
-                      const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
-                      const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
-                      return (
-                        <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
-                          {renderCell(col, row, badgeRules, handleSignalClick)}
-                        </td>
-                      );
-                    })}
-                  </tr>
+                  </Fragment>
                 );
               })}
               {sorted.length === 0 && (
