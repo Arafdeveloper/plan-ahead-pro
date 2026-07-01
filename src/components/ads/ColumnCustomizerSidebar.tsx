@@ -115,6 +115,9 @@ export function ColumnCustomizerSidebar({
   onSelectPreset,
   onSavePreset,
   onDeletePreset,
+  customMetrics = [],
+  onCreateCustomMetric,
+  onDeleteCustomMetric,
 }: ColumnCustomizerSidebarProps) {
   const [localKeys, setLocalKeys] = useState<string[]>(selectedKeys);
   const [search, setSearch] = useState("");
