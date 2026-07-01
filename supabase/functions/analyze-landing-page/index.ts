@@ -37,8 +37,12 @@ async function runPageSpeed(url: string) {
   try {
     const r = await fetch(
       `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance`,
+      { signal: AbortSignal.timeout(35000) },
     );
-    if (!r.ok) return null;
+    if (!r.ok) {
+      console.log('PageSpeed non-ok', r.status);
+      return null;
+    }
     const j = await r.json();
     const audits = j.lighthouseResult?.audits ?? {};
     return {
@@ -48,7 +52,8 @@ async function runPageSpeed(url: string) {
       cls: audits['cumulative-layout-shift']?.numericValue ?? null,
       tbt_ms: audits['total-blocking-time']?.numericValue ?? null,
     };
-  } catch {
+  } catch (e) {
+    console.log('PageSpeed error', (e as Error).message);
     return null;
   }
 }
