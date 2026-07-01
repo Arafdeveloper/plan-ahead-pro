@@ -304,10 +304,61 @@ export function ColumnCustomizerSidebar({
               </DndContext>
             </div>
 
+            {/* Custom Metrics */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Custom Metrics
+                </p>
+                {onCreateCustomMetric && (
+                  <button
+                    onClick={() => setShowCreateCustom(true)}
+                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                  >
+                    <Plus className="h-3 w-3" /> Create
+                  </button>
+                )}
+              </div>
+              {customMetrics.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground pl-1 mb-2">
+                  Build your own by combining two metrics (e.g. Revenue ÷ Purchases).
+                </p>
+              ) : (
+                <div className="space-y-0.5 pl-1 mb-2">
+                  {customMetrics.map(m => {
+                    const key = `custom_${m.id}`;
+                    return (
+                      <div key={m.id} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 text-xs group">
+                        <Checkbox
+                          checked={localKeys.includes(key)}
+                          onCheckedChange={() => toggleColumn(key)}
+                          className="h-3.5 w-3.5"
+                        />
+                        <span className="flex-1 truncate">{m.name}</span>
+                        <span className="text-[10px] text-muted-foreground">{m.a} {m.op} {m.b}</span>
+                        {onDeleteCustomMetric && (
+                          <button
+                            onClick={() => {
+                              onDeleteCustomMetric(m.id);
+                              setLocalKeys(prev => prev.filter(k => k !== key));
+                            }}
+                            className="p-0.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                            title="Delete custom metric"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Available metrics by category */}
             <div>
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Available Metrics</p>
-              {Object.entries(groupedAvailable).map(([category, subs]) => (
+              {Object.entries(groupedAvailable).filter(([cat]) => cat !== 'Custom Metrics').map(([category, subs]) => (
                 <div key={category} className="mb-3">
                   <p className="text-xs font-medium text-foreground mb-1.5 flex items-center gap-1">
                     <span className="text-muted-foreground">▼</span> {category}
