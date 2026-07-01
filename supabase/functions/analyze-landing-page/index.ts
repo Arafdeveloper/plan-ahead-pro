@@ -36,15 +36,15 @@ interface Report {
 
 const PAGESPEED_API_KEY = Deno.env.get('GOOGLE_PAGESPEED_API_KEY');
 
-async function runPageSpeed(url: string) {
+async function runPageSpeed(url: string, strategy: 'mobile' | 'desktop' = 'mobile') {
   try {
     const keyParam = PAGESPEED_API_KEY ? `&key=${PAGESPEED_API_KEY}` : '';
     const r = await fetch(
-      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance${keyParam}`,
+      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=${strategy}&category=performance${keyParam}`,
       { signal: AbortSignal.timeout(45000) },
     );
     if (!r.ok) {
-      console.log('PageSpeed non-ok', r.status);
+      console.log('PageSpeed non-ok', strategy, r.status);
       return null;
     }
     const j = await r.json();
@@ -57,7 +57,7 @@ async function runPageSpeed(url: string) {
       tbt_ms: audits['total-blocking-time']?.numericValue ?? null,
     };
   } catch (e) {
-    console.log('PageSpeed error', (e as Error).message);
+    console.log('PageSpeed error', strategy, (e as Error).message);
     return null;
   }
 }
