@@ -418,6 +418,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     saveAsPreset,
     deletePreset,
   } = useColumnPresets(workspaceId);
+  const { metrics: customMetrics, addMetric: addCustomMetric, deleteMetric: deleteCustomMetric } = useCustomMetrics(workspaceId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
   const [sortAsc, setSortAsc] = useState(false);
