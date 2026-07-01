@@ -106,6 +106,8 @@ export type Database = {
           ad_name: string | null
           ad_set_id: string | null
           ad_set_name: string | null
+          adset_id: string | null
+          adset_name: string | null
           bid_strategy: string | null
           buying_type: string | null
           campaign_id: string | null
@@ -114,12 +116,14 @@ export type Database = {
           conversions: number
           cpa: number | null
           created_at: string
+          creative_thumb_url: string | null
           ctr: number | null
           daily_budget: number | null
           date: string
           effective_status: string | null
           id: string
           impressions: number
+          level: string
           lifetime_budget: number | null
           meta_raw: Json | null
           objective: string | null
@@ -139,6 +143,8 @@ export type Database = {
           ad_name?: string | null
           ad_set_id?: string | null
           ad_set_name?: string | null
+          adset_id?: string | null
+          adset_name?: string | null
           bid_strategy?: string | null
           buying_type?: string | null
           campaign_id?: string | null
@@ -147,12 +153,14 @@ export type Database = {
           conversions?: number
           cpa?: number | null
           created_at?: string
+          creative_thumb_url?: string | null
           ctr?: number | null
           daily_budget?: number | null
           date: string
           effective_status?: string | null
           id?: string
           impressions?: number
+          level?: string
           lifetime_budget?: number | null
           meta_raw?: Json | null
           objective?: string | null
@@ -172,6 +180,8 @@ export type Database = {
           ad_name?: string | null
           ad_set_id?: string | null
           ad_set_name?: string | null
+          adset_id?: string | null
+          adset_name?: string | null
           bid_strategy?: string | null
           buying_type?: string | null
           campaign_id?: string | null
@@ -180,12 +190,14 @@ export type Database = {
           conversions?: number
           cpa?: number | null
           created_at?: string
+          creative_thumb_url?: string | null
           ctr?: number | null
           daily_budget?: number | null
           date?: string
           effective_status?: string | null
           id?: string
           impressions?: number
+          level?: string
           lifetime_budget?: number | null
           meta_raw?: Json | null
           objective?: string | null
