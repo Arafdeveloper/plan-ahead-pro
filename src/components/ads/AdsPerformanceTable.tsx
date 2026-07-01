@@ -365,6 +365,19 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
 
 function getCellNumericValue(col: AdColumnDef, row: any): number {
   const mr = row.meta_raw || {};
+  if (col.format === 'custom' && col.formula) {
+    const aCol = getColumnDef(col.formula.a);
+    const bCol = getColumnDef(col.formula.b);
+    if (!aCol || !bCol) return 0;
+    const a = getCellNumericValue(aCol, row);
+    const b = getCellNumericValue(bCol, row);
+    switch (col.formula.op) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b !== 0 ? a / b : 0;
+    }
+  }
   switch (col.key) {
     case 'spend': return row.spend;
     case 'impressions': return row.impressions;
@@ -381,7 +394,9 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
   }
   if (col.format === 'action') return getAction(mr, col.actionType!);
   if (col.format === 'cost_per_action') return getCostPerAction(mr, col.actionType!);
+  if (col.format === 'action_value') return getActionValue(mr, col.actionType!);
   if (col.metaRawKey) return Number(getMetaRawValue(mr, col.metaRawKey)) || 0;
+  if (col.rowKey) return Number(row[col.rowKey]) || 0;
   return Number(row[col.key]) || 0;
 }
 
