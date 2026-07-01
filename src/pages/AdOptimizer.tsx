@@ -157,6 +157,7 @@ export default function AdOptimizer() {
             hasData={croData.hasData}
           />
         )}
+        {activeTab === "landing" && <LandingPageTab />}
       </div>
     </div>
   );
