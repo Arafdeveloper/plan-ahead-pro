@@ -111,20 +111,40 @@ function ReportView({ audit }: { audit: LandingAudit }) {
         {/* Speed */}
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Zap className="h-4 w-4" style={{ color: scoreColor(audit.performance_score ?? 0) }} />
-              <h4 className="text-sm font-semibold">Page Speed</h4>
-              <span className="ml-auto text-sm font-semibold">{audit.performance_score ?? "—"}/100</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-              <div><span className="text-muted-foreground">LCP:</span> {fmtMs(audit.lcp_ms)}</div>
-              <div><span className="text-muted-foreground">FCP:</span> {fmtMs(audit.fcp_ms)}</div>
-              <div><span className="text-muted-foreground">CLS:</span> {audit.cls?.toFixed(3) ?? "—"}</div>
-              <div><span className="text-muted-foreground">TBT:</span> {fmtMs(audit.tbt_ms)}</div>
-            </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              <span className="font-medium text-foreground">Bottleneck:</span> {r.speed?.biggest_bottleneck ?? "—"}
-            </p>
+            {(() => {
+              const displayScore = audit.performance_score ?? r.speed?.score ?? null;
+              const hasMetrics = audit.lcp_ms != null || audit.fcp_ms != null || audit.cls != null || audit.tbt_ms != null;
+              return (
+                <>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Zap className="h-4 w-4" style={{ color: scoreColor(displayScore ?? 0) }} />
+                    <h4 className="text-sm font-semibold">Page Speed</h4>
+                    <span className="ml-auto text-sm font-semibold">{displayScore ?? "—"}/100</span>
+                  </div>
+                  {hasMetrics ? (
+                    <div className="grid grid-cols-2 gap-2 text-xs mb-3">
+                      <div><span className="text-muted-foreground">LCP:</span> {fmtMs(audit.lcp_ms)}</div>
+                      <div><span className="text-muted-foreground">FCP:</span> {fmtMs(audit.fcp_ms)}</div>
+                      <div><span className="text-muted-foreground">CLS:</span> {audit.cls?.toFixed(3) ?? "—"}</div>
+                      <div><span className="text-muted-foreground">TBT:</span> {fmtMs(audit.tbt_ms)}</div>
+                    </div>
+                  ) : (
+                    <div className="text-xs text-foreground/70 space-y-1 mb-3">
+                      <div><span className="text-muted-foreground">LCP:</span> {r.speed?.lcp_verdict ?? "—"}</div>
+                      <div><span className="text-muted-foreground">CLS:</span> {r.speed?.cls_verdict ?? "—"}</div>
+                    </div>
+                  )}
+                  <p className="text-xs text-foreground/80 leading-relaxed">
+                    <span className="font-medium text-foreground">Bottleneck:</span> {r.speed?.biggest_bottleneck ?? "—"}
+                  </p>
+                  {r.speed?.suggestions?.length > 0 && (
+                    <ul className="text-xs text-foreground/80 mt-2 list-disc pl-4 space-y-0.5">
+                      {r.speed.suggestions.slice(0, 3).map((s, i) => <li key={i}>{s}</li>)}
+                    </ul>
+                  )}
+                </>
+              );
+            })()}
           </CardContent>
         </Card>
 
