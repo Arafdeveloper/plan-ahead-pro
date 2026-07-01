@@ -401,6 +401,11 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
   const [expandedAdsets, setExpandedAdsets] = useState<Set<string>>(new Set());
 
+  // Hierarchical view state (Meta Ads Manager style)
+  const [viewLevel, setViewLevel] = useState<'campaign' | 'adset' | 'ad'>('campaign');
+  const [campaignFilter, setCampaignFilter] = useState<{ id: string; name: string } | null>(null);
+  const [adsetFilter, setAdsetFilter] = useState<{ id: string; name: string } | null>(null);
+
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
