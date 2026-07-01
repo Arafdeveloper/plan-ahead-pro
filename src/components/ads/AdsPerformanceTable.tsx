@@ -696,7 +696,51 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                 const signal = getRowSignal(row, badgeRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
                 const bdRows = breakdown ? (breakdownByCampaign.get(rowId) || []) : [];
+                const adsets = !breakdown ? (adsetsByCampaign.get(rowId) || []) : [];
                 const isExpanded = expandedCampaigns.has(rowId);
+                const canExpand = breakdown ? bdRows.length > 0 : adsets.length > 0;
+
+                // Renders a nested row (adset / ad / breakdown) using the same columns.
+                const renderNested = (
+                  synth: any,
+                  key: string,
+                  depth: number,
+                  chevron?: React.ReactNode,
+                ) => (
+                  <tr key={key} className="bg-muted/20 text-xs border-b border-border/50">
+                    <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border">
+                      <div className="flex items-center gap-1" style={{ paddingLeft: depth * 12 }}>
+                        {chevron}
+                      </div>
+                    </td>
+                    {stickyColumns.map((col, i) => {
+                      const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      return (
+                        <td
+                          key={col.key}
+                          className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border text-muted-foreground"
+                          style={{ left: leftOffset }}
+                        >
+                          {col.key === 'campaign_name' ? (
+                            <div className="flex items-center gap-2" style={{ paddingLeft: depth * 10 }}>
+                              {synth.creative_thumb_url && (
+                                <img src={synth.creative_thumb_url} alt="" className="h-6 w-6 rounded object-cover shrink-0" />
+                              )}
+                              <span className="truncate" title={synth.campaign_name}>↳ {synth.campaign_name}</span>
+                            </div>
+                          ) : col.key === 'toggle' ? null
+                            : renderCell(col, synth)}
+                        </td>
+                      );
+                    })}
+                    {scrollColumns.map(col => (
+                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
+                        {renderCell(col, synth)}
+                      </td>
+                    ))}
+                  </tr>
+                );
+
                 return (
                   <Fragment key={rowId + idx}>
                     <tr
@@ -710,15 +754,15 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     >
                       <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
                         <div className="flex items-center gap-1">
-                          {breakdown && bdRows.length > 0 && (
+                          {canExpand ? (
                             <button
                               onClick={() => toggleCampaignExpand(rowId)}
                               className="p-0.5 hover:bg-muted rounded"
-                              title="Toggle breakdown"
+                              title={breakdown ? "Toggle breakdown" : "Show ad sets"}
                             >
                               <ChevronRight className={cn("h-3 w-3 transition-transform", isExpanded && "rotate-90")} />
                             </button>
-                          )}
+                          ) : <span className="w-4" />}
                           <Checkbox
                             checked={isSelected}
                             onCheckedChange={() => toggleRow(rowId)}
@@ -748,8 +792,9 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         );
                       })}
                     </tr>
-                    {isExpanded && bdRows.map((bd, j) => {
-                      // Build a synthetic "row" so renderCell works against this breakdown.
+
+                    {/* Breakdown rows (when a breakdown is selected) */}
+                    {isExpanded && breakdown && bdRows.map((bd, j) => {
                       const mr = bd.meta_raw || {};
                       const synth = {
                         campaign_id: row.campaign_id,
@@ -761,26 +806,28 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         revenue: parseFloat(mr.action_values?.find((a: any) => a.action_type === 'purchase')?.value || '0'),
                         meta_raw: mr,
                       };
+                      return renderNested(synth, `bd-${rowId}-${j}`, 1);
+                    })}
+
+                    {/* Ad set + Ad drill-down (no breakdown) */}
+                    {isExpanded && !breakdown && adsets.map((adset) => {
+                      const adsetId = adset.campaign_id;
+                      const ads = adsByAdset.get(adsetId) || [];
+                      const isAdsetOpen = expandedAdsets.has(adsetId);
+                      const chevron = ads.length > 0 ? (
+                        <button
+                          onClick={() => toggleAdsetExpand(adsetId)}
+                          className="p-0.5 hover:bg-muted rounded"
+                          title="Show ads"
+                        >
+                          <ChevronRight className={cn("h-3 w-3 transition-transform", isAdsetOpen && "rotate-90")} />
+                        </button>
+                      ) : <span className="w-4" />;
                       return (
-                        <tr key={`bd-${rowId}-${j}`} className="bg-muted/20 text-xs">
-                          <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border"></td>
-                          {stickyColumns.map((col, i) => {
-                            const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
-                            return (
-                              <td key={col.key} className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border pl-6 italic text-muted-foreground" style={{ left: leftOffset }}>
-                                {col.key === 'campaign_name'
-                                  ? <span>↳ {synth.campaign_name}</span>
-                                  : col.key === 'toggle' ? null
-                                  : renderCell(col, synth)}
-                              </td>
-                            );
-                          })}
-                          {scrollColumns.map(col => (
-                            <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
-                              {renderCell(col, synth)}
-                            </td>
-                          ))}
-                        </tr>
+                        <Fragment key={`as-${adsetId}`}>
+                          {renderNested(adset, `as-${adsetId}`, 1, chevron)}
+                          {isAdsetOpen && ads.map((ad) => renderNested(ad, `ad-${ad.campaign_id}`, 2))}
+                        </Fragment>
                       );
                     })}
                   </Fragment>
