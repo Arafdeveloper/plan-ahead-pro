@@ -1,12 +1,13 @@
 import { useState, useMemo, useEffect } from "react";
-import { X, Search, GripVertical, Lock, RotateCcw, Save, Trash2 } from "lucide-react";
+import { X, Search, GripVertical, Lock, RotateCcw, Save, Trash2, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ALL_COLUMNS, DEFAULT_COLUMN_KEYS, getCategories, type AdColumnDef } from "@/lib/ad-columns";
+import { ALL_COLUMNS, DEFAULT_COLUMN_KEYS, getAllColumns, type AdColumnDef } from "@/lib/ad-columns";
 import { cn } from "@/lib/utils";
 import type { SavedPreset } from "@/hooks/useColumnPresets";
+import type { CustomMetric } from "@/hooks/useCustomMetrics";
 import {
   DndContext,
   closestCenter,
@@ -30,6 +31,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface ColumnCustomizerSidebarProps {
   open: boolean;
@@ -41,6 +49,9 @@ interface ColumnCustomizerSidebarProps {
   onSelectPreset?: (preset: SavedPreset) => void;
   onSavePreset?: (name: string, keys: string[]) => void;
   onDeletePreset?: (presetId: string) => void;
+  customMetrics?: CustomMetric[];
+  onCreateCustomMetric?: (m: Omit<CustomMetric, "id">) => string;
+  onDeleteCustomMetric?: (id: string) => void;
 }
 
 function SortableColumnItem({
