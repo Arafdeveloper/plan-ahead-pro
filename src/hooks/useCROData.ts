@@ -301,6 +301,7 @@ export function useCROData(): CROData & { refetch: () => void } {
           .from("ad_metrics")
           .select("*")
           .eq("workspace_id", wsId)
+          .eq("level", "campaign")
           .gte("date", fromStr)
           .lte("date", toStr)
           .order("date", { ascending: false })
