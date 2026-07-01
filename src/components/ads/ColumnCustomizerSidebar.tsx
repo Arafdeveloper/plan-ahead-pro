@@ -1,12 +1,13 @@
 import { useState, useMemo, useEffect } from "react";
-import { X, Search, GripVertical, Lock, RotateCcw, Save, Trash2 } from "lucide-react";
+import { X, Search, GripVertical, Lock, RotateCcw, Save, Trash2, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ALL_COLUMNS, DEFAULT_COLUMN_KEYS, getCategories, type AdColumnDef } from "@/lib/ad-columns";
+import { ALL_COLUMNS, DEFAULT_COLUMN_KEYS, getAllColumns, type AdColumnDef } from "@/lib/ad-columns";
 import { cn } from "@/lib/utils";
 import type { SavedPreset } from "@/hooks/useColumnPresets";
+import type { CustomMetric } from "@/hooks/useCustomMetrics";
 import {
   DndContext,
   closestCenter,
@@ -30,6 +31,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface ColumnCustomizerSidebarProps {
   open: boolean;
@@ -41,6 +49,9 @@ interface ColumnCustomizerSidebarProps {
   onSelectPreset?: (preset: SavedPreset) => void;
   onSavePreset?: (name: string, keys: string[]) => void;
   onDeletePreset?: (presetId: string) => void;
+  customMetrics?: CustomMetric[];
+  onCreateCustomMetric?: (m: Omit<CustomMetric, "id">) => string;
+  onDeleteCustomMetric?: (id: string) => void;
 }
 
 function SortableColumnItem({
@@ -104,11 +115,22 @@ export function ColumnCustomizerSidebar({
   onSelectPreset,
   onSavePreset,
   onDeletePreset,
+  customMetrics = [],
+  onCreateCustomMetric,
+  onDeleteCustomMetric,
 }: ColumnCustomizerSidebarProps) {
   const [localKeys, setLocalKeys] = useState<string[]>(selectedKeys);
   const [search, setSearch] = useState("");
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [savePresetName, setSavePresetName] = useState("");
+
+  // Create custom metric dialog state
+  const [showCreateCustom, setShowCreateCustom] = useState(false);
+  const [cmName, setCmName] = useState("");
+  const [cmA, setCmA] = useState<string>("spend");
+  const [cmOp, setCmOp] = useState<"+" | "-" | "*" | "/">("/");
+  const [cmB, setCmB] = useState<string>("clicks");
+  const [cmFormat, setCmFormat] = useState<"number" | "currency" | "percent">("number");
 
   // Sync when opened
   useEffect(() => {
@@ -120,8 +142,18 @@ export function ColumnCustomizerSidebar({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const selectedColumns = localKeys.map(k => ALL_COLUMNS.find(c => c.key === k)).filter(Boolean) as AdColumnDef[];
-  const availableColumns = ALL_COLUMNS.filter(c => c.category !== 'default' && !localKeys.includes(c.key));
+  const allCols = getAllColumns();
+  const selectedColumns = localKeys.map(k => allCols.find(c => c.key === k)).filter(Boolean) as AdColumnDef[];
+  const availableColumns = allCols.filter(c => c.category !== 'default' && !localKeys.includes(c.key));
+
+  // Numeric columns eligible as operands for custom formulas
+  const operandOptions = useMemo(
+    () => allCols.filter(c =>
+      !c.isCustom &&
+      ['number', 'currency', 'percent', 'roas', 'action', 'action_value', 'cost_per_action'].includes(c.format)
+    ),
+    [allCols]
+  );
 
   const filteredAvailable = useMemo(() => {
     if (!search) return availableColumns;
@@ -143,7 +175,7 @@ export function ColumnCustomizerSidebar({
 
   const toggleColumn = (key: string) => {
     if (localKeys.includes(key)) {
-      const col = ALL_COLUMNS.find(c => c.key === key);
+      const col = allCols.find(c => c.key === key);
       if (col?.locked) return;
       setLocalKeys(prev => prev.filter(k => k !== key));
     } else {
@@ -152,7 +184,7 @@ export function ColumnCustomizerSidebar({
   };
 
   const removeColumn = (key: string) => {
-    const col = ALL_COLUMNS.find(c => c.key === key);
+    const col = allCols.find(c => c.key === key);
     if (col?.locked) return;
     setLocalKeys(prev => prev.filter(k => k !== key));
   };
@@ -164,9 +196,8 @@ export function ColumnCustomizerSidebar({
     const oldIndex = localKeys.indexOf(active.id as string);
     const newIndex = localKeys.indexOf(over.id as string);
 
-    // Don't allow moving locked columns or moving past them
-    const activeCol = ALL_COLUMNS.find(c => c.key === active.id);
-    const overCol = ALL_COLUMNS.find(c => c.key === over.id);
+    const activeCol = allCols.find(c => c.key === active.id);
+    const overCol = allCols.find(c => c.key === over.id);
     if (activeCol?.locked || overCol?.locked) return;
 
     setLocalKeys(prev => arrayMove(prev, oldIndex, newIndex));
@@ -180,6 +211,17 @@ export function ColumnCustomizerSidebar({
     onSavePreset?.(savePresetName.trim(), localKeys);
     setShowSaveDialog(false);
     setSavePresetName("");
+  };
+
+  const handleCreateCustom = () => {
+    if (!cmName.trim() || !cmA || !cmB || !onCreateCustomMetric) return;
+    const newKey = onCreateCustomMetric({
+      name: cmName.trim(), a: cmA, op: cmOp, b: cmB, outputFormat: cmFormat,
+    });
+    // Auto-add to visible columns
+    setLocalKeys(prev => prev.includes(newKey) ? prev : [...prev, newKey]);
+    setShowCreateCustom(false);
+    setCmName("");
   };
 
   if (!open) return null;
@@ -262,10 +304,61 @@ export function ColumnCustomizerSidebar({
               </DndContext>
             </div>
 
+            {/* Custom Metrics */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Custom Metrics
+                </p>
+                {onCreateCustomMetric && (
+                  <button
+                    onClick={() => setShowCreateCustom(true)}
+                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                  >
+                    <Plus className="h-3 w-3" /> Create
+                  </button>
+                )}
+              </div>
+              {customMetrics.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground pl-1 mb-2">
+                  Build your own by combining two metrics (e.g. Revenue ÷ Purchases).
+                </p>
+              ) : (
+                <div className="space-y-0.5 pl-1 mb-2">
+                  {customMetrics.map(m => {
+                    const key = `custom_${m.id}`;
+                    return (
+                      <div key={m.id} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 text-xs group">
+                        <Checkbox
+                          checked={localKeys.includes(key)}
+                          onCheckedChange={() => toggleColumn(key)}
+                          className="h-3.5 w-3.5"
+                        />
+                        <span className="flex-1 truncate">{m.name}</span>
+                        <span className="text-[10px] text-muted-foreground">{m.a} {m.op} {m.b}</span>
+                        {onDeleteCustomMetric && (
+                          <button
+                            onClick={() => {
+                              onDeleteCustomMetric(m.id);
+                              setLocalKeys(prev => prev.filter(k => k !== key));
+                            }}
+                            className="p-0.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                            title="Delete custom metric"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Available metrics by category */}
             <div>
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Available Metrics</p>
-              {Object.entries(groupedAvailable).map(([category, subs]) => (
+              {Object.entries(groupedAvailable).filter(([cat]) => cat !== 'Custom Metrics').map(([category, subs]) => (
                 <div key={category} className="mb-3">
                   <p className="text-xs font-medium text-foreground mb-1.5 flex items-center gap-1">
                     <span className="text-muted-foreground">▼</span> {category}
@@ -335,6 +428,72 @@ export function ColumnCustomizerSidebar({
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setShowSaveDialog(false)}>Cancel</Button>
               <Button size="sm" onClick={handleSavePreset} disabled={!savePresetName.trim()}>Save Preset</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Custom Metric Dialog */}
+      <Dialog open={showCreateCustom} onOpenChange={setShowCreateCustom}>
+        <DialogContent className="sm:max-w-md z-[60]">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Create Custom Metric</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Name</label>
+              <Input
+                placeholder="e.g. Revenue per Purchase"
+                value={cmName}
+                onChange={e => setCmName(e.target.value)}
+                className="text-sm mt-1"
+                autoFocus
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Formula</label>
+              <div className="grid grid-cols-[1fr_auto_1fr] gap-2 mt-1">
+                <Select value={cmA} onValueChange={setCmA}>
+                  <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-64 z-[70]">
+                    {operandOptions.map(c => (
+                      <SelectItem key={c.key} value={c.key} className="text-xs">{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={cmOp} onValueChange={(v) => setCmOp(v as any)}>
+                  <SelectTrigger className="text-xs h-9 w-16"><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[70]">
+                    <SelectItem value="+">+</SelectItem>
+                    <SelectItem value="-">−</SelectItem>
+                    <SelectItem value="*">×</SelectItem>
+                    <SelectItem value="/">÷</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={cmB} onValueChange={setCmB}>
+                  <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-64 z-[70]">
+                    {operandOptions.map(c => (
+                      <SelectItem key={c.key} value={c.key} className="text-xs">{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Format</label>
+              <Select value={cmFormat} onValueChange={(v) => setCmFormat(v as any)}>
+                <SelectTrigger className="text-xs h-9 mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent className="z-[70]">
+                  <SelectItem value="number">Number</SelectItem>
+                  <SelectItem value="currency">Currency ($)</SelectItem>
+                  <SelectItem value="percent">Percent (×100)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Button variant="outline" size="sm" onClick={() => setShowCreateCustom(false)}>Cancel</Button>
+              <Button size="sm" onClick={handleCreateCustom} disabled={!cmName.trim()}>Create</Button>
             </div>
           </div>
         </DialogContent>

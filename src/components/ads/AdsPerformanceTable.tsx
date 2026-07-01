@@ -34,6 +34,7 @@ import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals
 import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
+import { useCustomMetrics } from "@/hooks/useCustomMetrics";
 import { supabase } from "@/integrations/supabase/client";
 import { useDateRange } from "@/contexts/DateRangeContext";
 import { format } from "date-fns";
@@ -357,6 +358,14 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       if (!v) return "—";
       return `${Math.round(Number(v))}s`;
     }
+    case 'custom': {
+      const v = getCellNumericValue(col, row);
+      if (!isFinite(v) || v === 0) return "—";
+      const fmt = col.formula?.outputFormat || 'number';
+      if (fmt === 'currency') return formatCurrency(v);
+      if (fmt === 'percent') return formatPercent(v * 100);
+      return Math.abs(v) >= 100 ? formatNumber(Math.round(v)) : v.toFixed(2);
+    }
     default:
       return "—";
   }
@@ -364,6 +373,19 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
 
 function getCellNumericValue(col: AdColumnDef, row: any): number {
   const mr = row.meta_raw || {};
+  if (col.format === 'custom' && col.formula) {
+    const aCol = getColumnDef(col.formula.a);
+    const bCol = getColumnDef(col.formula.b);
+    if (!aCol || !bCol) return 0;
+    const a = getCellNumericValue(aCol, row);
+    const b = getCellNumericValue(bCol, row);
+    switch (col.formula.op) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b !== 0 ? a / b : 0;
+    }
+  }
   switch (col.key) {
     case 'spend': return row.spend;
     case 'impressions': return row.impressions;
@@ -380,7 +402,9 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
   }
   if (col.format === 'action') return getAction(mr, col.actionType!);
   if (col.format === 'cost_per_action') return getCostPerAction(mr, col.actionType!);
+  if (col.format === 'action_value') return getActionValue(mr, col.actionType!);
   if (col.metaRawKey) return Number(getMetaRawValue(mr, col.metaRawKey)) || 0;
+  if (col.rowKey) return Number(row[col.rowKey]) || 0;
   return Number(row[col.key]) || 0;
 }
 
@@ -394,6 +418,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     saveAsPreset,
     deletePreset,
   } = useColumnPresets(workspaceId);
+  const { metrics: customMetrics, addMetric: addCustomMetric, deleteMetric: deleteCustomMetric } = useCustomMetrics(workspaceId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortKey, setSortKey] = useState<string>("spend");
   const [sortAsc, setSortAsc] = useState(false);
@@ -997,6 +1022,9 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
         onSelectPreset={applyPreset}
         onSavePreset={saveAsPreset}
         onDeletePreset={deletePreset}
+        customMetrics={customMetrics}
+        onCreateCustomMetric={addCustomMetric}
+        onDeleteCustomMetric={deleteCustomMetric}
       />
       {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
 
