@@ -206,8 +206,9 @@ Return ONLY JSON with this exact shape:
       report = m ? JSON.parse(m[0]) : ({} as Report);
     }
 
-    // Persist (use user's JWT so RLS applies)
-    const { data: inserted, error: insErr } = await supabase
+    // Persist with service role (RLS bypass; we've already authenticated the user)
+    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const { data: inserted, error: insErr } = await admin
       .from('landing_page_audits')
       .insert({
         workspace_id,
