@@ -98,7 +98,7 @@ export default function AdsPerformance() {
         .gte("date", fromStr)
         .lte("date", toStr)
         .order("date", { ascending: false })
-        .limit(500);
+        .limit(5000);
 
       setMetrics(metricsData || []);
       setLoading(false);
