@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Gauge, AlertTriangle, CheckCircle, Zap, MousePointerClick, LayoutTop, History } from "lucide-react";
+import { Loader2, Gauge, AlertTriangle, CheckCircle, Zap, MousePointerClick, History } from "lucide-react";
 import { useLandingPageAnalyzer, type LandingAudit } from "@/hooks/useLandingPageAnalyzer";
 import { cn } from "@/lib/utils";
 
