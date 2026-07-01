@@ -633,8 +633,64 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     return counts;
   }, [aggregated]);
 
+  const levelTabs: { key: 'campaign' | 'adset' | 'ad'; label: string }[] = [
+    { key: 'campaign', label: 'Campaigns' },
+    { key: 'adset', label: 'Ad Sets' },
+    { key: 'ad', label: 'Ads' },
+  ];
+
   return (
     <div className="space-y-3">
+      {/* Level tabs + breadcrumb (Meta Ads Manager style) */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-0.5">
+          {levelTabs.map(t => (
+            <button
+              key={t.key}
+              onClick={() => {
+                setViewLevel(t.key);
+                if (t.key === 'campaign') { setCampaignFilter(null); setAdsetFilter(null); }
+                if (t.key === 'adset') setAdsetFilter(null);
+              }}
+              className={cn(
+                "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+                viewLevel === t.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {(campaignFilter || adsetFilter) && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground flex-wrap">
+            <button
+              onClick={() => { setCampaignFilter(null); setAdsetFilter(null); setViewLevel('campaign'); }}
+              className="hover:text-foreground hover:underline"
+            >
+              All Campaigns
+            </button>
+            {campaignFilter && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <button
+                  onClick={() => { setAdsetFilter(null); setViewLevel('adset'); }}
+                  className={cn("hover:text-foreground hover:underline max-w-[200px] truncate", !adsetFilter && "text-foreground font-medium")}
+                  title={campaignFilter.name}
+                >
+                  {campaignFilter.name}
+                </button>
+              </>
+            )}
+            {adsetFilter && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-foreground font-medium max-w-[200px] truncate" title={adsetFilter.name}>{adsetFilter.name}</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
