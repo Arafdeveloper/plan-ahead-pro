@@ -1022,6 +1022,9 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
         onSelectPreset={applyPreset}
         onSavePreset={saveAsPreset}
         onDeletePreset={deletePreset}
+        customMetrics={customMetrics}
+        onCreateCustomMetric={addCustomMetric}
+        onDeleteCustomMetric={deleteCustomMetric}
       />
       {sidebarOpen && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setSidebarOpen(false)} />}
 
