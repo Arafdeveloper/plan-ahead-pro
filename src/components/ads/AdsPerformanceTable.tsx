@@ -212,7 +212,15 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       return <Switch checked={row.effective_status === 'ACTIVE'} className="data-[state=checked]:bg-primary" />;
     case 'campaign_name':
       return (
-        <div className="flex items-center max-w-[220px]">
+        <div className="flex items-center gap-2 max-w-[260px]">
+          {row.creative_thumb_url ? (
+            <img
+              src={row.creative_thumb_url}
+              alt=""
+              className="h-10 w-10 rounded object-cover shrink-0 border border-border"
+              loading="lazy"
+            />
+          ) : null}
           <div className="min-w-0">
             {onNameClick ? (
               <button
