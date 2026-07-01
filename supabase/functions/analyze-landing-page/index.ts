@@ -215,6 +215,13 @@ Return ONLY JSON with this exact shape:
       report = m ? JSON.parse(m[0]) : ({} as Report);
     }
 
+    // Attach both mobile & desktop metrics into the report so the client can toggle
+    (report as unknown as { speed_metrics?: unknown }).speed_metrics = {
+      mobile: speed ?? null,
+      desktop: speedDesktop ?? null,
+    };
+
+
     // Persist with service role (RLS bypass; we've already authenticated the user)
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const { data: inserted, error: insErr } = await admin
