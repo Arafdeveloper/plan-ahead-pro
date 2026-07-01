@@ -89,10 +89,11 @@ function MetricBar({
   const displayVal = value == null ? "—" : t.unit === "ms" ? fmtMs(value) : value.toFixed(3);
   return (
     <div
-      className="rounded-lg p-3 border"
+      className="rounded-lg p-3 border-2"
       style={{
-        backgroundColor: `${rating.color}14`,
-        borderColor: `${rating.color}40`,
+        backgroundColor: `${rating.color}26`,
+        borderColor: `${rating.color}80`,
+        boxShadow: `inset 0 0 0 1px ${rating.color}33`,
       }}
     >
       <div className="flex items-baseline justify-between mb-1.5">
@@ -109,13 +110,13 @@ function MetricBar({
           {displayVal}
         </span>
       </div>
-      <div className="relative h-2 rounded-full bg-background/60 overflow-hidden border border-border/40">
-        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/30" style={{ width: `${goodPct}%` }} />
-        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/30" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
-        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/30" style={{ left: `${niPct}%`, right: 0 }} />
+      <div className="relative h-2.5 rounded-full bg-background/60 overflow-hidden border border-border/40">
+        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/60" style={{ width: `${goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/60" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/60" style={{ left: `${niPct}%`, right: 0 }} />
         {value != null && (
           <div
-            className="absolute top-1/2 -translate-y-1/2 h-4 w-1.5 rounded-sm shadow-md ring-2 ring-background"
+            className="absolute top-1/2 -translate-y-1/2 h-5 w-1.5 rounded-sm shadow-md ring-2 ring-background"
             style={{ left: `calc(${rating.pct}% - 3px)`, backgroundColor: rating.color }}
           />
         )}
