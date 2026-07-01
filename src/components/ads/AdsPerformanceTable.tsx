@@ -72,15 +72,22 @@ function cellBgClass(level: SignalLevel): string {
   }
 }
 
-// Aggregate metrics per campaign across all date rows
-function aggregateByCampaign(rows: any[]): any[] {
+// Aggregate metrics for a set of rows, grouped by the given key. Returns a
+// campaign-shaped object per group so `renderCell` works unchanged.
+function aggregateBy(
+  rows: any[],
+  keyFn: (r: any) => string,
+  labelFn: (r: any) => { id: string; name: string; extras?: any },
+): any[] {
   const map = new Map<string, any>();
   for (const row of rows) {
-    const key = row.campaign_id || row.campaign_name || "Unknown";
+    const key = keyFn(row);
+    if (!key) continue;
     if (!map.has(key)) {
+      const meta = labelFn(row);
       map.set(key, {
-        campaign_id: row.campaign_id,
-        campaign_name: row.campaign_name || "Unknown",
+        campaign_id: meta.id,
+        campaign_name: meta.name,
         objective: row.objective,
         effective_status: row.effective_status,
         bid_strategy: row.bid_strategy,
@@ -89,19 +96,16 @@ function aggregateByCampaign(rows: any[]): any[] {
         lifetime_budget: row.lifetime_budget,
         start_time: row.start_time,
         stop_time: row.stop_time,
-        spend: 0,
-        impressions: 0,
-        clicks: 0,
-        conversions: 0,
-        revenue: 0,
+        creative_thumb_url: row.creative_thumb_url,
+        _parent_campaign_id: row.campaign_id,
+        _parent_adset_id: row.adset_id,
+        spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0,
         _actions: {} as Record<string, number>,
         _action_values: {} as Record<string, number>,
-        _cost_per_action: {} as Record<string, number>,
-        _reach: 0,
-        _frequency_sum: 0,
-        _days: 0,
+        _reach: 0, _frequency_sum: 0, _days: 0,
         _meta_raw_latest: row.meta_raw,
         meta_raw: null as any,
+        ...(meta.extras || {}),
       });
     }
     const agg = map.get(key)!;
@@ -111,7 +115,6 @@ function aggregateByCampaign(rows: any[]): any[] {
     agg.conversions += Number(row.conversions) || 0;
     agg.revenue += Number(row.revenue) || 0;
     agg._days += 1;
-
     const mr = row.meta_raw;
     if (mr) {
       agg._reach += Number(mr.reach) || 0;
@@ -125,7 +128,6 @@ function aggregateByCampaign(rows: any[]): any[] {
       agg._meta_raw_latest = mr;
     }
   }
-
   return Array.from(map.values()).map(agg => {
     const actions = Object.entries(agg._actions).map(([action_type, value]) => ({ action_type, value: String(value) }));
     const action_values = Object.entries(agg._action_values).map(([action_type, value]) => ({ action_type, value: String(value) }));
@@ -133,30 +135,29 @@ function aggregateByCampaign(rows: any[]): any[] {
       action_type: a.action_type,
       value: String(parseInt(a.value) > 0 ? (agg.spend / parseInt(a.value)).toFixed(2) : '0'),
     }));
-
     agg.meta_raw = {
       ...(agg._meta_raw_latest || {}),
-      actions,
-      action_values,
-      cost_per_action_type,
+      actions, action_values, cost_per_action_type,
       reach: agg._reach,
       frequency: agg._days > 0 ? (agg._frequency_sum / agg._days) : 0,
       cpc: agg.clicks > 0 ? agg.spend / agg.clicks : 0,
       cpm: agg.impressions > 0 ? (agg.spend / agg.impressions) * 1000 : 0,
       ctr: agg.impressions > 0 ? (agg.clicks / agg.impressions) * 100 : 0,
-      unique_clicks: 0,
-      unique_ctr: 0,
+      unique_clicks: 0, unique_ctr: 0,
     };
-
-    delete agg._actions;
-    delete agg._action_values;
-    delete agg._cost_per_action;
-    delete agg._reach;
-    delete agg._frequency_sum;
-    delete agg._days;
+    delete agg._actions; delete agg._action_values;
+    delete agg._reach; delete agg._frequency_sum; delete agg._days;
     delete agg._meta_raw_latest;
     return agg;
   });
+}
+
+function aggregateByCampaign(rows: any[]): any[] {
+  return aggregateBy(
+    rows.filter(r => (r.level || 'campaign') === 'campaign'),
+    (r) => r.campaign_id || r.campaign_name || 'Unknown',
+    (r) => ({ id: r.campaign_id, name: r.campaign_name || 'Unknown' }),
+  );
 }
 
 function getRowSignal(row: any, signalRules?: SignalRule[]): { level: SignalLevel; label: string; reason: string; recommendation: string; ruleName?: string } {
