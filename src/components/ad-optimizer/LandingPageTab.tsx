@@ -14,8 +14,111 @@ function scoreColor(score: number) {
 
 function fmtMs(v: number | null) {
   if (v == null) return "—";
-  return v > 1000 ? `${(v / 1000).toFixed(1)}s` : `${Math.round(v)}ms`;
+  return v > 1000 ? `${(v / 1000).toFixed(2)}s` : `${Math.round(v)}ms`;
 }
+
+// Google Core Web Vitals thresholds
+const THRESHOLDS = {
+  lcp: { good: 2500, ni: 4000, max: 6000, unit: "ms" as const },
+  fcp: { good: 1800, ni: 3000, max: 5000, unit: "ms" as const },
+  cls: { good: 0.1, ni: 0.25, max: 0.5, unit: "" as const },
+  tbt: { good: 200, ni: 600, max: 1200, unit: "ms" as const },
+};
+
+type MetricKey = keyof typeof THRESHOLDS;
+
+function rateMetric(key: MetricKey, v: number | null) {
+  if (v == null) return { label: "—", color: "hsl(var(--muted-foreground))", pct: 0 };
+  const t = THRESHOLDS[key];
+  const pct = Math.min(100, (v / t.max) * 100);
+  if (v <= t.good) return { label: "Good", color: "hsl(152 60% 45%)", pct };
+  if (v <= t.ni) return { label: "Needs work", color: "hsl(38 92% 50%)", pct };
+  return { label: "Poor", color: "hsl(0 72% 51%)", pct };
+}
+
+function ScoreRing({ score, size = 140 }: { score: number; size?: number }) {
+  const stroke = 12;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, score));
+  const dash = (pct / 100) * c;
+  const color = scoreColor(score);
+  return (
+    <svg width={size} height={size} className="-rotate-90">
+      <circle cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} stroke="hsl(var(--muted))" fill="none" />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        strokeWidth={stroke}
+        stroke={color}
+        fill="none"
+        strokeLinecap="round"
+        strokeDasharray={`${dash} ${c}`}
+        style={{ transition: "stroke-dasharray 800ms ease-out" }}
+      />
+      <text
+        x="50%"
+        y="50%"
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="rotate-90 origin-center"
+        style={{ transform: "rotate(90deg)", transformOrigin: "center", fontSize: size * 0.28, fontWeight: 700, fill: color }}
+      >
+        {score}
+      </text>
+    </svg>
+  );
+}
+
+function MetricBar({
+  label,
+  metricKey,
+  value,
+  hint,
+}: {
+  label: string;
+  metricKey: MetricKey;
+  value: number | null;
+  hint: string;
+}) {
+  const t = THRESHOLDS[metricKey];
+  const rating = rateMetric(metricKey, value);
+  const goodPct = (t.good / t.max) * 100;
+  const niPct = (t.ni / t.max) * 100;
+  const displayVal = value == null ? "—" : t.unit === "ms" ? fmtMs(value) : value.toFixed(3);
+  return (
+    <div>
+      <div className="flex items-baseline justify-between mb-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-foreground">{label}</span>
+          <span
+            className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+            style={{ backgroundColor: `${rating.color}22`, color: rating.color }}
+          >
+            {rating.label}
+          </span>
+        </div>
+        <span className="text-sm font-bold tabular-nums" style={{ color: rating.color }}>
+          {displayVal}
+        </span>
+      </div>
+      <div className="relative h-2 rounded-full bg-muted overflow-hidden">
+        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/25" style={{ width: `${goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/25" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/25" style={{ left: `${niPct}%`, right: 0 }} />
+        {value != null && (
+          <div
+            className="absolute top-1/2 -translate-y-1/2 h-3 w-1 rounded-sm shadow"
+            style={{ left: `calc(${rating.pct}% - 2px)`, backgroundColor: rating.color }}
+          />
+        )}
+      </div>
+      <p className="text-[10px] text-muted-foreground mt-1">{hint}</p>
+    </div>
+  );
+}
+
 
 export function LandingPageTab() {
   const { analyze, analyzing, current, setCurrent, history } = useLandingPageAnalyzer();
