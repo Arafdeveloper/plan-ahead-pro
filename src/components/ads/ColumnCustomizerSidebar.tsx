@@ -121,6 +121,14 @@ export function ColumnCustomizerSidebar({
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [savePresetName, setSavePresetName] = useState("");
 
+  // Create custom metric dialog state
+  const [showCreateCustom, setShowCreateCustom] = useState(false);
+  const [cmName, setCmName] = useState("");
+  const [cmA, setCmA] = useState<string>("spend");
+  const [cmOp, setCmOp] = useState<"+" | "-" | "*" | "/">("/");
+  const [cmB, setCmB] = useState<string>("clicks");
+  const [cmFormat, setCmFormat] = useState<"number" | "currency" | "percent">("number");
+
   // Sync when opened
   useEffect(() => {
     if (open) setLocalKeys(selectedKeys);
@@ -131,8 +139,18 @@ export function ColumnCustomizerSidebar({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const selectedColumns = localKeys.map(k => ALL_COLUMNS.find(c => c.key === k)).filter(Boolean) as AdColumnDef[];
-  const availableColumns = ALL_COLUMNS.filter(c => c.category !== 'default' && !localKeys.includes(c.key));
+  const allCols = getAllColumns();
+  const selectedColumns = localKeys.map(k => allCols.find(c => c.key === k)).filter(Boolean) as AdColumnDef[];
+  const availableColumns = allCols.filter(c => c.category !== 'default' && !localKeys.includes(c.key));
+
+  // Numeric columns eligible as operands for custom formulas
+  const operandOptions = useMemo(
+    () => allCols.filter(c =>
+      !c.isCustom &&
+      ['number', 'currency', 'percent', 'roas', 'action', 'action_value', 'cost_per_action'].includes(c.format)
+    ),
+    [allCols]
+  );
 
   const filteredAvailable = useMemo(() => {
     if (!search) return availableColumns;
@@ -154,7 +172,7 @@ export function ColumnCustomizerSidebar({
 
   const toggleColumn = (key: string) => {
     if (localKeys.includes(key)) {
-      const col = ALL_COLUMNS.find(c => c.key === key);
+      const col = allCols.find(c => c.key === key);
       if (col?.locked) return;
       setLocalKeys(prev => prev.filter(k => k !== key));
     } else {
@@ -163,7 +181,7 @@ export function ColumnCustomizerSidebar({
   };
 
   const removeColumn = (key: string) => {
-    const col = ALL_COLUMNS.find(c => c.key === key);
+    const col = allCols.find(c => c.key === key);
     if (col?.locked) return;
     setLocalKeys(prev => prev.filter(k => k !== key));
   };
@@ -175,9 +193,8 @@ export function ColumnCustomizerSidebar({
     const oldIndex = localKeys.indexOf(active.id as string);
     const newIndex = localKeys.indexOf(over.id as string);
 
-    // Don't allow moving locked columns or moving past them
-    const activeCol = ALL_COLUMNS.find(c => c.key === active.id);
-    const overCol = ALL_COLUMNS.find(c => c.key === over.id);
+    const activeCol = allCols.find(c => c.key === active.id);
+    const overCol = allCols.find(c => c.key === over.id);
     if (activeCol?.locked || overCol?.locked) return;
 
     setLocalKeys(prev => arrayMove(prev, oldIndex, newIndex));
@@ -191,6 +208,17 @@ export function ColumnCustomizerSidebar({
     onSavePreset?.(savePresetName.trim(), localKeys);
     setShowSaveDialog(false);
     setSavePresetName("");
+  };
+
+  const handleCreateCustom = () => {
+    if (!cmName.trim() || !cmA || !cmB || !onCreateCustomMetric) return;
+    const newKey = onCreateCustomMetric({
+      name: cmName.trim(), a: cmA, op: cmOp, b: cmB, outputFormat: cmFormat,
+    });
+    // Auto-add to visible columns
+    setLocalKeys(prev => prev.includes(newKey) ? prev : [...prev, newKey]);
+    setShowCreateCustom(false);
+    setCmName("");
   };
 
   if (!open) return null;
