@@ -34,11 +34,14 @@ interface Report {
   quick_wins: string[];
 }
 
+const PAGESPEED_API_KEY = Deno.env.get('GOOGLE_PAGESPEED_API_KEY');
+
 async function runPageSpeed(url: string) {
   try {
+    const keyParam = PAGESPEED_API_KEY ? `&key=${PAGESPEED_API_KEY}` : '';
     const r = await fetch(
-      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance`,
-      { signal: AbortSignal.timeout(35000) },
+      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance${keyParam}`,
+      { signal: AbortSignal.timeout(45000) },
     );
     if (!r.ok) {
       console.log('PageSpeed non-ok', r.status);
