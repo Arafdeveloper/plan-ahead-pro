@@ -135,7 +135,7 @@ function ReportView({ audit }: { audit: LandingAudit }) {
               <Gauge className="h-4 w-4 text-primary" />
               <h4 className="text-sm font-semibold">Above the Fold</h4>
             </div>
-            <p className="text-xs text-muted-foreground mb-2">{r.above_the_fold?.verdict}</p>
+            <p className="text-xs text-foreground/80 mb-2">{r.above_the_fold?.verdict}</p>
             <div className="text-xs space-y-1">
               <div className="flex items-center gap-1.5">
                 {r.above_the_fold?.value_prop_present ? (
@@ -188,14 +188,14 @@ function ReportView({ audit }: { audit: LandingAudit }) {
                 className={cn(
                   "border-0 shadow-sm border-l-[3px]",
                   k.severity === "critical"
-                    ? "border-l-[hsl(0_72%_51%)] bg-[hsl(0_70%_96%)]"
-                    : "border-l-[hsl(38_92%_50%)] bg-[hsl(38_90%_96%)]",
+                    ? "border-l-[hsl(0_72%_51%)] bg-[hsl(0_70%_96%)] dark:bg-[hsl(0_40%_12%)]"
+                    : "border-l-[hsl(38_92%_50%)] bg-[hsl(38_90%_96%)] dark:bg-[hsl(38_40%_12%)]",
                 )}
               >
                 <CardContent className="p-3">
-                  <p className="text-sm font-semibold">{k.title}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{k.why}</p>
-                  <p className="text-xs mt-1.5">
+                  <p className="text-sm font-semibold text-foreground">{k.title}</p>
+                  <p className="text-xs text-foreground/70 mt-0.5">{k.why}</p>
+                  <p className="text-xs mt-1.5 text-foreground/90">
                     <span className="font-medium">Fix:</span> {k.fix}
                   </p>
                 </CardContent>
@@ -207,13 +207,13 @@ function ReportView({ audit }: { audit: LandingAudit }) {
 
       {/* Quick wins */}
       {r.quick_wins?.length > 0 && (
-        <Card className="border-0 shadow-sm bg-[hsl(152_60%_96%)] border-l-[3px] border-l-[hsl(152_60%_40%)]">
+        <Card className="border-0 shadow-sm bg-[hsl(152_60%_96%)] dark:bg-[hsl(152_40%_10%)] border-l-[3px] border-l-[hsl(152_60%_40%)]">
           <CardContent className="p-4">
-            <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-[hsl(152_60%_40%)]" />
+            <h3 className="text-sm font-semibold mb-2 flex items-center gap-2 text-foreground">
+              <CheckCircle className="h-4 w-4 text-[hsl(152_60%_40%)] dark:text-[hsl(152_55%_55%)]" />
               Quick Wins
             </h3>
-            <ul className="text-xs space-y-1.5 list-disc pl-4">
+            <ul className="text-xs space-y-1.5 list-disc pl-4 text-foreground/90">
               {r.quick_wins.map((w, i) => (
                 <li key={i}>{w}</li>
               ))}
