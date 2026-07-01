@@ -226,11 +226,13 @@ Return ONLY JSON with this exact shape:
       .single();
 
     if (insErr) {
-      return new Response(JSON.stringify({ error: insErr.message, report, speed }), {
-        status: 500,
+      console.error('Insert failed:', insErr.message, insErr);
+      return new Response(JSON.stringify({ error: 'DB insert failed: ' + insErr.message, report, speed }), {
+        status: 200, // return 200 so client can still show the report
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+    console.log('Inserted audit', inserted?.id);
 
     return new Response(JSON.stringify({ audit: inserted }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
