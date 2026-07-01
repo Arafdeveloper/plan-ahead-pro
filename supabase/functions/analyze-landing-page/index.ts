@@ -162,6 +162,8 @@ PAGE SIGNALS:
 
 PAGESPEED (mobile):
 ${speed ? JSON.stringify(speed) : 'unavailable'}
+PAGESPEED (desktop):
+${speedDesktop ? JSON.stringify(speedDesktop) : 'unavailable'}
 
 PAGE BODY TEXT (truncated):
 """${signals.body_snippet}"""
