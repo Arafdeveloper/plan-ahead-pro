@@ -36,15 +36,15 @@ interface Report {
 
 const PAGESPEED_API_KEY = Deno.env.get('GOOGLE_PAGESPEED_API_KEY');
 
-async function runPageSpeed(url: string) {
+async function runPageSpeed(url: string, strategy: 'mobile' | 'desktop' = 'mobile') {
   try {
     const keyParam = PAGESPEED_API_KEY ? `&key=${PAGESPEED_API_KEY}` : '';
     const r = await fetch(
-      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance${keyParam}`,
+      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=${strategy}&category=performance${keyParam}`,
       { signal: AbortSignal.timeout(45000) },
     );
     if (!r.ok) {
-      console.log('PageSpeed non-ok', r.status);
+      console.log('PageSpeed non-ok', strategy, r.status);
       return null;
     }
     const j = await r.json();
@@ -57,7 +57,7 @@ async function runPageSpeed(url: string) {
       tbt_ms: audits['total-blocking-time']?.numericValue ?? null,
     };
   } catch (e) {
-    console.log('PageSpeed error', (e as Error).message);
+    console.log('PageSpeed error', strategy, (e as Error).message);
     return null;
   }
 }
@@ -139,9 +139,13 @@ Deno.serve(async (req) => {
 
     console.log('Analyzing', url, 'for ws', workspace_id);
 
-    // Parallel fetch
-    const [speed, html] = await Promise.all([runPageSpeed(url), fetchHtml(url)]);
-    console.log('speed:', speed ? 'ok' : 'null', 'html len:', html.length);
+    // Parallel fetch (mobile + desktop PageSpeed + HTML)
+    const [speed, speedDesktop, html] = await Promise.all([
+      runPageSpeed(url, 'mobile'),
+      runPageSpeed(url, 'desktop'),
+      fetchHtml(url),
+    ]);
+    console.log('speed mobile:', speed ? 'ok' : 'null', 'desktop:', speedDesktop ? 'ok' : 'null', 'html len:', html.length);
     const signals = extractSignals(html);
 
     const prompt = `You are a senior CRO expert. Analyze this landing page and return a strict JSON object matching the schema.
@@ -158,6 +162,8 @@ PAGE SIGNALS:
 
 PAGESPEED (mobile):
 ${speed ? JSON.stringify(speed) : 'unavailable'}
+PAGESPEED (desktop):
+${speedDesktop ? JSON.stringify(speedDesktop) : 'unavailable'}
 
 PAGE BODY TEXT (truncated):
 """${signals.body_snippet}"""
@@ -208,6 +214,13 @@ Return ONLY JSON with this exact shape:
       const m = content.match(/\{[\s\S]*\}/);
       report = m ? JSON.parse(m[0]) : ({} as Report);
     }
+
+    // Attach both mobile & desktop metrics into the report so the client can toggle
+    (report as unknown as { speed_metrics?: unknown }).speed_metrics = {
+      mobile: speed ?? null,
+      desktop: speedDesktop ?? null,
+    };
+
 
     // Persist with service role (RLS bypass; we've already authenticated the user)
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);

@@ -89,10 +89,11 @@ function MetricBar({
   const displayVal = value == null ? "—" : t.unit === "ms" ? fmtMs(value) : value.toFixed(3);
   return (
     <div
-      className="rounded-lg p-3 border"
+      className="rounded-lg p-3 border-2"
       style={{
-        backgroundColor: `${rating.color}14`,
-        borderColor: `${rating.color}40`,
+        backgroundColor: `${rating.color}26`,
+        borderColor: `${rating.color}80`,
+        boxShadow: `inset 0 0 0 1px ${rating.color}33`,
       }}
     >
       <div className="flex items-baseline justify-between mb-1.5">
@@ -109,13 +110,13 @@ function MetricBar({
           {displayVal}
         </span>
       </div>
-      <div className="relative h-2 rounded-full bg-background/60 overflow-hidden border border-border/40">
-        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/30" style={{ width: `${goodPct}%` }} />
-        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/30" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
-        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/30" style={{ left: `${niPct}%`, right: 0 }} />
+      <div className="relative h-2.5 rounded-full bg-background/60 overflow-hidden border border-border/40">
+        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/60" style={{ width: `${goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/60" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/60" style={{ left: `${niPct}%`, right: 0 }} />
         {value != null && (
           <div
-            className="absolute top-1/2 -translate-y-1/2 h-4 w-1.5 rounded-sm shadow-md ring-2 ring-background"
+            className="absolute top-1/2 -translate-y-1/2 h-5 w-1.5 rounded-sm shadow-md ring-2 ring-background"
             style={{ left: `calc(${rating.pct}% - 3px)`, backgroundColor: rating.color }}
           />
         )}
@@ -195,6 +196,16 @@ export function LandingPageTab() {
 
 function ReportView({ audit }: { audit: LandingAudit }) {
   const r = audit.report;
+  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
+  const mobileMetrics = r.speed_metrics?.mobile ?? {
+    performance_score: audit.performance_score ?? 0,
+    lcp_ms: audit.lcp_ms,
+    fcp_ms: audit.fcp_ms,
+    cls: audit.cls,
+    tbt_ms: audit.tbt_ms,
+  };
+  const desktopMetrics = r.speed_metrics?.desktop ?? null;
+  const active = device === "mobile" ? mobileMetrics : desktopMetrics;
   return (
     <div className="space-y-4">
       {/* Overall */}
@@ -218,16 +229,44 @@ function ReportView({ audit }: { audit: LandingAudit }) {
 
       {/* Premium PageSpeed visualization */}
       {(() => {
-        const displayScore = audit.performance_score ?? r.speed?.score ?? 0;
-        const hasReal = audit.lcp_ms != null || audit.fcp_ms != null || audit.cls != null || audit.tbt_ms != null;
+        const displayScore = active?.performance_score ?? r.speed?.score ?? 0;
+        const hasReal =
+          (active?.lcp_ms ?? null) != null ||
+          (active?.fcp_ms ?? null) != null ||
+          (active?.cls ?? null) != null ||
+          (active?.tbt_ms ?? null) != null;
+        const desktopAvailable = desktopMetrics != null;
         return (
           <Card className="border-0 shadow-sm overflow-hidden">
             <CardContent className="p-5">
               <div className="flex items-center gap-2 mb-4">
                 <Zap className="h-4 w-4" style={{ color: scoreColor(displayScore) }} />
                 <h3 className="text-sm font-semibold">Page Speed — Core Web Vitals</h3>
+                <div className="ml-auto flex items-center gap-1 p-0.5 bg-muted rounded-md">
+                  <button
+                    onClick={() => setDevice("mobile")}
+                    className={cn(
+                      "text-[11px] px-2.5 py-1 rounded font-medium transition-colors",
+                      device === "mobile" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Mobile
+                  </button>
+                  <button
+                    onClick={() => desktopAvailable && setDevice("desktop")}
+                    disabled={!desktopAvailable}
+                    className={cn(
+                      "text-[11px] px-2.5 py-1 rounded font-medium transition-colors",
+                      device === "desktop" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground",
+                      !desktopAvailable && "opacity-40 cursor-not-allowed",
+                    )}
+                    title={desktopAvailable ? "Desktop" : "Desktop metrics not available"}
+                  >
+                    Desktop
+                  </button>
+                </div>
                 {!hasReal && (
-                  <span className="ml-auto text-[10px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
                     AI estimate
                   </span>
                 )}
@@ -235,13 +274,13 @@ function ReportView({ audit }: { audit: LandingAudit }) {
               <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
                 <div className="flex flex-col items-center gap-2 md:pr-4 md:border-r border-border">
                   <ScoreRing score={displayScore} />
-                  <p className="text-xs text-muted-foreground">Performance score</p>
+                  <p className="text-xs text-muted-foreground capitalize">{device} performance</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <MetricBar label="LCP" metricKey="lcp" value={audit.lcp_ms} hint="Largest Contentful Paint — good < 2.5s" />
-                  <MetricBar label="FCP" metricKey="fcp" value={audit.fcp_ms} hint="First Contentful Paint — good < 1.8s" />
-                  <MetricBar label="CLS" metricKey="cls" value={audit.cls} hint="Cumulative Layout Shift — good < 0.1" />
-                  <MetricBar label="TBT" metricKey="tbt" value={audit.tbt_ms} hint="Total Blocking Time — good < 200ms" />
+                  <MetricBar label="LCP" metricKey="lcp" value={active?.lcp_ms ?? null} hint="Largest Contentful Paint — good < 2.5s" />
+                  <MetricBar label="FCP" metricKey="fcp" value={active?.fcp_ms ?? null} hint="First Contentful Paint — good < 1.8s" />
+                  <MetricBar label="CLS" metricKey="cls" value={active?.cls ?? null} hint="Cumulative Layout Shift — good < 0.1" />
+                  <MetricBar label="TBT" metricKey="tbt" value={active?.tbt_ms ?? null} hint="Total Blocking Time — good < 200ms" />
                 </div>
               </div>
               {(r.speed?.biggest_bottleneck || (r.speed?.suggestions?.length ?? 0) > 0) && (
