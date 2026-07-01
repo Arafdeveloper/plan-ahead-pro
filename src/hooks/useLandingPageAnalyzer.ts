@@ -28,6 +28,18 @@ export interface LandingReport {
   };
   conversion_killers: Array<{ severity: "critical" | "warning"; title: string; why: string; fix: string }>;
   quick_wins: string[];
+  speed_metrics?: {
+    mobile: SpeedMetrics | null;
+    desktop: SpeedMetrics | null;
+  };
+}
+
+export interface SpeedMetrics {
+  performance_score: number;
+  lcp_ms: number | null;
+  fcp_ms: number | null;
+  cls: number | null;
+  tbt_ms: number | null;
 }
 
 export interface LandingAudit {
