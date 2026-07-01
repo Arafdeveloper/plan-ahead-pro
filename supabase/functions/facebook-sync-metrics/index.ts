@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
     let insightsErr: any = null
     const windows = buildWindows(since, until, 7)
     for (const w of windows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until)
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'campaign')
       while (nextUrl) {
         const page: any = await fetchWithRetry(nextUrl, `insights ${w.since}..${w.until}`)
         if (page.error) { insightsErr = page.error; break }
