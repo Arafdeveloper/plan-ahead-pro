@@ -137,7 +137,7 @@ export function useGoalBasedDashboard(from: Date, to: Date) {
 
       // Fetch ad_metrics and orders in parallel
       const [adRes, orderRes] = await Promise.all([
-        supabase.from("ad_metrics").select("*").eq("workspace_id", wsId)
+        supabase.from("ad_metrics").select("*").eq("workspace_id", wsId).eq("level", "campaign")
           .gte("date", fromStr).lte("date", toStr).order("date").limit(1000),
         supabase.from("orders").select("*").eq("workspace_id", wsId)
           .gte("date", fromStr).lte("date", toStr).limit(1000),
