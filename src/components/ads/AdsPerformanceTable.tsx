@@ -358,6 +358,14 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       if (!v) return "—";
       return `${Math.round(Number(v))}s`;
     }
+    case 'custom': {
+      const v = getCellNumericValue(col, row);
+      if (!isFinite(v) || v === 0) return "—";
+      const fmt = col.formula?.outputFormat || 'number';
+      if (fmt === 'currency') return formatCurrency(v);
+      if (fmt === 'percent') return formatPercent(v * 100);
+      return Math.abs(v) >= 100 ? formatNumber(Math.round(v)) : v.toFixed(2);
+    }
     default:
       return "—";
   }
