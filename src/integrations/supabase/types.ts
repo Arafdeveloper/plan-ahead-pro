@@ -675,6 +675,51 @@ export type Database = {
           },
         ]
       }
+      landing_page_audits: {
+        Row: {
+          cls: number | null
+          created_at: string
+          created_by: string | null
+          fcp_ms: number | null
+          id: string
+          lcp_ms: number | null
+          performance_score: number | null
+          report: Json
+          screenshot_url: string | null
+          tbt_ms: number | null
+          url: string
+          workspace_id: string
+        }
+        Insert: {
+          cls?: number | null
+          created_at?: string
+          created_by?: string | null
+          fcp_ms?: number | null
+          id?: string
+          lcp_ms?: number | null
+          performance_score?: number | null
+          report: Json
+          screenshot_url?: string | null
+          tbt_ms?: number | null
+          url: string
+          workspace_id: string
+        }
+        Update: {
+          cls?: number | null
+          created_at?: string
+          created_by?: string | null
+          fcp_ms?: number | null
+          id?: string
+          lcp_ms?: number | null
+          performance_score?: number | null
+          report?: Json
+          screenshot_url?: string | null
+          tbt_ms?: number | null
+          url?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           assigned_to: string | null
