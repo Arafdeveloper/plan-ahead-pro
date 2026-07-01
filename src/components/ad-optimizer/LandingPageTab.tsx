@@ -207,13 +207,13 @@ function ReportView({ audit }: { audit: LandingAudit }) {
 
       {/* Quick wins */}
       {r.quick_wins?.length > 0 && (
-        <Card className="border-0 shadow-sm bg-[hsl(152_60%_96%)] border-l-[3px] border-l-[hsl(152_60%_40%)]">
+        <Card className="border-0 shadow-sm bg-[hsl(152_60%_96%)] dark:bg-[hsl(152_40%_10%)] border-l-[3px] border-l-[hsl(152_60%_40%)]">
           <CardContent className="p-4">
-            <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-[hsl(152_60%_40%)]" />
+            <h3 className="text-sm font-semibold mb-2 flex items-center gap-2 text-foreground">
+              <CheckCircle className="h-4 w-4 text-[hsl(152_60%_40%)] dark:text-[hsl(152_55%_55%)]" />
               Quick Wins
             </h3>
-            <ul className="text-xs space-y-1.5 list-disc pl-4">
+            <ul className="text-xs space-y-1.5 list-disc pl-4 text-foreground/90">
               {r.quick_wins.map((w, i) => (
                 <li key={i}>{w}</li>
               ))}
