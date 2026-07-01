@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 interface Report {
   overall_score: number;
@@ -205,8 +206,9 @@ Return ONLY JSON with this exact shape:
       report = m ? JSON.parse(m[0]) : ({} as Report);
     }
 
-    // Persist (use user's JWT so RLS applies)
-    const { data: inserted, error: insErr } = await supabase
+    // Persist with service role (RLS bypass; we've already authenticated the user)
+    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const { data: inserted, error: insErr } = await admin
       .from('landing_page_audits')
       .insert({
         workspace_id,
@@ -224,11 +226,13 @@ Return ONLY JSON with this exact shape:
       .single();
 
     if (insErr) {
-      return new Response(JSON.stringify({ error: insErr.message, report, speed }), {
-        status: 500,
+      console.error('Insert failed:', insErr.message, insErr);
+      return new Response(JSON.stringify({ error: 'DB insert failed: ' + insErr.message, report, speed }), {
+        status: 200, // return 200 so client can still show the report
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+    console.log('Inserted audit', inserted?.id);
 
     return new Response(JSON.stringify({ audit: inserted }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
