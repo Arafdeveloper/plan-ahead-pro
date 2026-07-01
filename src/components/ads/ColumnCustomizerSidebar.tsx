@@ -432,6 +432,72 @@ export function ColumnCustomizerSidebar({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Create Custom Metric Dialog */}
+      <Dialog open={showCreateCustom} onOpenChange={setShowCreateCustom}>
+        <DialogContent className="sm:max-w-md z-[60]">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Create Custom Metric</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Name</label>
+              <Input
+                placeholder="e.g. Revenue per Purchase"
+                value={cmName}
+                onChange={e => setCmName(e.target.value)}
+                className="text-sm mt-1"
+                autoFocus
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Formula</label>
+              <div className="grid grid-cols-[1fr_auto_1fr] gap-2 mt-1">
+                <Select value={cmA} onValueChange={setCmA}>
+                  <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-64 z-[70]">
+                    {operandOptions.map(c => (
+                      <SelectItem key={c.key} value={c.key} className="text-xs">{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={cmOp} onValueChange={(v) => setCmOp(v as any)}>
+                  <SelectTrigger className="text-xs h-9 w-16"><SelectValue /></SelectTrigger>
+                  <SelectContent className="z-[70]">
+                    <SelectItem value="+">+</SelectItem>
+                    <SelectItem value="-">−</SelectItem>
+                    <SelectItem value="*">×</SelectItem>
+                    <SelectItem value="/">÷</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={cmB} onValueChange={setCmB}>
+                  <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent className="max-h-64 z-[70]">
+                    {operandOptions.map(c => (
+                      <SelectItem key={c.key} value={c.key} className="text-xs">{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Format</label>
+              <Select value={cmFormat} onValueChange={(v) => setCmFormat(v as any)}>
+                <SelectTrigger className="text-xs h-9 mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent className="z-[70]">
+                  <SelectItem value="number">Number</SelectItem>
+                  <SelectItem value="currency">Currency ($)</SelectItem>
+                  <SelectItem value="percent">Percent (×100)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Button variant="outline" size="sm" onClick={() => setShowCreateCustom(false)}>Cancel</Button>
+              <Button size="sm" onClick={handleCreateCustom} disabled={!cmName.trim()}>Create</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
