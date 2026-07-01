@@ -186,8 +186,9 @@ Return ONLY JSON with this exact shape:
 
     if (!aiRes.ok) {
       const errText = await aiRes.text();
+      console.error('AI error', aiRes.status, errText);
       const status = aiRes.status === 429 ? 429 : aiRes.status === 402 ? 402 : 500;
-      return new Response(JSON.stringify({ error: `AI gateway error: ${errText}` }), {
+      return new Response(JSON.stringify({ error: `AI gateway error (${aiRes.status}): ${errText}` }), {
         status,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -195,6 +196,7 @@ Return ONLY JSON with this exact shape:
 
     const aiJson = await aiRes.json();
     const content = aiJson?.choices?.[0]?.message?.content ?? '{}';
+    console.log('AI response length:', content.length);
     let report: Report;
     try {
       report = JSON.parse(content);
