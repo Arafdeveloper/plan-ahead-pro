@@ -209,47 +209,56 @@ function ReportView({ audit }: { audit: LandingAudit }) {
         </CardContent>
       </Card>
 
-      {/* 3-card grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {/* Speed */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4">
-            {(() => {
-              const displayScore = audit.performance_score ?? r.speed?.score ?? null;
-              const hasMetrics = audit.lcp_ms != null || audit.fcp_ms != null || audit.cls != null || audit.tbt_ms != null;
-              return (
-                <>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Zap className="h-4 w-4" style={{ color: scoreColor(displayScore ?? 0) }} />
-                    <h4 className="text-sm font-semibold">Page Speed</h4>
-                    <span className="ml-auto text-sm font-semibold">{displayScore ?? "—"}/100</span>
-                  </div>
-                  {hasMetrics ? (
-                    <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                      <div><span className="text-muted-foreground">LCP:</span> {fmtMs(audit.lcp_ms)}</div>
-                      <div><span className="text-muted-foreground">FCP:</span> {fmtMs(audit.fcp_ms)}</div>
-                      <div><span className="text-muted-foreground">CLS:</span> {audit.cls?.toFixed(3) ?? "—"}</div>
-                      <div><span className="text-muted-foreground">TBT:</span> {fmtMs(audit.tbt_ms)}</div>
-                    </div>
-                  ) : (
-                    <div className="text-xs text-foreground/70 space-y-1 mb-3">
-                      <div><span className="text-muted-foreground">LCP:</span> {r.speed?.lcp_verdict ?? "—"}</div>
-                      <div><span className="text-muted-foreground">CLS:</span> {r.speed?.cls_verdict ?? "—"}</div>
-                    </div>
+      {/* Premium PageSpeed visualization */}
+      {(() => {
+        const displayScore = audit.performance_score ?? r.speed?.score ?? 0;
+        const hasReal = audit.lcp_ms != null || audit.fcp_ms != null || audit.cls != null || audit.tbt_ms != null;
+        return (
+          <Card className="border-0 shadow-sm overflow-hidden">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Zap className="h-4 w-4" style={{ color: scoreColor(displayScore) }} />
+                <h3 className="text-sm font-semibold">Page Speed — Core Web Vitals</h3>
+                {!hasReal && (
+                  <span className="ml-auto text-[10px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                    AI estimate
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
+                <div className="flex flex-col items-center gap-2 md:pr-4 md:border-r border-border">
+                  <ScoreRing score={displayScore} />
+                  <p className="text-xs text-muted-foreground">Performance score</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <MetricBar label="LCP" metricKey="lcp" value={audit.lcp_ms} hint="Largest Contentful Paint — good < 2.5s" />
+                  <MetricBar label="FCP" metricKey="fcp" value={audit.fcp_ms} hint="First Contentful Paint — good < 1.8s" />
+                  <MetricBar label="CLS" metricKey="cls" value={audit.cls} hint="Cumulative Layout Shift — good < 0.1" />
+                  <MetricBar label="TBT" metricKey="tbt" value={audit.tbt_ms} hint="Total Blocking Time — good < 200ms" />
+                </div>
+              </div>
+              {(r.speed?.biggest_bottleneck || (r.speed?.suggestions?.length ?? 0) > 0) && (
+                <div className="mt-5 pt-4 border-t border-border">
+                  {r.speed?.biggest_bottleneck && (
+                    <p className="text-xs text-foreground/80 leading-relaxed mb-2">
+                      <span className="font-semibold text-foreground">Bottleneck:</span> {r.speed.biggest_bottleneck}
+                    </p>
                   )}
-                  <p className="text-xs text-foreground/80 leading-relaxed">
-                    <span className="font-medium text-foreground">Bottleneck:</span> {r.speed?.biggest_bottleneck ?? "—"}
-                  </p>
                   {r.speed?.suggestions?.length > 0 && (
-                    <ul className="text-xs text-foreground/80 mt-2 list-disc pl-4 space-y-0.5">
-                      {r.speed.suggestions.slice(0, 3).map((s, i) => <li key={i}>{s}</li>)}
+                    <ul className="text-xs text-foreground/80 list-disc pl-4 space-y-0.5">
+                      {r.speed.suggestions.slice(0, 4).map((s, i) => <li key={i}>{s}</li>)}
                     </ul>
                   )}
-                </>
-              );
-            })()}
-          </CardContent>
-        </Card>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
+      {/* 2-card grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+
 
         {/* Above the fold */}
         <Card className="border-0 shadow-sm">
