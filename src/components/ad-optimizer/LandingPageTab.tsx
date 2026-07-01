@@ -135,7 +135,7 @@ function ReportView({ audit }: { audit: LandingAudit }) {
               <Gauge className="h-4 w-4 text-primary" />
               <h4 className="text-sm font-semibold">Above the Fold</h4>
             </div>
-            <p className="text-xs text-muted-foreground mb-2">{r.above_the_fold?.verdict}</p>
+            <p className="text-xs text-foreground/80 mb-2">{r.above_the_fold?.verdict}</p>
             <div className="text-xs space-y-1">
               <div className="flex items-center gap-1.5">
                 {r.above_the_fold?.value_prop_present ? (
