@@ -196,6 +196,16 @@ export function LandingPageTab() {
 
 function ReportView({ audit }: { audit: LandingAudit }) {
   const r = audit.report;
+  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
+  const mobileMetrics = r.speed_metrics?.mobile ?? {
+    performance_score: audit.performance_score ?? 0,
+    lcp_ms: audit.lcp_ms,
+    fcp_ms: audit.fcp_ms,
+    cls: audit.cls,
+    tbt_ms: audit.tbt_ms,
+  };
+  const desktopMetrics = r.speed_metrics?.desktop ?? null;
+  const active = device === "mobile" ? mobileMetrics : desktopMetrics;
   return (
     <div className="space-y-4">
       {/* Overall */}
