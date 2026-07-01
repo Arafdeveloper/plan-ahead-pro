@@ -37,8 +37,12 @@ async function runPageSpeed(url: string) {
   try {
     const r = await fetch(
       `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance`,
+      { signal: AbortSignal.timeout(35000) },
     );
-    if (!r.ok) return null;
+    if (!r.ok) {
+      console.log('PageSpeed non-ok', r.status);
+      return null;
+    }
     const j = await r.json();
     const audits = j.lighthouseResult?.audits ?? {};
     return {
@@ -48,7 +52,8 @@ async function runPageSpeed(url: string) {
       cls: audits['cumulative-layout-shift']?.numericValue ?? null,
       tbt_ms: audits['total-blocking-time']?.numericValue ?? null,
     };
-  } catch {
+  } catch (e) {
+    console.log('PageSpeed error', (e as Error).message);
     return null;
   }
 }
@@ -105,12 +110,14 @@ Deno.serve(async (req) => {
     }
 
     const authHeader = req.headers.get('Authorization') ?? '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData?.user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+    if (userErr || !userData?.user) {
+      console.error('Auth failed', userErr?.message);
+      return new Response(JSON.stringify({ error: 'Unauthorized: ' + (userErr?.message ?? 'no user') }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -126,8 +133,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    console.log('Analyzing', url, 'for ws', workspace_id);
+
     // Parallel fetch
     const [speed, html] = await Promise.all([runPageSpeed(url), fetchHtml(url)]);
+    console.log('speed:', speed ? 'ok' : 'null', 'html len:', html.length);
     const signals = extractSignals(html);
 
     const prompt = `You are a senior CRO expert. Analyze this landing page and return a strict JSON object matching the schema.
@@ -176,8 +186,9 @@ Return ONLY JSON with this exact shape:
 
     if (!aiRes.ok) {
       const errText = await aiRes.text();
+      console.error('AI error', aiRes.status, errText);
       const status = aiRes.status === 429 ? 429 : aiRes.status === 402 ? 402 : 500;
-      return new Response(JSON.stringify({ error: `AI gateway error: ${errText}` }), {
+      return new Response(JSON.stringify({ error: `AI gateway error (${aiRes.status}): ${errText}` }), {
         status,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -185,6 +196,7 @@ Return ONLY JSON with this exact shape:
 
     const aiJson = await aiRes.json();
     const content = aiJson?.choices?.[0]?.message?.content ?? '{}';
+    console.log('AI response length:', content.length);
     let report: Report;
     try {
       report = JSON.parse(content);

@@ -85,14 +85,19 @@ export function useLandingPageAnalyzer() {
         const { data, error } = await supabase.functions.invoke("analyze-landing-page", {
           body: { url, workspace_id: workspaceId },
         });
-        if (error) throw error;
-        if (data?.error) throw new Error(data.error);
-        const audit = data.audit as LandingAudit;
+        // Edge function may return a non-2xx status but still include a JSON body with `error`
+        const errMsg = (error as { message?: string } | null)?.message;
+        const dataErr = (data as { error?: string } | null)?.error;
+        if (dataErr) throw new Error(dataErr);
+        if (error) throw new Error(errMsg || "Request failed");
+        const audit = (data as { audit?: LandingAudit }).audit;
+        if (!audit) throw new Error("No audit returned");
         setCurrent(audit);
         setHistory((prev) => [audit, ...prev].slice(0, 10));
         toast.success("Analysis complete");
       } catch (e) {
         const msg = (e as Error).message ?? "Analysis failed";
+        console.error("Landing analyze error:", msg);
         if (msg.includes("429")) toast.error("Rate limited. Try again shortly.");
         else if (msg.includes("402")) toast.error("AI credits exhausted. Add credits in workspace billing.");
         else toast.error(msg);
