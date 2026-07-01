@@ -471,7 +471,44 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     return map;
   }, [breakdownRows]);
 
-  const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
+  const campaignAgg = useMemo(() => aggregateByCampaign(data), [data]);
+
+  // Aggregations for view-switching (Meta Ads Manager style)
+  const aggregated = useMemo(() => {
+    if (viewLevel === 'campaign') return campaignAgg;
+
+    if (viewLevel === 'adset') {
+      let adsetRows = (data || []).filter((r: any) => r.level === 'adset');
+      if (campaignFilter) adsetRows = adsetRows.filter((r: any) => r.campaign_id === campaignFilter.id);
+      return aggregateBy(
+        adsetRows,
+        (r) => r.adset_id || r.adset_name || '',
+        (r) => ({ id: r.adset_id, name: r.adset_name || 'Untitled ad set' }),
+      );
+    }
+
+    // ad level
+    let adRows = (data || []).filter((r: any) => r.level === 'ad');
+    if (adsetFilter) adRows = adRows.filter((r: any) => r.adset_id === adsetFilter.id);
+    else if (campaignFilter) adRows = adRows.filter((r: any) => r.campaign_id === campaignFilter.id);
+    return aggregateBy(
+      adRows,
+      (r) => r.ad_id || r.ad_name || '',
+      (r) => ({ id: r.ad_id, name: r.ad_name || 'Untitled ad' }),
+    );
+  }, [data, viewLevel, campaignFilter, adsetFilter, campaignAgg]);
+
+  const handleNameClick = (row: any) => {
+    if (viewLevel === 'campaign') {
+      setCampaignFilter({ id: row.campaign_id, name: row.campaign_name });
+      setAdsetFilter(null);
+      setViewLevel('adset');
+    } else if (viewLevel === 'adset') {
+      // row.campaign_id here is the adset id (from aggregateBy)
+      setAdsetFilter({ id: row.campaign_id, name: row.campaign_name });
+      setViewLevel('ad');
+    }
+  };
 
   // Ad set rows grouped by parent campaign_id
   const adsetsByCampaign = useMemo(() => {
