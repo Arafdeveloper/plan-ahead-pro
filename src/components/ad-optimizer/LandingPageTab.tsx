@@ -188,14 +188,14 @@ function ReportView({ audit }: { audit: LandingAudit }) {
                 className={cn(
                   "border-0 shadow-sm border-l-[3px]",
                   k.severity === "critical"
-                    ? "border-l-[hsl(0_72%_51%)] bg-[hsl(0_70%_96%)]"
-                    : "border-l-[hsl(38_92%_50%)] bg-[hsl(38_90%_96%)]",
+                    ? "border-l-[hsl(0_72%_51%)] bg-[hsl(0_70%_96%)] dark:bg-[hsl(0_40%_12%)]"
+                    : "border-l-[hsl(38_92%_50%)] bg-[hsl(38_90%_96%)] dark:bg-[hsl(38_40%_12%)]",
                 )}
               >
                 <CardContent className="p-3">
-                  <p className="text-sm font-semibold">{k.title}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{k.why}</p>
-                  <p className="text-xs mt-1.5">
+                  <p className="text-sm font-semibold text-foreground">{k.title}</p>
+                  <p className="text-xs text-foreground/70 mt-0.5">{k.why}</p>
+                  <p className="text-xs mt-1.5 text-foreground/90">
                     <span className="font-medium">Fix:</span> {k.fix}
                   </p>
                 </CardContent>
