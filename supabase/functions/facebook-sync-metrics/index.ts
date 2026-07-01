@@ -136,13 +136,27 @@ Deno.serve(async (req) => {
       return out
     }
 
-    const buildInsightsUrl = (winSince: string, winUntil: string) =>
+    // Slim field set for adset/ad level — Meta rejects the full 60+ field payload
+    // at those levels with error code 1 / subcode 99 ("please reduce the amount of data").
+    const slimFields = [
+      'campaign_id','campaign_name','adset_id','adset_name','ad_id','ad_name',
+      'spend','impressions','reach','frequency','cpm','cpc','ctr','clicks',
+      'inline_link_clicks','actions','action_values',
+      'purchase_roas','website_purchase_roas',
+    ].join(',')
+
+    const buildInsightsUrl = (
+      winSince: string,
+      winUntil: string,
+      level: 'campaign' | 'adset' | 'ad' = 'campaign',
+      limit = 200,
+    ) =>
       `https://graph.facebook.com/v21.0/${accountId}/insights?` +
-      `fields=${fields}` +
+      `fields=${level === 'campaign' ? fields : slimFields}` +
       `&time_range={"since":"${winSince}","until":"${winUntil}"}` +
       `&time_increment=1` +
-      `&level=campaign` +
-      `&limit=200` +
+      `&level=${level}` +
+      `&limit=${limit}` +
       `&access_token=${connection.access_token}`
 
     // Fetch with exponential backoff to handle Meta rate limits (code 4, 17, 32, 613)
@@ -168,7 +182,7 @@ Deno.serve(async (req) => {
     let insightsErr: any = null
     const windows = buildWindows(since, until, 7)
     for (const w of windows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until)
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'campaign')
       while (nextUrl) {
         const page: any = await fetchWithRetry(nextUrl, `insights ${w.since}..${w.until}`)
         if (page.error) { insightsErr = page.error; break }
@@ -263,10 +277,11 @@ Deno.serve(async (req) => {
 
     const rows = (insightsData.data || []).map((r: any) => mapRow(r, 'campaign'))
 
-    // Fetch ad-set level insights (same field list, chunked windows, paginated)
+    // Fetch ad-set level insights (slim fields, chunked windows, paginated)
+    const adsetWindows = buildWindows(since, until, 3)
     const adsetRows: any[] = []
-    for (const w of windows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until).replace('&level=campaign', '&level=adset')
+    for (const w of adsetWindows) {
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'adset', 100)
       while (nextUrl) {
         const page: any = await fetchWithRetry(nextUrl, `adset ${w.since}..${w.until}`)
         if (page.error) { console.warn('adset error', page.error); break }
@@ -275,10 +290,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Fetch ad level insights
+    // Fetch ad level insights — 3-day windows and limit=50 to keep payload under Meta cap
+    const adWindows = buildWindows(since, until, 3)
     const adRows: any[] = []
-    for (const w of windows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until).replace('&level=campaign', '&level=ad')
+    for (const w of adWindows) {
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'ad', 50)
       while (nextUrl) {
         const page: any = await fetchWithRetry(nextUrl, `ad ${w.since}..${w.until}`)
         if (page.error) { console.warn('ad error', page.error); break }
