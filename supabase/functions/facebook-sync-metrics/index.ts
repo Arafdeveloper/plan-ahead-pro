@@ -222,24 +222,26 @@ Deno.serve(async (req) => {
     // Exact Meta action type for the Ads Manager "Orders Created" metric.
     const ORDERS_CREATED_ACTION_TYPE = 'onsite_conversion.messaging_order_created_v2'
 
-    const rows = (insightsData.data || [])
-      .map((row: any) => {
+    const mapRow = (row: any, level: 'campaign' | 'adset' | 'ad') => {
       const purchases = row.actions?.find((a: any) => a.action_type === 'purchase')
       const purchaseValue = row.action_values?.find((a: any) => a.action_type === 'purchase')
       const conversions = parseInt(purchases?.value || '0')
       const revenue = parseFloat(purchaseValue?.value || '0')
       const spend = parseFloat(row.spend || '0')
       const campaignInfo = campaignStatusMap[row.campaign_id] || {}
-
       const findAction = (type: string) =>
         parseInt(row.actions?.find((a: any) => a.action_type === type)?.value || '0')
       const ordersCreated = findAction(ORDERS_CREATED_ACTION_TYPE)
-
       return {
         workspace_id,
         platform: 'facebook',
+        level,
         campaign_id: row.campaign_id,
         campaign_name: row.campaign_name,
+        adset_id: row.adset_id || null,
+        adset_name: row.adset_name || null,
+        ad_id: row.ad_id || null,
+        ad_name: row.ad_name || null,
         date: row.date_start,
         spend,
         impressions: parseInt(row.impressions || '0'),
@@ -248,23 +250,67 @@ Deno.serve(async (req) => {
         revenue,
         source: 'api',
         objective: campaignInfo.objective || row.objective || null,
-        effective_status: campaignInfo.effective_status || null,
-        bid_strategy: campaignInfo.bid_strategy || null,
-        buying_type: campaignInfo.buying_type || null,
-        daily_budget: campaignInfo.daily_budget,
-        lifetime_budget: campaignInfo.lifetime_budget,
-        start_time: campaignInfo.start_time,
-        stop_time: campaignInfo.stop_time,
-        // Persist the COMPLETE Meta insights row so the frontend can render any
-        // Ads Manager metric without another schema migration.
-        meta_raw: {
-          ...row,
-          orders_created: ordersCreated,
-        },
+        effective_status: level === 'campaign' ? (campaignInfo.effective_status || null) : null,
+        bid_strategy: level === 'campaign' ? (campaignInfo.bid_strategy || null) : null,
+        buying_type: level === 'campaign' ? (campaignInfo.buying_type || null) : null,
+        daily_budget: level === 'campaign' ? campaignInfo.daily_budget : null,
+        lifetime_budget: level === 'campaign' ? campaignInfo.lifetime_budget : null,
+        start_time: level === 'campaign' ? campaignInfo.start_time : null,
+        stop_time: level === 'campaign' ? campaignInfo.stop_time : null,
+        meta_raw: { ...row, orders_created: ordersCreated },
       }
-    })
+    }
 
-    if (rows.length > 0) {
+    const rows = (insightsData.data || []).map((r: any) => mapRow(r, 'campaign'))
+
+    // Fetch ad-set level insights (same field list, chunked windows, paginated)
+    const adsetRows: any[] = []
+    for (const w of windows) {
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until).replace('&level=campaign', '&level=adset')
+      while (nextUrl) {
+        const page: any = await fetchWithRetry(nextUrl, `adset ${w.since}..${w.until}`)
+        if (page.error) { console.warn('adset error', page.error); break }
+        adsetRows.push(...(page.data || []))
+        nextUrl = page.paging?.next || null
+      }
+    }
+
+    // Fetch ad level insights
+    const adRows: any[] = []
+    for (const w of windows) {
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until).replace('&level=campaign', '&level=ad')
+      while (nextUrl) {
+        const page: any = await fetchWithRetry(nextUrl, `ad ${w.since}..${w.until}`)
+        if (page.error) { console.warn('ad error', page.error); break }
+        adRows.push(...(page.data || []))
+        nextUrl = page.paging?.next || null
+      }
+    }
+
+    // Fetch creative thumbnails for ads
+    const adIds = Array.from(new Set(adRows.map((r: any) => r.ad_id).filter(Boolean)))
+    const thumbMap: Record<string, string> = {}
+    for (let i = 0; i < adIds.length; i += 50) {
+      const batch = adIds.slice(i, i + 50)
+      const url = `https://graph.facebook.com/v21.0/?ids=${batch.join(',')}` +
+        `&fields=id,creative{thumbnail_url}&access_token=${connection.access_token}`
+      const res: any = await fetchWithRetry(url, 'ad-thumbs')
+      if (res.error) continue
+      for (const id of batch) {
+        const c = res[id]
+        if (c?.creative?.thumbnail_url) thumbMap[id] = c.creative.thumbnail_url
+      }
+    }
+
+    const adsetMapped = adsetRows.map((r: any) => mapRow(r, 'adset'))
+    const adMapped = adRows.map((r: any) => ({
+      ...mapRow(r, 'ad'),
+      creative_thumb_url: thumbMap[r.ad_id] || null,
+    }))
+
+    const allRows = [...rows, ...adsetMapped, ...adMapped]
+
+    if (allRows.length > 0) {
       await supabase
         .from('ad_metrics')
         .delete()
@@ -274,19 +320,20 @@ Deno.serve(async (req) => {
         .gte('date', since)
         .lte('date', until)
 
-      const { error: insertError } = await supabase
-        .from('ad_metrics')
-        .insert(rows)
-
-      if (insertError) {
-        console.error('Insert error:', insertError)
-        return new Response(JSON.stringify({ error: 'Failed to save metrics' }), {
-          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
+      // Insert in chunks to avoid payload size limits
+      for (let i = 0; i < allRows.length; i += 500) {
+        const chunk = allRows.slice(i, i + 500)
+        const { error: insertError } = await supabase.from('ad_metrics').insert(chunk)
+        if (insertError) {
+          console.error('Insert error:', insertError)
+          return new Response(JSON.stringify({ error: 'Failed to save metrics' }), {
+            status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
       }
     }
 
-    return new Response(JSON.stringify({ success: true, rows_synced: rows.length }), {
+    return new Response(JSON.stringify({ success: true, rows_synced: allRows.length, campaigns: rows.length, adsets: adsetMapped.length, ads: adMapped.length }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error) {

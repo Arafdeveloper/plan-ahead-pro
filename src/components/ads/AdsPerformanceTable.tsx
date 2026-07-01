@@ -72,15 +72,22 @@ function cellBgClass(level: SignalLevel): string {
   }
 }
 
-// Aggregate metrics per campaign across all date rows
-function aggregateByCampaign(rows: any[]): any[] {
+// Aggregate metrics for a set of rows, grouped by the given key. Returns a
+// campaign-shaped object per group so `renderCell` works unchanged.
+function aggregateBy(
+  rows: any[],
+  keyFn: (r: any) => string,
+  labelFn: (r: any) => { id: string; name: string; extras?: any },
+): any[] {
   const map = new Map<string, any>();
   for (const row of rows) {
-    const key = row.campaign_id || row.campaign_name || "Unknown";
+    const key = keyFn(row);
+    if (!key) continue;
     if (!map.has(key)) {
+      const meta = labelFn(row);
       map.set(key, {
-        campaign_id: row.campaign_id,
-        campaign_name: row.campaign_name || "Unknown",
+        campaign_id: meta.id,
+        campaign_name: meta.name,
         objective: row.objective,
         effective_status: row.effective_status,
         bid_strategy: row.bid_strategy,
@@ -89,19 +96,16 @@ function aggregateByCampaign(rows: any[]): any[] {
         lifetime_budget: row.lifetime_budget,
         start_time: row.start_time,
         stop_time: row.stop_time,
-        spend: 0,
-        impressions: 0,
-        clicks: 0,
-        conversions: 0,
-        revenue: 0,
+        creative_thumb_url: row.creative_thumb_url,
+        _parent_campaign_id: row.campaign_id,
+        _parent_adset_id: row.adset_id,
+        spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0,
         _actions: {} as Record<string, number>,
         _action_values: {} as Record<string, number>,
-        _cost_per_action: {} as Record<string, number>,
-        _reach: 0,
-        _frequency_sum: 0,
-        _days: 0,
+        _reach: 0, _frequency_sum: 0, _days: 0,
         _meta_raw_latest: row.meta_raw,
         meta_raw: null as any,
+        ...(meta.extras || {}),
       });
     }
     const agg = map.get(key)!;
@@ -111,7 +115,6 @@ function aggregateByCampaign(rows: any[]): any[] {
     agg.conversions += Number(row.conversions) || 0;
     agg.revenue += Number(row.revenue) || 0;
     agg._days += 1;
-
     const mr = row.meta_raw;
     if (mr) {
       agg._reach += Number(mr.reach) || 0;
@@ -125,7 +128,6 @@ function aggregateByCampaign(rows: any[]): any[] {
       agg._meta_raw_latest = mr;
     }
   }
-
   return Array.from(map.values()).map(agg => {
     const actions = Object.entries(agg._actions).map(([action_type, value]) => ({ action_type, value: String(value) }));
     const action_values = Object.entries(agg._action_values).map(([action_type, value]) => ({ action_type, value: String(value) }));
@@ -133,30 +135,29 @@ function aggregateByCampaign(rows: any[]): any[] {
       action_type: a.action_type,
       value: String(parseInt(a.value) > 0 ? (agg.spend / parseInt(a.value)).toFixed(2) : '0'),
     }));
-
     agg.meta_raw = {
       ...(agg._meta_raw_latest || {}),
-      actions,
-      action_values,
-      cost_per_action_type,
+      actions, action_values, cost_per_action_type,
       reach: agg._reach,
       frequency: agg._days > 0 ? (agg._frequency_sum / agg._days) : 0,
       cpc: agg.clicks > 0 ? agg.spend / agg.clicks : 0,
       cpm: agg.impressions > 0 ? (agg.spend / agg.impressions) * 1000 : 0,
       ctr: agg.impressions > 0 ? (agg.clicks / agg.impressions) * 100 : 0,
-      unique_clicks: 0,
-      unique_ctr: 0,
+      unique_clicks: 0, unique_ctr: 0,
     };
-
-    delete agg._actions;
-    delete agg._action_values;
-    delete agg._cost_per_action;
-    delete agg._reach;
-    delete agg._frequency_sum;
-    delete agg._days;
+    delete agg._actions; delete agg._action_values;
+    delete agg._reach; delete agg._frequency_sum; delete agg._days;
     delete agg._meta_raw_latest;
     return agg;
   });
+}
+
+function aggregateByCampaign(rows: any[]): any[] {
+  return aggregateBy(
+    rows.filter(r => (r.level || 'campaign') === 'campaign'),
+    (r) => r.campaign_id || r.campaign_name || 'Unknown',
+    (r) => ({ id: r.campaign_id, name: r.campaign_name || 'Unknown' }),
+  );
 }
 
 function getRowSignal(row: any, signalRules?: SignalRule[]): { level: SignalLevel; label: string; reason: string; recommendation: string; ruleName?: string } {
@@ -388,6 +389,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [breakdownLoading, setBreakdownLoading] = useState(false);
   const [breakdownRows, setBreakdownRows] = useState<any[]>([]);
   const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
+  const [expandedAdsets, setExpandedAdsets] = useState<Set<string>>(new Set());
 
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
@@ -436,6 +438,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     });
   };
 
+  const toggleAdsetExpand = (id: string) => {
+    setExpandedAdsets(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
   const breakdownByCampaign = useMemo(() => {
     const map = new Map<string, any[]>();
     for (const r of breakdownRows) {
@@ -447,6 +457,40 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   }, [breakdownRows]);
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
+
+  // Ad set rows grouped by parent campaign_id
+  const adsetsByCampaign = useMemo(() => {
+    const adsetRows = (data || []).filter((r: any) => r.level === 'adset');
+    const grouped = aggregateBy(
+      adsetRows,
+      (r) => r.adset_id || r.adset_name || '',
+      (r) => ({ id: r.adset_id, name: r.adset_name || 'Untitled ad set' }),
+    );
+    const map = new Map<string, any[]>();
+    for (const g of grouped) {
+      const cid = g._parent_campaign_id || 'unknown';
+      if (!map.has(cid)) map.set(cid, []);
+      map.get(cid)!.push(g);
+    }
+    return map;
+  }, [data]);
+
+  // Ad rows grouped by parent adset_id
+  const adsByAdset = useMemo(() => {
+    const adRows = (data || []).filter((r: any) => r.level === 'ad');
+    const grouped = aggregateBy(
+      adRows,
+      (r) => r.ad_id || r.ad_name || '',
+      (r) => ({ id: r.ad_id, name: r.ad_name || 'Untitled ad' }),
+    );
+    const map = new Map<string, any[]>();
+    for (const g of grouped) {
+      const aid = g._parent_adset_id || 'unknown';
+      if (!map.has(aid)) map.set(aid, []);
+      map.get(aid)!.push(g);
+    }
+    return map;
+  }, [data]);
 
   // Badge: only non-cellcolor rules drive the campaign-status badge
   const badgeRules = useMemo(
@@ -652,7 +696,51 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                 const signal = getRowSignal(row, badgeRules);
                 const borderColor = SIGNAL_COLORS[signal.level].border;
                 const bdRows = breakdown ? (breakdownByCampaign.get(rowId) || []) : [];
+                const adsets = !breakdown ? (adsetsByCampaign.get(rowId) || []) : [];
                 const isExpanded = expandedCampaigns.has(rowId);
+                const canExpand = breakdown ? bdRows.length > 0 : adsets.length > 0;
+
+                // Renders a nested row (adset / ad / breakdown) using the same columns.
+                const renderNested = (
+                  synth: any,
+                  key: string,
+                  depth: number,
+                  chevron?: React.ReactNode,
+                ) => (
+                  <tr key={key} className="bg-muted/20 text-xs border-b border-border/50">
+                    <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border">
+                      <div className="flex items-center gap-1" style={{ paddingLeft: depth * 12 }}>
+                        {chevron}
+                      </div>
+                    </td>
+                    {stickyColumns.map((col, i) => {
+                      const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      return (
+                        <td
+                          key={col.key}
+                          className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border text-muted-foreground"
+                          style={{ left: leftOffset }}
+                        >
+                          {col.key === 'campaign_name' ? (
+                            <div className="flex items-center gap-2" style={{ paddingLeft: depth * 10 }}>
+                              {synth.creative_thumb_url && (
+                                <img src={synth.creative_thumb_url} alt="" className="h-6 w-6 rounded object-cover shrink-0" />
+                              )}
+                              <span className="truncate" title={synth.campaign_name}>↳ {synth.campaign_name}</span>
+                            </div>
+                          ) : col.key === 'toggle' ? null
+                            : renderCell(col, synth)}
+                        </td>
+                      );
+                    })}
+                    {scrollColumns.map(col => (
+                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
+                        {renderCell(col, synth)}
+                      </td>
+                    ))}
+                  </tr>
+                );
+
                 return (
                   <Fragment key={rowId + idx}>
                     <tr
@@ -666,15 +754,15 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     >
                       <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
                         <div className="flex items-center gap-1">
-                          {breakdown && bdRows.length > 0 && (
+                          {canExpand ? (
                             <button
                               onClick={() => toggleCampaignExpand(rowId)}
                               className="p-0.5 hover:bg-muted rounded"
-                              title="Toggle breakdown"
+                              title={breakdown ? "Toggle breakdown" : "Show ad sets"}
                             >
                               <ChevronRight className={cn("h-3 w-3 transition-transform", isExpanded && "rotate-90")} />
                             </button>
-                          )}
+                          ) : <span className="w-4" />}
                           <Checkbox
                             checked={isSelected}
                             onCheckedChange={() => toggleRow(rowId)}
@@ -704,8 +792,9 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         );
                       })}
                     </tr>
-                    {isExpanded && bdRows.map((bd, j) => {
-                      // Build a synthetic "row" so renderCell works against this breakdown.
+
+                    {/* Breakdown rows (when a breakdown is selected) */}
+                    {isExpanded && breakdown && bdRows.map((bd, j) => {
                       const mr = bd.meta_raw || {};
                       const synth = {
                         campaign_id: row.campaign_id,
@@ -717,26 +806,28 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         revenue: parseFloat(mr.action_values?.find((a: any) => a.action_type === 'purchase')?.value || '0'),
                         meta_raw: mr,
                       };
+                      return renderNested(synth, `bd-${rowId}-${j}`, 1);
+                    })}
+
+                    {/* Ad set + Ad drill-down (no breakdown) */}
+                    {isExpanded && !breakdown && adsets.map((adset) => {
+                      const adsetId = adset.campaign_id;
+                      const ads = adsByAdset.get(adsetId) || [];
+                      const isAdsetOpen = expandedAdsets.has(adsetId);
+                      const chevron = ads.length > 0 ? (
+                        <button
+                          onClick={() => toggleAdsetExpand(adsetId)}
+                          className="p-0.5 hover:bg-muted rounded"
+                          title="Show ads"
+                        >
+                          <ChevronRight className={cn("h-3 w-3 transition-transform", isAdsetOpen && "rotate-90")} />
+                        </button>
+                      ) : <span className="w-4" />;
                       return (
-                        <tr key={`bd-${rowId}-${j}`} className="bg-muted/20 text-xs">
-                          <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border"></td>
-                          {stickyColumns.map((col, i) => {
-                            const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
-                            return (
-                              <td key={col.key} className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border pl-6 italic text-muted-foreground" style={{ left: leftOffset }}>
-                                {col.key === 'campaign_name'
-                                  ? <span>↳ {synth.campaign_name}</span>
-                                  : col.key === 'toggle' ? null
-                                  : renderCell(col, synth)}
-                              </td>
-                            );
-                          })}
-                          {scrollColumns.map(col => (
-                            <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
-                              {renderCell(col, synth)}
-                            </td>
-                          ))}
-                        </tr>
+                        <Fragment key={`as-${adsetId}`}>
+                          {renderNested(adset, `as-${adsetId}`, 1, chevron)}
+                          {isAdsetOpen && ads.map((ad) => renderNested(ad, `ad-${ad.campaign_id}`, 2))}
+                        </Fragment>
                       );
                     })}
                   </Fragment>
