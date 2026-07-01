@@ -438,6 +438,14 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     });
   };
 
+  const toggleAdsetExpand = (id: string) => {
+    setExpandedAdsets(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
   const breakdownByCampaign = useMemo(() => {
     const map = new Map<string, any[]>();
     for (const r of breakdownRows) {
@@ -449,6 +457,40 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   }, [breakdownRows]);
 
   const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
+
+  // Ad set rows grouped by parent campaign_id
+  const adsetsByCampaign = useMemo(() => {
+    const adsetRows = (data || []).filter((r: any) => r.level === 'adset');
+    const grouped = aggregateBy(
+      adsetRows,
+      (r) => r.adset_id || r.adset_name || '',
+      (r) => ({ id: r.adset_id, name: r.adset_name || 'Untitled ad set' }),
+    );
+    const map = new Map<string, any[]>();
+    for (const g of grouped) {
+      const cid = g._parent_campaign_id || 'unknown';
+      if (!map.has(cid)) map.set(cid, []);
+      map.get(cid)!.push(g);
+    }
+    return map;
+  }, [data]);
+
+  // Ad rows grouped by parent adset_id
+  const adsByAdset = useMemo(() => {
+    const adRows = (data || []).filter((r: any) => r.level === 'ad');
+    const grouped = aggregateBy(
+      adRows,
+      (r) => r.ad_id || r.ad_name || '',
+      (r) => ({ id: r.ad_id, name: r.ad_name || 'Untitled ad' }),
+    );
+    const map = new Map<string, any[]>();
+    for (const g of grouped) {
+      const aid = g._parent_adset_id || 'unknown';
+      if (!map.has(aid)) map.set(aid, []);
+      map.get(aid)!.push(g);
+    }
+    return map;
+  }, [data]);
 
   // Badge: only non-cellcolor rules drive the campaign-status badge
   const badgeRules = useMemo(
