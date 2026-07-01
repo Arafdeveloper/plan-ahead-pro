@@ -133,8 +133,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    console.log('Analyzing', url, 'for ws', workspace_id);
+
     // Parallel fetch
     const [speed, html] = await Promise.all([runPageSpeed(url), fetchHtml(url)]);
+    console.log('speed:', speed ? 'ok' : 'null', 'html len:', html.length);
     const signals = extractSignals(html);
 
     const prompt = `You are a senior CRO expert. Analyze this landing page and return a strict JSON object matching the schema.
