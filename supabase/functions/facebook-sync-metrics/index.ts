@@ -333,7 +333,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ success: true, rows_synced: rows.length }), {
+    return new Response(JSON.stringify({ success: true, rows_synced: allRows.length, campaigns: rows.length, adsets: adsetMapped.length, ads: adMapped.length }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error) {
