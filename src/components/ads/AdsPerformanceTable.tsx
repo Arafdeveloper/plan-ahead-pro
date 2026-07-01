@@ -885,7 +885,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                         return (
                           <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
-                           {renderCell(col, row, badgeRules, handleSignalClick)}
+                           {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
                       })}
@@ -895,7 +895,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
                         return (
                           <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
-                            {renderCell(col, row, badgeRules, handleSignalClick)}
+                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
                       })}
