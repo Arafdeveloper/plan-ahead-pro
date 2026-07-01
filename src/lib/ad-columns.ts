@@ -23,11 +23,20 @@ export interface AdColumnDef {
     | 'two_line'
     | 'time'
     | 'datetime'
-    | 'duration_secs';
+    | 'duration_secs'
+    | 'custom';
   actionType?: string;     // for action / action_value / cost_per_action
   metaRawKey?: string;     // key inside meta_raw
   rowKey?: string;         // direct column on ad_metrics row
   width?: number;
+  // For format === 'custom': computed from two other columns.
+  formula?: {
+    a: string;                 // column key of operand A
+    op: '+' | '-' | '*' | '/';
+    b: string;                 // column key of operand B
+    outputFormat: 'number' | 'currency' | 'percent';
+  };
+  isCustom?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -201,13 +210,22 @@ export const COLUMN_PRESETS: Record<string, { label: string; keys: string[] }> =
   },
 };
 
+// Runtime-registered custom metrics (user-defined via the Column Customizer)
+let CUSTOM_METRICS: AdColumnDef[] = [];
+export function setCustomMetrics(list: AdColumnDef[]) {
+  CUSTOM_METRICS = list.map(c => ({ ...c, isCustom: true, category: 'Custom Metrics' }));
+}
+export function getAllColumns(): AdColumnDef[] {
+  return [...ALL_COLUMNS, ...CUSTOM_METRICS];
+}
+
 export function getColumnDef(key: string): AdColumnDef | undefined {
-  return ALL_COLUMNS.find(c => c.key === key);
+  return ALL_COLUMNS.find(c => c.key === key) || CUSTOM_METRICS.find(c => c.key === key);
 }
 
 export function getCategories(): string[] {
   const cats = new Set<string>();
-  ALL_COLUMNS.forEach(c => { if (c.category !== 'default') cats.add(c.category); });
+  getAllColumns().forEach(c => { if (c.category !== 'default') cats.add(c.category); });
   return Array.from(cats);
 }
 
