@@ -389,6 +389,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [breakdownLoading, setBreakdownLoading] = useState(false);
   const [breakdownRows, setBreakdownRows] = useState<any[]>([]);
   const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
+  const [expandedAdsets, setExpandedAdsets] = useState<Set<string>>(new Set());
 
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
