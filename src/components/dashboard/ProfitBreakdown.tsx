@@ -28,6 +28,7 @@ export function ProfitBreakdown() {
         .from("ad_metrics")
         .select("spend, revenue, conversions")
         .eq("workspace_id", wsId)
+        .eq("level", "campaign")
         .gte("date", since)
         .lte("date", until);
 
