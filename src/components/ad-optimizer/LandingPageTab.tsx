@@ -88,36 +88,43 @@ function MetricBar({
   const niPct = (t.ni / t.max) * 100;
   const displayVal = value == null ? "—" : t.unit === "ms" ? fmtMs(value) : value.toFixed(3);
   return (
-    <div>
-      <div className="flex items-baseline justify-between mb-1">
+    <div
+      className="rounded-lg p-3 border"
+      style={{
+        backgroundColor: `${rating.color}14`,
+        borderColor: `${rating.color}40`,
+      }}
+    >
+      <div className="flex items-baseline justify-between mb-1.5">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-foreground">{label}</span>
+          <span className="text-xs font-bold tracking-wide" style={{ color: rating.color }}>{label}</span>
           <span
-            className="text-[10px] px-1.5 py-0.5 rounded font-medium"
-            style={{ backgroundColor: `${rating.color}22`, color: rating.color }}
+            className="text-[10px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wide"
+            style={{ backgroundColor: rating.color, color: "white" }}
           >
             {rating.label}
           </span>
         </div>
-        <span className="text-sm font-bold tabular-nums" style={{ color: rating.color }}>
+        <span className="text-lg font-extrabold tabular-nums leading-none" style={{ color: rating.color }}>
           {displayVal}
         </span>
       </div>
-      <div className="relative h-2 rounded-full bg-muted overflow-hidden">
-        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/25" style={{ width: `${goodPct}%` }} />
-        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/25" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
-        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/25" style={{ left: `${niPct}%`, right: 0 }} />
+      <div className="relative h-2 rounded-full bg-background/60 overflow-hidden border border-border/40">
+        <div className="absolute inset-y-0 left-0 bg-[hsl(152_60%_45%)]/30" style={{ width: `${goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(38_92%_50%)]/30" style={{ left: `${goodPct}%`, width: `${niPct - goodPct}%` }} />
+        <div className="absolute inset-y-0 bg-[hsl(0_72%_51%)]/30" style={{ left: `${niPct}%`, right: 0 }} />
         {value != null && (
           <div
-            className="absolute top-1/2 -translate-y-1/2 h-3 w-1 rounded-sm shadow"
-            style={{ left: `calc(${rating.pct}% - 2px)`, backgroundColor: rating.color }}
+            className="absolute top-1/2 -translate-y-1/2 h-4 w-1.5 rounded-sm shadow-md ring-2 ring-background"
+            style={{ left: `calc(${rating.pct}% - 3px)`, backgroundColor: rating.color }}
           />
         )}
       </div>
-      <p className="text-[10px] text-muted-foreground mt-1">{hint}</p>
+      <p className="text-[10px] text-muted-foreground mt-1.5">{hint}</p>
     </div>
   );
 }
+
 
 
 export function LandingPageTab() {
