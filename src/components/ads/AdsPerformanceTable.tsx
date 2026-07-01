@@ -204,7 +204,7 @@ function SignalBadgeInline({ row, signalRules, onClick }: { row: any; signalRule
   );
 }
 
-function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void): React.ReactNode {
+function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void, onNameClick?: (row: any) => void): React.ReactNode {
   const mr = row.meta_raw || {};
 
   switch (col.key) {
@@ -214,7 +214,17 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       return (
         <div className="flex items-center max-w-[220px]">
           <div className="min-w-0">
-            <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
+            {onNameClick ? (
+              <button
+                onClick={(e) => { e.stopPropagation(); onNameClick(row); }}
+                className="font-medium text-sm truncate text-left hover:text-primary hover:underline block max-w-full"
+                title={row.campaign_name}
+              >
+                {row.campaign_name}
+              </button>
+            ) : (
+              <div className="font-medium text-sm truncate" title={row.campaign_name}>{row.campaign_name}</div>
+            )}
             {row.objective && <div className="text-[10px] text-muted-foreground truncate">{row.objective.replace('OUTCOME_', '')}</div>}
           </div>
           <SignalBadgeInline row={row} signalRules={signalRules} onClick={onSignalClick} />
@@ -391,6 +401,11 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
   const [expandedAdsets, setExpandedAdsets] = useState<Set<string>>(new Set());
 
+  // Hierarchical view state (Meta Ads Manager style)
+  const [viewLevel, setViewLevel] = useState<'campaign' | 'adset' | 'ad'>('campaign');
+  const [campaignFilter, setCampaignFilter] = useState<{ id: string; name: string } | null>(null);
+  const [adsetFilter, setAdsetFilter] = useState<{ id: string; name: string } | null>(null);
+
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
@@ -456,7 +471,44 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     return map;
   }, [breakdownRows]);
 
-  const aggregated = useMemo(() => aggregateByCampaign(data), [data]);
+  const campaignAgg = useMemo(() => aggregateByCampaign(data), [data]);
+
+  // Aggregations for view-switching (Meta Ads Manager style)
+  const aggregated = useMemo(() => {
+    if (viewLevel === 'campaign') return campaignAgg;
+
+    if (viewLevel === 'adset') {
+      let adsetRows = (data || []).filter((r: any) => r.level === 'adset');
+      if (campaignFilter) adsetRows = adsetRows.filter((r: any) => r.campaign_id === campaignFilter.id);
+      return aggregateBy(
+        adsetRows,
+        (r) => r.adset_id || r.adset_name || '',
+        (r) => ({ id: r.adset_id, name: r.adset_name || 'Untitled ad set' }),
+      );
+    }
+
+    // ad level
+    let adRows = (data || []).filter((r: any) => r.level === 'ad');
+    if (adsetFilter) adRows = adRows.filter((r: any) => r.adset_id === adsetFilter.id);
+    else if (campaignFilter) adRows = adRows.filter((r: any) => r.campaign_id === campaignFilter.id);
+    return aggregateBy(
+      adRows,
+      (r) => r.ad_id || r.ad_name || '',
+      (r) => ({ id: r.ad_id, name: r.ad_name || 'Untitled ad' }),
+    );
+  }, [data, viewLevel, campaignFilter, adsetFilter, campaignAgg]);
+
+  const handleNameClick = (row: any) => {
+    if (viewLevel === 'campaign') {
+      setCampaignFilter({ id: row.campaign_id, name: row.campaign_name });
+      setAdsetFilter(null);
+      setViewLevel('adset');
+    } else if (viewLevel === 'adset') {
+      // row.campaign_id here is the adset id (from aggregateBy)
+      setAdsetFilter({ id: row.campaign_id, name: row.campaign_name });
+      setViewLevel('ad');
+    }
+  };
 
   // Ad set rows grouped by parent campaign_id
   const adsetsByCampaign = useMemo(() => {
@@ -581,8 +633,64 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     return counts;
   }, [aggregated]);
 
+  const levelTabs: { key: 'campaign' | 'adset' | 'ad'; label: string }[] = [
+    { key: 'campaign', label: 'Campaigns' },
+    { key: 'adset', label: 'Ad Sets' },
+    { key: 'ad', label: 'Ads' },
+  ];
+
   return (
     <div className="space-y-3">
+      {/* Level tabs + breadcrumb (Meta Ads Manager style) */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-0.5">
+          {levelTabs.map(t => (
+            <button
+              key={t.key}
+              onClick={() => {
+                setViewLevel(t.key);
+                if (t.key === 'campaign') { setCampaignFilter(null); setAdsetFilter(null); }
+                if (t.key === 'adset') setAdsetFilter(null);
+              }}
+              className={cn(
+                "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+                viewLevel === t.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {(campaignFilter || adsetFilter) && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground flex-wrap">
+            <button
+              onClick={() => { setCampaignFilter(null); setAdsetFilter(null); setViewLevel('campaign'); }}
+              className="hover:text-foreground hover:underline"
+            >
+              All Campaigns
+            </button>
+            {campaignFilter && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <button
+                  onClick={() => { setAdsetFilter(null); setViewLevel('adset'); }}
+                  className={cn("hover:text-foreground hover:underline max-w-[200px] truncate", !adsetFilter && "text-foreground font-medium")}
+                  title={campaignFilter.name}
+                >
+                  {campaignFilter.name}
+                </button>
+              </>
+            )}
+            {adsetFilter && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-foreground font-medium max-w-[200px] truncate" title={adsetFilter.name}>{adsetFilter.name}</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
@@ -777,7 +885,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                         return (
                           <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
-                           {renderCell(col, row, badgeRules, handleSignalClick)}
+                           {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
                       })}
@@ -787,7 +895,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
                         return (
                           <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
-                            {renderCell(col, row, badgeRules, handleSignalClick)}
+                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
                       })}
