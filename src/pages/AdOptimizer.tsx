@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { BarChart3, Shield, Wallet, Lightbulb, FileDown, RefreshCw, Loader2 } from "lucide-react";
+import { BarChart3, Shield, Wallet, Lightbulb, FileDown, RefreshCw, Loader2, Gauge } from "lucide-react";
 import { useCROData } from "@/hooks/useCROData";
 import { useAdOptimizerStore } from "@/hooks/useAdOptimizerStore";
 import { useMetaSync } from "@/hooks/useMetaSync";
@@ -9,15 +9,17 @@ import { KeyMetricsTab } from "@/components/ad-optimizer/KeyMetricsTab";
 import { SignalAuditTab } from "@/components/ad-optimizer/SignalAuditTab";
 import { BudgetRulesTab } from "@/components/ad-optimizer/BudgetRulesTab";
 import { HiddenTricksTab } from "@/components/ad-optimizer/HiddenTricksTab";
+import { LandingPageTab } from "@/components/ad-optimizer/LandingPageTab";
 import { toast } from "sonner";
 
-type Tab = "metrics" | "signal" | "budget" | "tricks";
+type Tab = "metrics" | "signal" | "budget" | "tricks" | "landing";
 
 const TABS: { id: Tab; label: string; icon: any; dotColor?: string }[] = [
   { id: "metrics", label: "Key Metrics", icon: BarChart3, dotColor: "bg-[hsl(38,80%,48%)]" },
   { id: "signal", label: "Signal Audit", icon: Shield, dotColor: "bg-[hsl(0,60%,45%)]" },
   { id: "budget", label: "Budget Rules", icon: Wallet },
   { id: "tricks", label: "Recommendations", icon: Lightbulb },
+  { id: "landing", label: "Landing Page", icon: Gauge },
 ];
 
 export default function AdOptimizer() {
