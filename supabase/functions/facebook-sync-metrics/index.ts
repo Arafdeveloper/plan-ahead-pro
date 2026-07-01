@@ -136,13 +136,27 @@ Deno.serve(async (req) => {
       return out
     }
 
-    const buildInsightsUrl = (winSince: string, winUntil: string) =>
+    // Slim field set for adset/ad level — Meta rejects the full 60+ field payload
+    // at those levels with error code 1 / subcode 99 ("please reduce the amount of data").
+    const slimFields = [
+      'campaign_id','campaign_name','adset_id','adset_name','ad_id','ad_name',
+      'spend','impressions','reach','frequency','cpm','cpc','ctr','clicks',
+      'inline_link_clicks','actions','action_values',
+      'purchase_roas','website_purchase_roas',
+    ].join(',')
+
+    const buildInsightsUrl = (
+      winSince: string,
+      winUntil: string,
+      level: 'campaign' | 'adset' | 'ad' = 'campaign',
+      limit = 200,
+    ) =>
       `https://graph.facebook.com/v21.0/${accountId}/insights?` +
-      `fields=${fields}` +
+      `fields=${level === 'campaign' ? fields : slimFields}` +
       `&time_range={"since":"${winSince}","until":"${winUntil}"}` +
       `&time_increment=1` +
-      `&level=campaign` +
-      `&limit=200` +
+      `&level=${level}` +
+      `&limit=${limit}` +
       `&access_token=${connection.access_token}`
 
     // Fetch with exponential backoff to handle Meta rate limits (code 4, 17, 32, 613)
