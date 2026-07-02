@@ -236,16 +236,16 @@ function KanbanColumn({ stage, cards, onEdit, onDelete, onAdvance }: { stage: Li
 }
 
 
-function DraggableCard({ lead, onEdit, onDelete }: { lead: LinkedinLead; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; }) {
+function DraggableCard({ lead, onEdit, onDelete, onAdvance, nextStage }: { lead: LinkedinLead; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; onAdvance?: (l: LinkedinLead) => void; nextStage?: LinkedinStatus; }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
   return (
     <div ref={setNodeRef} {...attributes} {...listeners} className={cn(isDragging && "opacity-30")}>
-      <LeadCard lead={lead} onEdit={onEdit} onDelete={onDelete} />
+      <LeadCard lead={lead} onEdit={onEdit} onDelete={onDelete} onAdvance={onAdvance} nextStage={nextStage} />
     </div>
   );
 }
 
-function LeadCard({ lead, dragging, onEdit, onDelete }: { lead: LinkedinLead; dragging?: boolean; onEdit?: (l: LinkedinLead) => void; onDelete?: (id: string) => void; }) {
+function LeadCard({ lead, dragging, onEdit, onDelete, onAdvance, nextStage }: { lead: LinkedinLead; dragging?: boolean; onEdit?: (l: LinkedinLead) => void; onDelete?: (id: string) => void; onAdvance?: (l: LinkedinLead) => void; nextStage?: LinkedinStatus; }) {
   const days = daysBetween(lead.updated_at);
   const temp = TEMP_STYLES[lead.temperature] ?? TEMP_STYLES.Warm;
   return (
@@ -265,21 +265,32 @@ function LeadCard({ lead, dragging, onEdit, onDelete }: { lead: LinkedinLead; dr
         </span>
         <span className="text-[10px] text-white/40">{days}d</span>
       </div>
-      {(lead.linkedin_url || onEdit) && (
-        <div className="mt-2 flex items-center justify-between pt-2 border-t border-white/5">
-          {lead.linkedin_url ? (
-            <a href={lead.linkedin_url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-[11px] text-[#7c6ff7] hover:underline">
-              <ExternalLink className="h-3 w-3" /> LinkedIn
-            </a>
-          ) : <span />}
+      <div className="mt-2 flex items-center justify-between pt-2 border-t border-white/5 gap-2">
+        {lead.linkedin_url ? (
+          <a href={lead.linkedin_url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-[11px] text-[#7c6ff7] hover:underline">
+            <ExternalLink className="h-3 w-3" /> LinkedIn
+          </a>
+        ) : <span />}
+        <div className="flex items-center gap-1">
           {onEdit && (
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(lead); }} className="p-1 rounded hover:bg-white/10 text-white/60"><Pencil className="h-3 w-3" /></button>
-              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete?.(lead.id); }} className="p-1 rounded hover:bg-red-500/20 text-red-400"><Trash2 className="h-3 w-3" /></button>
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(lead); }} className="p-1 rounded hover:bg-white/10 text-white/60" title="Edit"><Pencil className="h-3 w-3" /></button>
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete?.(lead.id); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Delete"><Trash2 className="h-3 w-3" /></button>
             </div>
           )}
+          {onAdvance && nextStage && (
+            <button
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onAdvance(lead); }}
+              className="inline-flex items-center gap-1 rounded-md bg-[#7c6ff7]/15 hover:bg-[#7c6ff7]/30 text-[#a99dff] px-1.5 py-0.5 text-[10px] font-medium"
+              title={`Move to ${nextStage}`}
+            >
+              {nextStage} <ArrowRight className="h-3 w-3" />
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
+
