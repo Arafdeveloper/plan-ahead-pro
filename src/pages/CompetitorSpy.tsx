@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Plus, RefreshCw, Trash2, ExternalLink, Trophy, Eye, Flame, Search, PlayCircle, ImageIcon, Layers, Brain, Sparkles, Loader2 } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
+import { Plus, RefreshCw, Trash2, ExternalLink, Trophy, Eye, Flame, Search, PlayCircle, ImageIcon, Layers, Brain, Sparkles, Loader2, Zap, Target, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
