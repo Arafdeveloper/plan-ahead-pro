@@ -9,6 +9,7 @@ import {
   Zap,
   Target,
   ListTodo,
+  Linkedin,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -28,11 +29,12 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-const mainNav: { titleKey: TranslationKey; url: string; icon: any }[] = [
+const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: string }[] = [
   { titleKey: "dashboard", url: "/admin", icon: LayoutDashboard },
   { titleKey: "ads", url: "/admin/ads", icon: BarChart3 },
   { titleKey: "socialLeads", url: "/admin/social-leads", icon: MessageSquare },
   { titleKey: "tasks", url: "/admin/tasks", icon: ListTodo },
+  { titleKey: "dashboard", url: "/admin/linkedin-tracker", icon: Linkedin, label: "LinkedIn" },
   { titleKey: "orders", url: "/admin/orders", icon: ShoppingCart },
   { titleKey: "cro", url: "/admin/cro", icon: Target },
   { titleKey: "aiInsights", url: "/admin/insights", icon: Lightbulb },
@@ -73,11 +75,11 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {mainNav.map((item) => (
-                <SidebarMenuItem key={item.titleKey}>
+                <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(item.url)}
-                    tooltip={t(item.titleKey)}
+                    tooltip={item.label ?? t(item.titleKey)}
                   >
                     <NavLink
                       to={item.url}
@@ -86,7 +88,7 @@ export function AppSidebar() {
                       activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span>{t(item.titleKey)}</span>}
+                      {!collapsed && <span>{item.label ?? t(item.titleKey)}</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

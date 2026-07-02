@@ -15,6 +15,7 @@ import SocialLeads from "./pages/SocialLeads";
 import SignalRules from "./pages/SignalRules";
 import AdOptimizer from "./pages/AdOptimizer";
 import Tasks from "./pages/Tasks";
+import LinkedinTracker from "./pages/LinkedinTracker";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -48,6 +49,7 @@ const App = () => (
                 <Route path="ads" element={<AdsPerformance />} />
                 <Route path="social-leads" element={<SocialLeads />} />
                 <Route path="tasks" element={<Tasks />} />
+                <Route path="linkedin-tracker" element={<LinkedinTracker />} />
                 <Route path="cro" element={<AdOptimizer />} />
                 <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
@@ -55,6 +57,10 @@ const App = () => (
                 <Route path="settings" element={<PlaceholderPage title="Settings" />} />
                 <Route path="settings/signal-rules" element={<SignalRules />} />
               </Route>
+
+              {/* Redirect root to /admin */}
+              {/* Convenience alias */}
+              <Route path="/linkedin-tracker" element={<Navigate to="/admin/linkedin-tracker" replace />} />
 
               {/* Redirect root to /admin */}
               <Route path="/" element={<Navigate to="/admin" replace />} />

@@ -770,6 +770,71 @@ export type Database = {
           },
         ]
       }
+      linkedin_leads: {
+        Row: {
+          avatar_url: string | null
+          company: string | null
+          created_at: string
+          days_in_stage: number
+          email: string | null
+          follow_up_date: string | null
+          full_name: string
+          id: string
+          linkedin_url: string | null
+          location: string | null
+          notes: string | null
+          position: string | null
+          status: string
+          temperature: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          days_in_stage?: number
+          email?: string | null
+          follow_up_date?: string | null
+          full_name: string
+          id?: string
+          linkedin_url?: string | null
+          location?: string | null
+          notes?: string | null
+          position?: string | null
+          status?: string
+          temperature?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          days_in_stage?: number
+          email?: string | null
+          follow_up_date?: string | null
+          full_name?: string
+          id?: string
+          linkedin_url?: string | null
+          location?: string | null
+          notes?: string | null
+          position?: string | null
+          status?: string
+          temperature?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "linkedin_leads_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           ad_spend: number
