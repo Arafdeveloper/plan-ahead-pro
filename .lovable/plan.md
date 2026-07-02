@@ -1,101 +1,93 @@
-# Landing Page Analyzer (CRO) — Plan
+# Competitor Ad Spy — Plan
 
-CRO module-e notun **"Landing Page"** tab add korbo. User URL dile ekta edge function page fetch korbe, PageSpeed metrics anbe, screenshot niye Lovable AI (Gemini) diye analyze korbe, ar structured report dekhabe.
+Facebook Ad Library theke competitor er active ads scrape kore dekhabe: kon ad beshi din chalche (winner), kon angle/hook, ar estimated budget.
 
-## 1. Backend — notun edge function `analyze-landing-page`
+## 1. Data source
 
-Input: `{ url, workspace_id }`
+Facebook Ad Library er 2 ta option ache:
 
-Steps:
-1. **Validate URL** (zod: valid https URL).
-2. **Page Speed** — Google PageSpeed Insights public API call:
-   `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<url>&strategy=mobile&category=performance`
-   (no API key needed for low volume; optional `PAGESPEED_API_KEY` secret later).
-   Extract: `performance_score, LCP, FCP, CLS, TBT, TTI, speed_index`.
-3. **HTML fetch** — plain `fetch(url)` → extract `<title>`, meta description, H1 count, form count, button count, image count with/without alt, viewport meta.
-4. **Screenshot** — Firecrawl `/v2/scrape` with `formats: ['screenshot', 'markdown']` (Firecrawl connector already usable; if not connected, prompt user). Screenshot = above-the-fold PNG.
-5. **AI analysis** — Lovable AI Gateway, model `google/gemini-3-flash-preview`, multimodal request:
-   - Input: screenshot (image_url), markdown body, extracted metrics
-   - `Output.object` schema:
-     ```ts
-     {
-       overall_score: number (0-100),
-       above_the_fold: { verdict, headline_clarity, value_prop_present, hero_cta_visible, issues[], suggestions[] },
-       cta: { primary_cta_text, placement_score, count, issues[], suggestions[] },
-       speed: { score, lcp_verdict, cls_verdict, biggest_bottleneck, suggestions[] },
-       conversion_killers: [{ severity: 'critical'|'warning', title, why, fix }],
-       quick_wins: string[]
-     }
-     ```
-6. **Persist** — insert row into `landing_page_audits`, return full report.
+- **Option A — Official Ad Library API** (free, but only "issues, elections, or politics" ads pao. Normal product/service ads *pao na*).
+- **Option B — Public Ad Library scraping** (`https://www.facebook.com/ads/library/?q=...`). All ads, including e-commerce/service, kintu Meta ToS grey area + HTML frequently changes.
+- **Option C — 3rd party API** (Apify "Facebook Ad Library Scraper" actor, or ScrapeCreators). Paid, kintu reliable, all-category ads, structured JSON.
 
-## 2. Database — `landing_page_audits`
+**Recommendation:** Start with **Option C (Apify)** — most reliable for winner-ad detection. User needs to give ekta Apify API token (free tier ache — ~5$/mo credit).
 
-```sql
-create table public.landing_page_audits (
-  id uuid primary key default gen_random_uuid(),
-  workspace_id uuid not null,
-  url text not null,
-  performance_score int,
-  lcp_ms numeric, fcp_ms numeric, cls numeric, tbt_ms numeric,
-  screenshot_url text,          -- data URL or Firecrawl-hosted
-  report jsonb not null,        -- full AI structured output
-  created_at timestamptz default now()
-);
--- GRANTs (authenticated RW, service_role ALL) + RLS via is_workspace_member(workspace_id)
--- index (workspace_id, created_at desc)
+Ekta question age darkar: Apify token dite raji, na free-only chao (tahole shudhu political ads pabe)?
+
+## 2. Database
+
+Notun table:
+
+```text
+competitor_advertisers      -- saved competitor pages user track korche
+  id, workspace_id, page_id, page_name, page_url, country, added_at
+
+competitor_ads              -- snapshot of each ad seen
+  id, workspace_id, advertiser_id, ad_archive_id (unique),
+  first_seen, last_seen, days_running (computed),
+  creative_type (image/video/carousel), thumbnail_url,
+  headline, body_text, cta, landing_url,
+  platforms (jsonb), publisher_platforms,
+  estimated_spend_min, estimated_spend_max,
+  ai_angle, ai_hook, ai_summary,          -- Lovable AI theke
+  is_winner (boolean, days_running > 14 flag),
+  raw jsonb, created_at, updated_at
 ```
 
-History table so user can compare audits over time.
+RLS: workspace_id + `is_workspace_member()`. GRANTs for authenticated + service_role.
 
-## 3. Frontend — notun tab in `AdOptimizer.tsx`
+## 3. Edge functions
 
-Add 5th tab `landing` in `TABS`:
-`{ id: "landing", label: "Landing Page", icon: Gauge }`
+- `competitor-ad-scrape` — input `{ advertiser_id }`. Apify actor call kore, ads fetch kore, `competitor_ads` e upsert kore (ad_archive_id dhore). `last_seen = now()`, `days_running = last_seen - first_seen`.
+- `competitor-ad-analyze` — Lovable AI Gateway (google/gemini-2.5-flash) diye ad copy theke `angle`, `hook`, `summary` extract kore ads e save kore. Batch mode.
 
-New component: `src/components/ad-optimizer/LandingPageTab.tsx`
+Cron/manual sync — "Sync now" button initially; later daily cron.
 
-Layout:
+## 4. Frontend
+
+Notun route: `/competitor-spy` (sidebar item "Ad Spy" — Eye icon).
+
+**Page layout:**
+
+```text
+[Header: + Add Competitor Page]  [Sync all]
+[Advertiser tabs: Nike | Adidas | Puma ...]
+
+[Filters bar: Platform | Media type | Days running >= X | Winner only]
+
+[Ad grid — Meta Ad Library style cards]
+  Thumbnail | Days running badge (green if winner)
+  Headline · Body preview
+  Angle chip · Hook chip (AI)
+  Est. spend range · Platforms
+  [View ad] [Open landing]
+
+[Right drawer on click]
+  Full creative preview, all copy, AI breakdown (angle, hook, emotional trigger),
+  timeline, similar ads by same advertiser.
 ```
-┌────────────────────────────────────────────┐
-│ [ URL input ______________ ] [Analyze btn] │  ← form
-├────────────────────────────────────────────┤
-│ Overall Score: 72/100  ●●●○○               │
-├──────────────┬─────────────────────────────┤
-│ Screenshot   │ Speed card (LCP, CLS, ...)  │
-│ (above fold) ├─────────────────────────────┤
-│              │ Above-the-fold card         │
-│              │ CTA card                    │
-├──────────────┴─────────────────────────────┤
-│ 🔴 Conversion Killers (list w/ severity)   │
-│ ✅ Quick Wins                              │
-├────────────────────────────────────────────┤
-│ Previous audits (dropdown, click to load)  │
-└────────────────────────────────────────────┘
+
+Sort: default `days_running DESC` (winners top e).
+
+## 5. Budget estimate logic
+
+Meta Ad Library shudhu political ads e spend range dei. Non-political er jonno amra derive korbo:
+
+```text
+estimated_spend/day = base * days_running_factor * platform_factor * creative_type_factor
 ```
 
-Hook: `useLandingPageAnalyzer(workspaceId)`
-- `analyze(url)` → invoke edge function, toast on error (rate limit / credits)
-- `history` → query `landing_page_audits` last 10
+Simple heuristic — show as range, label "Estimated". User ke clearly bolte hobe eita approximation.
 
-Loading state: skeleton with progress steps ("Fetching page… Running speed test… AI analyzing…"). Analysis usually ~15–25s.
+## 6. Secrets needed
 
-## 4. Dependencies / Secrets
+- `APIFY_API_TOKEN` (user provide korbe)
+- `LOVABLE_API_KEY` (already ache)
 
-- **Lovable AI** — already enabled (`LOVABLE_API_KEY` present).
-- **Firecrawl** — need to check `list_connections`; if not linked, prompt user to connect before shipping screenshot step. Fallback: skip screenshot, send only HTML markdown to AI (degraded quality).
-- **PageSpeed** — no key for MVP.
+## Open questions (before coding)
 
-## 5. Order of execution
+1. Apify (paid, reliable) na free-only political ads?
+2. Ki competitor default e track korbe, na user manually add korbe? (default: manual add)
+3. Auto daily sync na manual "Sync now" button? (default: manual first)
 
-1. DB migration for `landing_page_audits`.
-2. Edge function `analyze-landing-page` (PageSpeed + fetch + Firecrawl + Gemini).
-3. `useLandingPageAnalyzer` hook.
-4. `LandingPageTab` component + register in `AdOptimizer.tsx`.
-5. Test with real URL, tune AI prompt.
-
-## Out of scope (v1)
-
-- A/B test simulator, heatmap, form-field level analysis, competitor comparison, mobile vs desktop toggle (mobile default), scheduled re-audits.
-
-Approve korle implement kori. Firecrawl connect kora ache ki na jani na — check korbo, na thakle screenshot skip kore MVP dibo, pore add korte parbe.
+Confirm korle migration + edge functions + UI build kore debo.
