@@ -312,6 +312,167 @@ export type Database = {
           },
         ]
       }
+      competitor_ads: {
+        Row: {
+          ad_archive_id: string
+          ad_start_date: string | null
+          advertiser_id: string
+          ai_angle: string | null
+          ai_emotion: string | null
+          ai_hook: string | null
+          ai_summary: string | null
+          body_text: string | null
+          created_at: string
+          creative_type: string | null
+          cta_text: string | null
+          days_running: number | null
+          estimated_impressions_max: number | null
+          estimated_impressions_min: number | null
+          estimated_spend_max: number | null
+          estimated_spend_min: number | null
+          first_seen: string
+          headline: string | null
+          id: string
+          is_active: boolean | null
+          is_winner: boolean | null
+          landing_url: string | null
+          last_seen: string
+          page_name: string | null
+          publisher_platforms: Json | null
+          raw: Json | null
+          thumbnail_url: string | null
+          updated_at: string
+          video_url: string | null
+          workspace_id: string
+        }
+        Insert: {
+          ad_archive_id: string
+          ad_start_date?: string | null
+          advertiser_id: string
+          ai_angle?: string | null
+          ai_emotion?: string | null
+          ai_hook?: string | null
+          ai_summary?: string | null
+          body_text?: string | null
+          created_at?: string
+          creative_type?: string | null
+          cta_text?: string | null
+          days_running?: number | null
+          estimated_impressions_max?: number | null
+          estimated_impressions_min?: number | null
+          estimated_spend_max?: number | null
+          estimated_spend_min?: number | null
+          first_seen?: string
+          headline?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_winner?: boolean | null
+          landing_url?: string | null
+          last_seen?: string
+          page_name?: string | null
+          publisher_platforms?: Json | null
+          raw?: Json | null
+          thumbnail_url?: string | null
+          updated_at?: string
+          video_url?: string | null
+          workspace_id: string
+        }
+        Update: {
+          ad_archive_id?: string
+          ad_start_date?: string | null
+          advertiser_id?: string
+          ai_angle?: string | null
+          ai_emotion?: string | null
+          ai_hook?: string | null
+          ai_summary?: string | null
+          body_text?: string | null
+          created_at?: string
+          creative_type?: string | null
+          cta_text?: string | null
+          days_running?: number | null
+          estimated_impressions_max?: number | null
+          estimated_impressions_min?: number | null
+          estimated_spend_max?: number | null
+          estimated_spend_min?: number | null
+          first_seen?: string
+          headline?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_winner?: boolean | null
+          landing_url?: string | null
+          last_seen?: string
+          page_name?: string | null
+          publisher_platforms?: Json | null
+          raw?: Json | null
+          thumbnail_url?: string | null
+          updated_at?: string
+          video_url?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competitor_ads_advertiser_id_fkey"
+            columns: ["advertiser_id"]
+            isOneToOne: false
+            referencedRelation: "competitor_advertisers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competitor_ads_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      competitor_advertisers: {
+        Row: {
+          country: string | null
+          created_at: string
+          id: string
+          last_synced_at: string | null
+          notes: string | null
+          page_id: string | null
+          page_name: string
+          page_url: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          last_synced_at?: string | null
+          notes?: string | null
+          page_id?: string | null
+          page_name: string
+          page_url?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          last_synced_at?: string | null
+          notes?: string | null
+          page_id?: string | null
+          page_name?: string
+          page_url?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competitor_advertisers_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       connected_pages: {
         Row: {
           access_token: string | null

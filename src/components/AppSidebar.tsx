@@ -10,6 +10,7 @@ import {
   Target,
   ListTodo,
   Linkedin,
+  Eye,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -37,6 +38,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
   { titleKey: "dashboard", url: "/admin/linkedin-tracker", icon: Linkedin, label: "LinkedIn" },
   { titleKey: "orders", url: "/admin/orders", icon: ShoppingCart },
   { titleKey: "cro", url: "/admin/cro", icon: Target },
+  { titleKey: "dashboard", url: "/admin/competitor-spy", icon: Eye, label: "Ad Spy" },
   { titleKey: "aiInsights", url: "/admin/insights", icon: Lightbulb },
   { titleKey: "team", url: "/admin/leads", icon: Users },
 ];

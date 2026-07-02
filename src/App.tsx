@@ -16,6 +16,7 @@ import SignalRules from "./pages/SignalRules";
 import AdOptimizer from "./pages/AdOptimizer";
 import Tasks from "./pages/Tasks";
 import LinkedinTracker from "./pages/LinkedinTracker";
+import CompetitorSpy from "./pages/CompetitorSpy";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -51,6 +52,7 @@ const App = () => (
                 <Route path="tasks" element={<Tasks />} />
                 <Route path="linkedin-tracker" element={<LinkedinTracker />} />
                 <Route path="cro" element={<AdOptimizer />} />
+                <Route path="competitor-spy" element={<CompetitorSpy />} />
                 <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
                 <Route path="leads" element={<PlaceholderPage title="Team" />} />
