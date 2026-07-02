@@ -179,7 +179,11 @@ export default function LinkedinTracker() {
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto pb-4">
           {STAGES.map((stage) => (
-            <KanbanColumn key={stage} stage={stage} cards={grouped[stage]} onEdit={(l) => { setEditing(l); setDrawerOpen(true); }} onDelete={deleteLead} />
+            <KanbanColumn key={stage} stage={stage} cards={grouped[stage]} onEdit={(l) => { setEditing(l); setDrawerOpen(true); }} onDelete={deleteLead} onAdvance={(l) => {
+              const idx = STAGES.indexOf(l.status);
+              const next = STAGES[Math.min(idx + 1, STAGES.length - 1)];
+              if (next !== l.status) updateLead(l.id, { status: next });
+            }} />
           ))}
         </div>
         <DragOverlay>{activeLead ? <LeadCard lead={activeLead} dragging /> : null}</DragOverlay>
