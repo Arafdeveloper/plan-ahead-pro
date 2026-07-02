@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, RefreshCw, Trash2, ExternalLink, Trophy, Eye, Flame, Search, PlayCircle, ImageIcon, Layers } from "lucide-react";
+import { Plus, RefreshCw, Trash2, ExternalLink, Trophy, Eye, Flame, Search, PlayCircle, ImageIcon, Layers, Brain, Sparkles, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,7 @@ import { useCompetitorSpy, type CompetitorAd, type CompetitorAdvertiser } from "
 import { cn } from "@/lib/utils";
 
 export default function CompetitorSpy() {
-  const { advertisers, ads, loading, syncing, addAdvertiser, deleteAdvertiser, syncAdvertiser } = useCompetitorSpy();
+  const { advertisers, ads, loading, syncing, decoding, addAdvertiser, deleteAdvertiser, syncAdvertiser, decodeStrategy } = useCompetitorSpy();
   const [addOpen, setAddOpen] = useState(false);
   const [selectedAdv, setSelectedAdv] = useState<string>("all");
   const [q, setQ] = useState("");
@@ -20,6 +20,7 @@ export default function CompetitorSpy() {
   const [mediaFilter, setMediaFilter] = useState<string>("all");
   const [minDays, setMinDays] = useState(0);
   const [detailAd, setDetailAd] = useState<CompetitorAd | null>(null);
+  const [strategyAdv, setStrategyAdv] = useState<CompetitorAdvertiser | null>(null);
 
   const filtered = useMemo(() => {
     return ads.filter((a) => {
