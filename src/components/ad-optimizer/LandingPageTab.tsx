@@ -304,15 +304,24 @@ function ReportView({ audit }: { audit: LandingAudit }) {
           >
             {r.overall_score}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Overall Score</p>
             <p className="text-sm font-medium truncate">{audit.url}</p>
             <p className="text-xs text-muted-foreground mt-1">
               Analyzed {new Date(audit.created_at).toLocaleString()}
             </p>
           </div>
+          <div className="flex flex-col gap-1.5 flex-shrink-0">
+            <Button size="sm" variant="outline" onClick={() => downloadCSV(audit)}>
+              <FileDown className="mr-1.5 h-3.5 w-3.5" /> CSV
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => downloadPDF(audit)}>
+              <FileText className="mr-1.5 h-3.5 w-3.5" /> PDF
+            </Button>
+          </div>
         </CardContent>
       </Card>
+
 
       {/* Premium PageSpeed visualization */}
       {(() => {
