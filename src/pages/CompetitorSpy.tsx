@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useCompetitorSpy, type CompetitorAd, type CompetitorAdvertiser } from "@/hooks/useCompetitorSpy";
+import { CreativeAnalyzer } from "@/components/competitor/CreativeAnalyzer";
 import { cn } from "@/lib/utils";
 
 export default function CompetitorSpy() {
