@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useCompetitorSpy, type CompetitorAd, type CompetitorAdvertiser } from "@/hooks/useCompetitorSpy";
 import { CreativeAnalyzer } from "@/components/competitor/CreativeAnalyzer";
+import { AdCopyGenerator } from "@/components/competitor/AdCopyGenerator";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -147,6 +148,9 @@ export default function CompetitorSpy() {
 
       {/* AI Creative Analyzer */}
       <CreativeAnalyzer />
+
+      {/* AI Ad Copy Generator */}
+      <AdCopyGenerator advertisers={advertisers} />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
