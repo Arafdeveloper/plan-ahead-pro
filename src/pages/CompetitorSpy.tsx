@@ -62,6 +62,14 @@ export default function CompetitorSpy() {
         <Button onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Add competitor</Button>
       </div>
 
+      <Tabs defaultValue="ads" className="w-full">
+        <TabsList>
+          <TabsTrigger value="ads"><Eye className="h-4 w-4" /> Competitor Ads</TabsTrigger>
+          <TabsTrigger value="analyzer"><Sparkles className="h-4 w-4" /> AI Creative Analyzer</TabsTrigger>
+          <TabsTrigger value="copy"><Brain className="h-4 w-4" /> AI Ad Copy Generator</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ads" className="space-y-6 mt-4">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Competitors" value={advCount} icon={<Eye className="h-4 w-4" />} />
