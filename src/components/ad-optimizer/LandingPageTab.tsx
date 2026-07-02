@@ -2,9 +2,96 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Gauge, AlertTriangle, CheckCircle, Zap, MousePointerClick, History } from "lucide-react";
+import { Loader2, Gauge, AlertTriangle, CheckCircle, Zap, MousePointerClick, History, FileDown, FileText } from "lucide-react";
 import { useLandingPageAnalyzer, type LandingAudit } from "@/hooks/useLandingPageAnalyzer";
 import { cn } from "@/lib/utils";
+
+function downloadCSV(audit: LandingAudit) {
+  const r = audit.report;
+  const rows: string[][] = [
+    ["Section", "Field", "Value"],
+    ["Meta", "URL", audit.url],
+    ["Meta", "Analyzed", new Date(audit.created_at).toLocaleString()],
+    ["Overall", "Score", String(r.overall_score)],
+  ];
+  const m = r.speed_metrics?.mobile;
+  const d = r.speed_metrics?.desktop;
+  if (m) {
+    rows.push(["Speed (Mobile)", "Performance", String(m.performance_score)]);
+    rows.push(["Speed (Mobile)", "LCP (ms)", String(m.lcp_ms ?? "")]);
+    rows.push(["Speed (Mobile)", "FCP (ms)", String(m.fcp_ms ?? "")]);
+    rows.push(["Speed (Mobile)", "CLS", String(m.cls ?? "")]);
+    rows.push(["Speed (Mobile)", "TBT (ms)", String(m.tbt_ms ?? "")]);
+  }
+  if (d) {
+    rows.push(["Speed (Desktop)", "Performance", String(d.performance_score)]);
+    rows.push(["Speed (Desktop)", "LCP (ms)", String(d.lcp_ms ?? "")]);
+    rows.push(["Speed (Desktop)", "FCP (ms)", String(d.fcp_ms ?? "")]);
+    rows.push(["Speed (Desktop)", "CLS", String(d.cls ?? "")]);
+    rows.push(["Speed (Desktop)", "TBT (ms)", String(d.tbt_ms ?? "")]);
+  }
+  rows.push(["Above the Fold", "Verdict", r.above_the_fold?.verdict ?? ""]);
+  rows.push(["Above the Fold", "Value Prop Present", String(r.above_the_fold?.value_prop_present ?? "")]);
+  rows.push(["Above the Fold", "Hero CTA Visible", String(r.above_the_fold?.hero_cta_visible ?? "")]);
+  rows.push(["CTA", "Primary", r.cta?.primary_cta_text ?? ""]);
+  rows.push(["CTA", "Placement Score", String(r.cta?.placement_score ?? "")]);
+  rows.push(["CTA", "Count", String(r.cta?.count ?? "")]);
+  (r.conversion_killers ?? []).forEach((k, i) => {
+    rows.push([`Killer ${i + 1}`, "Severity", k.severity]);
+    rows.push([`Killer ${i + 1}`, "Title", k.title]);
+    rows.push([`Killer ${i + 1}`, "Why", k.why]);
+    rows.push([`Killer ${i + 1}`, "Fix", k.fix]);
+  });
+  (r.quick_wins ?? []).forEach((w, i) => rows.push([`Quick Win ${i + 1}`, "", w]));
+  const csv = rows
+    .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `landing-audit-${new URL(audit.url).hostname}-${new Date(audit.created_at).toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadPDF(audit: LandingAudit) {
+  const r = audit.report;
+  const w = window.open("", "_blank");
+  if (!w) return;
+  const killers = (r.conversion_killers ?? [])
+    .map((k) => `<li><b>[${k.severity}] ${k.title}</b><br/><span style="color:#555">${k.why}</span><br/><i>Fix: ${k.fix}</i></li>`)
+    .join("");
+  const wins = (r.quick_wins ?? []).map((x) => `<li>${x}</li>`).join("");
+  const m = r.speed_metrics?.mobile;
+  const d = r.speed_metrics?.desktop;
+  const speedRow = (label: string, s: typeof m) =>
+    s
+      ? `<tr><td>${label}</td><td>${s.performance_score}</td><td>${s.lcp_ms ?? "—"}</td><td>${s.fcp_ms ?? "—"}</td><td>${s.cls ?? "—"}</td><td>${s.tbt_ms ?? "—"}</td></tr>`
+      : "";
+  w.document.write(`<!doctype html><html><head><title>Landing Audit — ${audit.url}</title>
+    <style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:32px;color:#111;max-width:800px;margin:auto}
+    h1{margin:0 0 4px}h2{margin-top:24px;border-bottom:1px solid #eee;padding-bottom:4px}
+    .score{display:inline-block;padding:8px 16px;border-radius:8px;background:#111;color:#fff;font-size:24px;font-weight:700}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}
+    ul{padding-left:20px}li{margin:6px 0}
+    </style></head><body>
+    <h1>Landing Page Audit</h1>
+    <p style="color:#666">${audit.url}<br/>${new Date(audit.created_at).toLocaleString()}</p>
+    <p><span class="score">${r.overall_score}/100</span></p>
+    <h2>Page Speed</h2>
+    <table><thead><tr><th>Device</th><th>Perf</th><th>LCP (ms)</th><th>FCP (ms)</th><th>CLS</th><th>TBT (ms)</th></tr></thead>
+    <tbody>${speedRow("Mobile", m)}${speedRow("Desktop", d)}</tbody></table>
+    <h2>Above the Fold</h2><p>${r.above_the_fold?.verdict ?? ""}</p>
+    <ul><li>Value proposition: ${r.above_the_fold?.value_prop_present ? "✓" : "✗"}</li>
+    <li>Hero CTA visible: ${r.above_the_fold?.hero_cta_visible ? "✓" : "✗"}</li></ul>
+    <h2>CTA</h2><p>Primary: <b>"${r.cta?.primary_cta_text ?? "—"}"</b> — Placement ${r.cta?.placement_score ?? "—"}/100, Count ${r.cta?.count ?? 0}</p>
+    <h2>Conversion Killers</h2><ul>${killers || "<li>None</li>"}</ul>
+    <h2>Quick Wins</h2><ul>${wins || "<li>None</li>"}</ul>
+    <script>window.onload=()=>window.print()<\/script>
+    </body></html>`);
+  w.document.close();
+}
 
 function scoreColor(score: number) {
   if (score >= 80) return "hsl(152 60% 40%)";
@@ -217,15 +304,24 @@ function ReportView({ audit }: { audit: LandingAudit }) {
           >
             {r.overall_score}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">Overall Score</p>
             <p className="text-sm font-medium truncate">{audit.url}</p>
             <p className="text-xs text-muted-foreground mt-1">
               Analyzed {new Date(audit.created_at).toLocaleString()}
             </p>
           </div>
+          <div className="flex flex-col gap-1.5 flex-shrink-0">
+            <Button size="sm" variant="outline" onClick={() => downloadCSV(audit)}>
+              <FileDown className="mr-1.5 h-3.5 w-3.5" /> CSV
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => downloadPDF(audit)}>
+              <FileText className="mr-1.5 h-3.5 w-3.5" /> PDF
+            </Button>
+          </div>
         </CardContent>
       </Card>
+
 
       {/* Premium PageSpeed visualization */}
       {(() => {
