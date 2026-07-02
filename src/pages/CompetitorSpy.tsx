@@ -147,12 +147,6 @@ export default function CompetitorSpy() {
         );
       })()}
 
-      {/* AI Creative Analyzer */}
-      <CreativeAnalyzer />
-
-      {/* AI Ad Copy Generator */}
-      <AdCopyGenerator advertisers={advertisers} />
-
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
         <div className="relative flex-1 min-w-[200px]">
