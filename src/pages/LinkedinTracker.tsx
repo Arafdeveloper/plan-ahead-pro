@@ -106,32 +106,32 @@ export default function LinkedinTracker() {
   };
 
   return (
-    <div className="min-h-full bg-[#0d0e14] text-foreground -m-6 p-6" style={{ fontFamily: "'DM Sans', ui-sans-serif, system-ui" }}>
+    <div className="min-h-full bg-background text-foreground -m-6 p-6" style={{ fontFamily: "'DM Sans', ui-sans-serif, system-ui" }}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Outreach<span className="text-[#7c6ff7]">.</span></h1>
-          <p className="text-sm text-white/50 mt-0.5">your LinkedIn relationship pipeline</p>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Outreach<span className="text-primary">.</span></h1>
+          <p className="text-sm text-muted-foreground mt-0.5">your LinkedIn relationship pipeline</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="border-white/10 bg-[#1a1c26] text-white/80 hover:bg-[#242735]" onClick={() => toast.info("Templates coming soon")}>
+          <Button variant="outline" className="border-border bg-muted text-foreground/80 hover:bg-accent" onClick={() => toast.info("Templates coming soon")}>
             <FileText className="h-4 w-4" /> Templates
           </Button>
-          <Button variant="outline" className="border-white/10 bg-[#1a1c26] text-white/80 hover:bg-[#242735]" onClick={exportCsv}>
+          <Button variant="outline" className="border-border bg-muted text-foreground/80 hover:bg-accent" onClick={exportCsv}>
             <Download className="h-4 w-4" /> Export
           </Button>
-          <Button className="bg-[#7c6ff7] hover:bg-[#6a5df0] text-white" onClick={() => { setEditing(null); setDrawerOpen(true); }}>
+          <Button className="bg-primary hover:bg-primary/90 text-foreground" onClick={() => { setEditing(null); setDrawerOpen(true); }}>
             <Plus className="h-4 w-4" /> Add contact
           </Button>
         </div>
       </div>
 
       {/* Warming Funnel card with inline stats */}
-      <div className="rounded-2xl border border-white/5 bg-[#141621] p-5 mb-6">
+      <div className="rounded-2xl border border-border bg-card p-5 mb-6">
         <div className="flex flex-wrap items-start justify-between gap-6 mb-5">
           <div>
-            <h2 className="text-base font-semibold text-white">The warming funnel</h2>
-            <p className="text-xs text-white/40 mt-0.5">Contacts heat up as they move from cold prospect to won.</p>
+            <h2 className="text-base font-semibold text-foreground">The warming funnel</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Contacts heat up as they move from cold prospect to won.</p>
           </div>
           <div className="flex items-center gap-8">
             <InlineStat label="In pipeline" value={inPipeline} />
@@ -151,7 +151,7 @@ export default function LinkedinTracker() {
               <div key={stage} className="flex items-end h-16">
                 <div
                   className="w-full rounded-md flex items-center justify-center text-xs font-bold text-white transition-all"
-                  style={{ height: `${heightPct}%`, background: count ? STAGE_COLORS[stage] : "rgba(255,255,255,0.05)" }}
+                  style={{ height: `${heightPct}%`, background: count ? STAGE_COLORS[stage] : "hsl(var(--muted))" }}
                 >
                   {count > 0 ? count : ""}
                 </div>
@@ -159,19 +159,19 @@ export default function LinkedinTracker() {
             );
           })}
         </div>
-        <div className="mt-2 grid gap-1.5 text-[11px] text-white/50 text-center" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
+        <div className="mt-2 grid gap-1.5 text-[11px] text-muted-foreground text-center" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
           {STAGES.map((s) => <div key={s} className="truncate">{s}</div>)}
         </div>
       </div>
 
       {/* Search */}
       <div className="relative mb-4 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search names, roles, companies..."
-          className="pl-9 bg-[#1a1c26] border-white/10 text-white placeholder:text-white/40"
+          className="pl-9 bg-muted border-border text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -189,7 +189,7 @@ export default function LinkedinTracker() {
         <DragOverlay>{activeLead ? <LeadCard lead={activeLead} dragging /> : null}</DragOverlay>
       </DndContext>
 
-      {loading && <div className="text-center text-white/40 py-8">Loading...</div>}
+      {loading && <div className="text-center text-muted-foreground py-8">Loading...</div>}
 
       <AddLeadDrawer
         open={drawerOpen}
@@ -207,8 +207,8 @@ export default function LinkedinTracker() {
 function InlineStat({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
   return (
     <div className="text-right">
-      <div className="text-2xl font-bold" style={{ color: accent ?? "#fff" }}>{value}</div>
-      <div className="text-[10px] uppercase tracking-wider text-white/40 mt-0.5">{label}</div>
+      <div className="text-2xl font-bold" style={{ color: accent ?? "hsl(var(--foreground))" }}>{value}</div>
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">{label}</div>
     </div>
   );
 }
@@ -217,18 +217,18 @@ function KanbanColumn({ stage, cards, onEdit, onDelete, onAdvance }: { stage: Li
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   const isLast = stage === STAGES[STAGES.length - 1];
   return (
-    <div ref={setNodeRef} className={cn("flex flex-col rounded-xl border border-white/5 bg-[#141621] transition-colors", isOver && "border-[#7c6ff7]/60 bg-[#1a1c2a]")}>
-      <div className="flex items-center justify-between px-3 py-3 border-b border-white/5">
+    <div ref={setNodeRef} className={cn("flex flex-col rounded-xl border border-border bg-card transition-colors", isOver && "border-primary/60 bg-muted")}>
+      <div className="flex items-center justify-between px-3 py-3 border-b border-border">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full" style={{ background: STAGE_COLORS[stage] }} />
-          <span className="text-xs font-semibold uppercase tracking-wide text-white/80">{stage}</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-foreground/80">{stage}</span>
         </div>
-        <span className="text-xs font-medium text-white/60 bg-white/5 px-2 py-0.5 rounded-full">{cards.length}</span>
+        <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{cards.length}</span>
       </div>
       <div className="p-2 space-y-2 min-h-[200px]">
         {cards.map((l) => <DraggableCard key={l.id} lead={l} onEdit={onEdit} onDelete={onDelete} onAdvance={isLast ? undefined : onAdvance} nextStage={isLast ? undefined : STAGES[STAGES.indexOf(stage) + 1]} />)}
         {cards.length === 0 && (
-          <div className="text-center text-xs text-white/30 py-8 border border-dashed border-white/5 rounded-lg">Drag or use → to move here</div>
+          <div className="text-center text-xs text-muted-foreground/70 py-8 border border-dashed border-border rounded-lg">Drag or use → to move here</div>
         )}
       </div>
     </div>
@@ -249,32 +249,32 @@ function LeadCard({ lead, dragging, onEdit, onDelete, onAdvance, nextStage }: { 
   const days = daysBetween(lead.updated_at);
   const temp = TEMP_STYLES[lead.temperature] ?? TEMP_STYLES.Warm;
   return (
-    <div className={cn("group rounded-lg border border-white/5 bg-[#1a1c26] p-3 cursor-grab active:cursor-grabbing transition-all hover:border-[#7c6ff7]/40 hover:shadow-lg hover:shadow-[#7c6ff7]/10", dragging && "shadow-2xl border-[#7c6ff7]/60 rotate-2")}>
+    <div className={cn("group rounded-lg border border-border bg-muted p-3 cursor-grab active:cursor-grabbing transition-all hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10", dragging && "shadow-2xl border-primary/60 rotate-2")}>
       <div className="flex items-start gap-2.5">
-        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#7c6ff7] to-[#4f3dd6] flex items-center justify-center text-[10px] font-bold text-white shrink-0">
+        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0">
           {lead.avatar_url ? <img src={lead.avatar_url} alt="" className="h-full w-full rounded-full object-cover" /> : initials(lead.full_name)}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-white truncate leading-tight">{lead.full_name}</div>
-          <div className="text-[11px] text-white/50 truncate mt-0.5">{[lead.position, lead.company].filter(Boolean).join(" · ") || "—"}</div>
+          <div className="text-sm font-semibold text-foreground truncate leading-tight">{lead.full_name}</div>
+          <div className="text-[11px] text-muted-foreground truncate mt-0.5">{[lead.position, lead.company].filter(Boolean).join(" · ") || "—"}</div>
         </div>
       </div>
       <div className="mt-2.5 flex items-center justify-between">
         <span className={cn("inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium", temp.cls)}>
           {temp.icon}{lead.temperature}
         </span>
-        <span className="text-[10px] text-white/40">{days}d</span>
+        <span className="text-[10px] text-muted-foreground">{days}d</span>
       </div>
-      <div className="mt-2 flex items-center justify-between pt-2 border-t border-white/5 gap-2">
+      <div className="mt-2 flex items-center justify-between pt-2 border-t border-border gap-2">
         {lead.linkedin_url ? (
-          <a href={lead.linkedin_url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-[11px] text-[#7c6ff7] hover:underline">
+          <a href={lead.linkedin_url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline">
             <ExternalLink className="h-3 w-3" /> LinkedIn
           </a>
         ) : <span />}
         <div className="flex items-center gap-1">
           {onEdit && (
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(lead); }} className="p-1 rounded hover:bg-white/10 text-white/60" title="Edit"><Pencil className="h-3 w-3" /></button>
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(lead); }} className="p-1 rounded hover:bg-accent text-muted-foreground" title="Edit"><Pencil className="h-3 w-3" /></button>
               <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete?.(lead.id); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Delete"><Trash2 className="h-3 w-3" /></button>
             </div>
           )}
@@ -282,7 +282,7 @@ function LeadCard({ lead, dragging, onEdit, onDelete, onAdvance, nextStage }: { 
             <button
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => { e.stopPropagation(); onAdvance(lead); }}
-              className="inline-flex items-center gap-1 rounded-md bg-[#7c6ff7]/15 hover:bg-[#7c6ff7]/30 text-[#a99dff] px-1.5 py-0.5 text-[10px] font-medium"
+              className="inline-flex items-center gap-1 rounded-md bg-primary/15 hover:bg-primary/30 text-primary px-1.5 py-0.5 text-[10px] font-medium"
               title={`Move to ${nextStage}`}
             >
               {nextStage} <ArrowRight className="h-3 w-3" />
