@@ -213,8 +213,9 @@ function InlineStat({ label, value, accent }: { label: string; value: string | n
   );
 }
 
-function KanbanColumn({ stage, cards, onEdit, onDelete }: { stage: LinkedinStatus; cards: LinkedinLead[]; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; }) {
+function KanbanColumn({ stage, cards, onEdit, onDelete, onAdvance }: { stage: LinkedinStatus; cards: LinkedinLead[]; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; onAdvance: (l: LinkedinLead) => void; }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
+  const isLast = stage === STAGES[STAGES.length - 1];
   return (
     <div ref={setNodeRef} className={cn("flex flex-col rounded-xl border border-white/5 bg-[#141621] transition-colors", isOver && "border-[#7c6ff7]/60 bg-[#1a1c2a]")}>
       <div className="flex items-center justify-between px-3 py-3 border-b border-white/5">
@@ -225,14 +226,15 @@ function KanbanColumn({ stage, cards, onEdit, onDelete }: { stage: LinkedinStatu
         <span className="text-xs font-medium text-white/60 bg-white/5 px-2 py-0.5 rounded-full">{cards.length}</span>
       </div>
       <div className="p-2 space-y-2 min-h-[200px]">
-        {cards.map((l) => <DraggableCard key={l.id} lead={l} onEdit={onEdit} onDelete={onDelete} />)}
+        {cards.map((l) => <DraggableCard key={l.id} lead={l} onEdit={onEdit} onDelete={onDelete} onAdvance={isLast ? undefined : onAdvance} nextStage={isLast ? undefined : STAGES[STAGES.indexOf(stage) + 1]} />)}
         {cards.length === 0 && (
-          <div className="text-center text-xs text-white/30 py-8 border border-dashed border-white/5 rounded-lg">Drop contacts here</div>
+          <div className="text-center text-xs text-white/30 py-8 border border-dashed border-white/5 rounded-lg">Drag or use → to move here</div>
         )}
       </div>
     </div>
   );
 }
+
 
 function DraggableCard({ lead, onEdit, onDelete }: { lead: LinkedinLead; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
