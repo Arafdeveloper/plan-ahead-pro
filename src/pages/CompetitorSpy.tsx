@@ -593,3 +593,91 @@ function StrategySheet({ advertiser, onClose }: { advertiser: CompetitorAdvertis
     </Sheet>
   );
 }
+
+type AnalyzeResult = {
+  overall_score: number; hook_score: number; hook_analysis: string;
+  cta_present: boolean; cta_text: string | null; cta_score: number;
+  clarity_score: number; design_score: number;
+  strengths: string[]; improvements: string[]; verdict: string;
+};
+
+function AnalyzeAdInline({ ad }: { ad: CompetitorAd }) {
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<AnalyzeResult | null>(null);
+
+  useEffect(() => { setResult(null); }, [ad.id]);
+
+  const imageRef = ad.thumbnail_url;
+  const canAnalyze = !!imageRef;
+
+  const analyze = async () => {
+    if (!imageRef) return;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("creative-analyze", {
+        body: {
+          image_url: imageRef,
+          notes: [ad.headline, ad.body_text, ad.cta_text && `CTA: ${ad.cta_text}`].filter(Boolean).join(" · ").slice(0, 500),
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setResult(data.result);
+    } catch (e: any) {
+      toast.error(e?.message || "Analysis failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const color = (s: number) =>
+    s >= 90 ? "text-purple-500" : s >= 70 ? "text-green-500" : s >= 50 ? "text-yellow-500" : "text-red-500";
+
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+          <Sparkles className="h-3.5 w-3.5" /> AI Creative Analyzer
+        </div>
+        <Button size="sm" onClick={analyze} disabled={!canAnalyze || loading}>
+          {loading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Analyzing...</>
+            : <><Sparkles className="h-3.5 w-3.5" /> {result ? "Re-analyze" : "Analyze this ad"}</>}
+        </Button>
+      </div>
+      {!canAnalyze && <p className="text-xs text-muted-foreground">No creative thumbnail available for this ad.</p>}
+      {result && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-3 rounded-md border border-border bg-card p-2.5">
+            <div className={cn("text-3xl font-bold tabular-nums", color(result.overall_score))}>{result.overall_score}</div>
+            <div className="flex-1 text-sm">{result.verdict}</div>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 text-center">
+            {([["Hook", result.hook_score, Zap], ["CTA", result.cta_score, Target],
+              ["Clarity", result.clarity_score, CheckCircle2], ["Design", result.design_score, Sparkles]] as const).map(([l, s, I]) => (
+              <div key={l} className="rounded border border-border bg-card p-1.5">
+                <div className="text-[9px] uppercase text-muted-foreground flex items-center justify-center gap-1"><I className="h-2.5 w-2.5" />{l}</div>
+                <div className={cn("text-base font-bold tabular-nums", color(s))}>{s}</div>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-md border border-border bg-card p-2 text-xs">
+            <div className="font-semibold text-muted-foreground mb-0.5">Hook</div>
+            <p>{result.hook_analysis}</p>
+          </div>
+          {result.strengths?.length > 0 && (
+            <div className="rounded-md border border-green-500/30 bg-green-500/5 p-2 text-xs">
+              <div className="font-semibold text-green-600 mb-1 flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Strengths</div>
+              <ul className="space-y-0.5">{result.strengths.map((s, i) => <li key={i}>• {s}</li>)}</ul>
+            </div>
+          )}
+          {result.improvements?.length > 0 && (
+            <div className="rounded-md border border-yellow-500/30 bg-yellow-500/5 p-2 text-xs">
+              <div className="font-semibold text-yellow-600 mb-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Improvements</div>
+              <ul className="space-y-0.5">{result.improvements.map((s, i) => <li key={i}>{i + 1}. {s}</li>)}</ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
