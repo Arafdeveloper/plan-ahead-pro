@@ -52,7 +52,7 @@ ${notes ? `Context from user: ${notes}` : ''}`;
           role: 'user',
           content: [
             { type: 'text', text: prompt },
-            { type: 'image_url', image_url: { url: image_data_url } },
+            { type: 'image_url', image_url: { url: imageRef } },
           ],
         }],
         response_format: { type: 'json_object' },
