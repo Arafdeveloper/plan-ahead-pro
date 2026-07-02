@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useCompetitorSpy, type CompetitorAd, type CompetitorAdvertiser } from "@/hooks/useCompetitorSpy";
 import { CreativeAnalyzer } from "@/components/competitor/CreativeAnalyzer";
@@ -61,6 +62,14 @@ export default function CompetitorSpy() {
         <Button onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" /> Add competitor</Button>
       </div>
 
+      <Tabs defaultValue="ads" className="w-full">
+        <TabsList>
+          <TabsTrigger value="ads"><Eye className="h-4 w-4" /> Competitor Ads</TabsTrigger>
+          <TabsTrigger value="analyzer"><Sparkles className="h-4 w-4" /> AI Creative Analyzer</TabsTrigger>
+          <TabsTrigger value="copy"><Brain className="h-4 w-4" /> AI Ad Copy Generator</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ads" className="space-y-6 mt-4">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Competitors" value={advCount} icon={<Eye className="h-4 w-4" />} />
@@ -146,12 +155,6 @@ export default function CompetitorSpy() {
         );
       })()}
 
-      {/* AI Creative Analyzer */}
-      <CreativeAnalyzer />
-
-      {/* AI Ad Copy Generator */}
-      <AdCopyGenerator advertisers={advertisers} />
-
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
         <div className="relative flex-1 min-w-[200px]">
@@ -204,6 +207,16 @@ export default function CompetitorSpy() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((ad) => <AdCard key={ad.id} ad={ad} onClick={() => setDetailAd(ad)} />)}
       </div>
+        </TabsContent>
+
+        <TabsContent value="analyzer" className="mt-4">
+          <CreativeAnalyzer />
+        </TabsContent>
+
+        <TabsContent value="copy" className="mt-4">
+          <AdCopyGenerator advertisers={advertisers} />
+        </TabsContent>
+      </Tabs>
 
       <AddAdvertiserDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={addAdvertiser} />
       <AdDetailSheet ad={detailAd} onClose={() => setDetailAd(null)} />
