@@ -10,7 +10,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Plus, Download, FileText, Search, ExternalLink, Pencil, Trash2, Flame, Snowflake, Sun } from "lucide-react";
+import { Plus, Download, FileText, Search, ExternalLink, Pencil, Trash2, Flame, Snowflake, Sun, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AddLeadDrawer } from "@/components/linkedin/AddLeadDrawer";
