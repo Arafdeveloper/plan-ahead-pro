@@ -98,6 +98,45 @@ export default function CompetitorSpy() {
         </div>
       )}
 
+      {/* Strategy decode bar (visible when a competitor is selected) */}
+      {selectedAdv !== "all" && (() => {
+        const adv = advertisers.find((a) => a.id === selectedAdv);
+        if (!adv) return null;
+        const adCount = ads.filter((a) => a.advertiser_id === adv.id).length;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-primary/15 flex items-center justify-center">
+                <Brain className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <div className="font-semibold flex items-center gap-2">
+                  Decode {adv.page_name}'s strategy
+                  {adv.decoded_at && <Badge variant="outline" className="text-[10px]">Last: {new Date(adv.decoded_at).toLocaleDateString()}</Badge>}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  AI aggregates {adCount} ads → dominant angles, hooks, winning formula, takeaways.
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {adv.strategy_json && (
+                <Button variant="outline" onClick={() => setStrategyAdv(adv)}>
+                  <Sparkles className="h-4 w-4" /> View strategy
+                </Button>
+              )}
+              <Button
+                onClick={async () => { const s = await decodeStrategy(adv.id); if (s) setStrategyAdv({ ...adv, strategy_json: s, decoded_at: new Date().toISOString() }); }}
+                disabled={decoding === adv.id || adCount === 0}
+              >
+                {decoding === adv.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Brain className="h-4 w-4" />}
+                {adv.strategy_json ? "Re-decode" : "Decode strategy"}
+              </Button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
         <div className="relative flex-1 min-w-[200px]">
@@ -153,6 +192,7 @@ export default function CompetitorSpy() {
 
       <AddAdvertiserDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={addAdvertiser} />
       <AdDetailSheet ad={detailAd} onClose={() => setDetailAd(null)} />
+      <StrategySheet advertiser={strategyAdv} onClose={() => setStrategyAdv(null)} />
     </div>
   );
 }
