@@ -207,6 +207,16 @@ export default function CompetitorSpy() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((ad) => <AdCard key={ad.id} ad={ad} onClick={() => setDetailAd(ad)} />)}
       </div>
+        </TabsContent>
+
+        <TabsContent value="analyzer" className="mt-4">
+          <CreativeAnalyzer />
+        </TabsContent>
+
+        <TabsContent value="copy" className="mt-4">
+          <AdCopyGenerator advertisers={advertisers} />
+        </TabsContent>
+      </Tabs>
 
       <AddAdvertiserDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={addAdvertiser} />
       <AdDetailSheet ad={detailAd} onClose={() => setDetailAd(null)} />
