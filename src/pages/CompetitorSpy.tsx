@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useCompetitorSpy, type CompetitorAd, type CompetitorAdvertiser } from "@/hooks/useCompetitorSpy";
 import { CreativeAnalyzer } from "@/components/competitor/CreativeAnalyzer";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export default function CompetitorSpy() {
