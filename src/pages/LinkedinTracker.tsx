@@ -10,7 +10,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Plus, Download, FileText, Search, ExternalLink, Pencil, Trash2, Flame, Snowflake, Sun } from "lucide-react";
+import { Plus, Download, FileText, Search, ExternalLink, Pencil, Trash2, Flame, Snowflake, Sun, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AddLeadDrawer } from "@/components/linkedin/AddLeadDrawer";
@@ -179,7 +179,11 @@ export default function LinkedinTracker() {
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto pb-4">
           {STAGES.map((stage) => (
-            <KanbanColumn key={stage} stage={stage} cards={grouped[stage]} onEdit={(l) => { setEditing(l); setDrawerOpen(true); }} onDelete={deleteLead} />
+            <KanbanColumn key={stage} stage={stage} cards={grouped[stage]} onEdit={(l) => { setEditing(l); setDrawerOpen(true); }} onDelete={deleteLead} onAdvance={(l) => {
+              const idx = STAGES.indexOf(l.status);
+              const next = STAGES[Math.min(idx + 1, STAGES.length - 1)];
+              if (next !== l.status) updateLead(l.id, { status: next });
+            }} />
           ))}
         </div>
         <DragOverlay>{activeLead ? <LeadCard lead={activeLead} dragging /> : null}</DragOverlay>
@@ -209,8 +213,9 @@ function InlineStat({ label, value, accent }: { label: string; value: string | n
   );
 }
 
-function KanbanColumn({ stage, cards, onEdit, onDelete }: { stage: LinkedinStatus; cards: LinkedinLead[]; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; }) {
+function KanbanColumn({ stage, cards, onEdit, onDelete, onAdvance }: { stage: LinkedinStatus; cards: LinkedinLead[]; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; onAdvance: (l: LinkedinLead) => void; }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
+  const isLast = stage === STAGES[STAGES.length - 1];
   return (
     <div ref={setNodeRef} className={cn("flex flex-col rounded-xl border border-white/5 bg-[#141621] transition-colors", isOver && "border-[#7c6ff7]/60 bg-[#1a1c2a]")}>
       <div className="flex items-center justify-between px-3 py-3 border-b border-white/5">
@@ -221,25 +226,26 @@ function KanbanColumn({ stage, cards, onEdit, onDelete }: { stage: LinkedinStatu
         <span className="text-xs font-medium text-white/60 bg-white/5 px-2 py-0.5 rounded-full">{cards.length}</span>
       </div>
       <div className="p-2 space-y-2 min-h-[200px]">
-        {cards.map((l) => <DraggableCard key={l.id} lead={l} onEdit={onEdit} onDelete={onDelete} />)}
+        {cards.map((l) => <DraggableCard key={l.id} lead={l} onEdit={onEdit} onDelete={onDelete} onAdvance={isLast ? undefined : onAdvance} nextStage={isLast ? undefined : STAGES[STAGES.indexOf(stage) + 1]} />)}
         {cards.length === 0 && (
-          <div className="text-center text-xs text-white/30 py-8 border border-dashed border-white/5 rounded-lg">Drop contacts here</div>
+          <div className="text-center text-xs text-white/30 py-8 border border-dashed border-white/5 rounded-lg">Drag or use → to move here</div>
         )}
       </div>
     </div>
   );
 }
 
-function DraggableCard({ lead, onEdit, onDelete }: { lead: LinkedinLead; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; }) {
+
+function DraggableCard({ lead, onEdit, onDelete, onAdvance, nextStage }: { lead: LinkedinLead; onEdit: (l: LinkedinLead) => void; onDelete: (id: string) => void; onAdvance?: (l: LinkedinLead) => void; nextStage?: LinkedinStatus; }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
   return (
     <div ref={setNodeRef} {...attributes} {...listeners} className={cn(isDragging && "opacity-30")}>
-      <LeadCard lead={lead} onEdit={onEdit} onDelete={onDelete} />
+      <LeadCard lead={lead} onEdit={onEdit} onDelete={onDelete} onAdvance={onAdvance} nextStage={nextStage} />
     </div>
   );
 }
 
-function LeadCard({ lead, dragging, onEdit, onDelete }: { lead: LinkedinLead; dragging?: boolean; onEdit?: (l: LinkedinLead) => void; onDelete?: (id: string) => void; }) {
+function LeadCard({ lead, dragging, onEdit, onDelete, onAdvance, nextStage }: { lead: LinkedinLead; dragging?: boolean; onEdit?: (l: LinkedinLead) => void; onDelete?: (id: string) => void; onAdvance?: (l: LinkedinLead) => void; nextStage?: LinkedinStatus; }) {
   const days = daysBetween(lead.updated_at);
   const temp = TEMP_STYLES[lead.temperature] ?? TEMP_STYLES.Warm;
   return (
@@ -259,21 +265,32 @@ function LeadCard({ lead, dragging, onEdit, onDelete }: { lead: LinkedinLead; dr
         </span>
         <span className="text-[10px] text-white/40">{days}d</span>
       </div>
-      {(lead.linkedin_url || onEdit) && (
-        <div className="mt-2 flex items-center justify-between pt-2 border-t border-white/5">
-          {lead.linkedin_url ? (
-            <a href={lead.linkedin_url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-[11px] text-[#7c6ff7] hover:underline">
-              <ExternalLink className="h-3 w-3" /> LinkedIn
-            </a>
-          ) : <span />}
+      <div className="mt-2 flex items-center justify-between pt-2 border-t border-white/5 gap-2">
+        {lead.linkedin_url ? (
+          <a href={lead.linkedin_url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-[11px] text-[#7c6ff7] hover:underline">
+            <ExternalLink className="h-3 w-3" /> LinkedIn
+          </a>
+        ) : <span />}
+        <div className="flex items-center gap-1">
           {onEdit && (
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(lead); }} className="p-1 rounded hover:bg-white/10 text-white/60"><Pencil className="h-3 w-3" /></button>
-              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete?.(lead.id); }} className="p-1 rounded hover:bg-red-500/20 text-red-400"><Trash2 className="h-3 w-3" /></button>
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(lead); }} className="p-1 rounded hover:bg-white/10 text-white/60" title="Edit"><Pencil className="h-3 w-3" /></button>
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete?.(lead.id); }} className="p-1 rounded hover:bg-red-500/20 text-red-400" title="Delete"><Trash2 className="h-3 w-3" /></button>
             </div>
           )}
+          {onAdvance && nextStage && (
+            <button
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onAdvance(lead); }}
+              className="inline-flex items-center gap-1 rounded-md bg-[#7c6ff7]/15 hover:bg-[#7c6ff7]/30 text-[#a99dff] px-1.5 py-0.5 text-[10px] font-medium"
+              title={`Move to ${nextStage}`}
+            >
+              {nextStage} <ArrowRight className="h-3 w-3" />
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
+
