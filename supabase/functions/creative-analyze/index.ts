@@ -17,9 +17,10 @@ Deno.serve(async (req) => {
     const { data: claims } = await anon.auth.getClaims(authHeader.replace('Bearer ', ''));
     if (!claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401);
 
-    const { image_data_url, notes } = await req.json();
-    if (!image_data_url || typeof image_data_url !== 'string') {
-      return json({ error: 'image_data_url required' }, 400);
+    const { image_data_url, image_url, notes } = await req.json();
+    const imageRef = image_data_url || image_url;
+    if (!imageRef || typeof imageRef !== 'string') {
+      return json({ error: 'image_data_url or image_url required' }, 400);
     }
 
     const prompt = `You are a senior direct-response ad creative strategist. Analyze this ad creative (image or video thumbnail) and return STRICT JSON only:
