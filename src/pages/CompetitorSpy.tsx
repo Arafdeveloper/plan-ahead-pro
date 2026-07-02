@@ -98,11 +98,14 @@ export default function CompetitorSpy() {
         </div>
       )}
 
-      {/* Strategy decode bar (visible when a competitor is selected) */}
-      {selectedAdv !== "all" && (() => {
-        const adv = advertisers.find((a) => a.id === selectedAdv);
+      {/* Strategy decode bar */}
+      {advertisers.length > 0 && (() => {
+        const adv = selectedAdv !== "all"
+          ? advertisers.find((a) => a.id === selectedAdv)
+          : advertisers[0];
         if (!adv) return null;
         const adCount = ads.filter((a) => a.advertiser_id === adv.id).length;
+        const isAllView = selectedAdv === "all";
         return (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4">
             <div className="flex items-center gap-3">
@@ -115,7 +118,9 @@ export default function CompetitorSpy() {
                   {adv.decoded_at && <Badge variant="outline" className="text-[10px]">Last: {new Date(adv.decoded_at).toLocaleDateString()}</Badge>}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  AI aggregates {adCount} ads → dominant angles, hooks, winning formula, takeaways.
+                  {isAllView
+                    ? `Select a competitor above to decode. Showing "${adv.page_name}" by default.`
+                    : `AI aggregates ${adCount} ads → dominant angles, hooks, winning formula, takeaways.`}
                 </div>
               </div>
             </div>
