@@ -150,8 +150,8 @@ export default function LinkedinTracker() {
             return (
               <div key={stage} className="flex items-end h-16">
                 <div
-                  className="w-full rounded-md flex items-center justify-center text-xs font-bold text-foreground transition-all"
-                  style={{ height: `${heightPct}%`, background: count ? STAGE_COLORS[stage] : "rgba(255,255,255,0.05)" }}
+                  className="w-full rounded-md flex items-center justify-center text-xs font-bold text-white transition-all"
+                  style={{ height: `${heightPct}%`, background: count ? STAGE_COLORS[stage] : "hsl(var(--muted))" }}
                 >
                   {count > 0 ? count : ""}
                 </div>
@@ -207,7 +207,7 @@ export default function LinkedinTracker() {
 function InlineStat({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
   return (
     <div className="text-right">
-      <div className="text-2xl font-bold" style={{ color: accent ?? "#fff" }}>{value}</div>
+      <div className="text-2xl font-bold" style={{ color: accent ?? "hsl(var(--foreground))" }}>{value}</div>
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">{label}</div>
     </div>
   );
@@ -251,7 +251,7 @@ function LeadCard({ lead, dragging, onEdit, onDelete, onAdvance, nextStage }: { 
   return (
     <div className={cn("group rounded-lg border border-border bg-muted p-3 cursor-grab active:cursor-grabbing transition-all hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10", dragging && "shadow-2xl border-primary/60 rotate-2")}>
       <div className="flex items-start gap-2.5">
-        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#7c6ff7] to-[#4f3dd6] flex items-center justify-center text-[10px] font-bold text-foreground shrink-0">
+        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-[10px] font-bold text-primary-foreground shrink-0">
           {lead.avatar_url ? <img src={lead.avatar_url} alt="" className="h-full w-full rounded-full object-cover" /> : initials(lead.full_name)}
         </div>
         <div className="min-w-0 flex-1">
