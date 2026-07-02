@@ -430,36 +430,42 @@ export type Database = {
         Row: {
           country: string | null
           created_at: string
+          decoded_at: string | null
           id: string
           last_synced_at: string | null
           notes: string | null
           page_id: string | null
           page_name: string
           page_url: string | null
+          strategy_json: Json | null
           updated_at: string
           workspace_id: string
         }
         Insert: {
           country?: string | null
           created_at?: string
+          decoded_at?: string | null
           id?: string
           last_synced_at?: string | null
           notes?: string | null
           page_id?: string | null
           page_name: string
           page_url?: string | null
+          strategy_json?: Json | null
           updated_at?: string
           workspace_id: string
         }
         Update: {
           country?: string | null
           created_at?: string
+          decoded_at?: string | null
           id?: string
           last_synced_at?: string | null
           notes?: string | null
           page_id?: string | null
           page_name?: string
           page_url?: string | null
+          strategy_json?: Json | null
           updated_at?: string
           workspace_id?: string
         }

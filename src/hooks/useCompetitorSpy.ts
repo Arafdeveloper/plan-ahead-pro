@@ -13,6 +13,8 @@ export interface CompetitorAdvertiser {
   notes: string | null;
   last_synced_at: string | null;
   created_at: string;
+  strategy_json?: any;
+  decoded_at?: string | null;
 }
 
 export interface CompetitorAd {
@@ -50,6 +52,7 @@ export function useCompetitorSpy() {
   const [ads, setAds] = useState<CompetitorAd[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState<string | null>(null);
+  const [decoding, setDecoding] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -117,5 +120,25 @@ export function useCompetitorSpy() {
     }
   };
 
-  return { workspaceId, advertisers, ads, loading, syncing, addAdvertiser, deleteAdvertiser, syncAdvertiser, refetch: fetchAll };
+  const decodeStrategy = async (id: string): Promise<any | null> => {
+    setDecoding(id);
+    try {
+      const { data, error } = await supabase.functions.invoke("competitor-strategy-decode", {
+        body: { advertiser_id: id },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Strategy decoded");
+      await fetchAll();
+      return data?.strategy ?? null;
+    } catch (e: any) {
+      toast.error(e?.message || "Decode failed");
+      return null;
+    } finally {
+      setDecoding(null);
+    }
+  };
+
+  return { workspaceId, advertisers, ads, loading, syncing, decoding, addAdvertiser, deleteAdvertiser, syncAdvertiser, decodeStrategy, refetch: fetchAll };
 }
+

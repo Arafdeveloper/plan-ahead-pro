@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, RefreshCw, Trash2, ExternalLink, Trophy, Eye, Flame, Search, PlayCircle, ImageIcon, Layers } from "lucide-react";
+import { Plus, RefreshCw, Trash2, ExternalLink, Trophy, Eye, Flame, Search, PlayCircle, ImageIcon, Layers, Brain, Sparkles, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,7 @@ import { useCompetitorSpy, type CompetitorAd, type CompetitorAdvertiser } from "
 import { cn } from "@/lib/utils";
 
 export default function CompetitorSpy() {
-  const { advertisers, ads, loading, syncing, addAdvertiser, deleteAdvertiser, syncAdvertiser } = useCompetitorSpy();
+  const { advertisers, ads, loading, syncing, decoding, addAdvertiser, deleteAdvertiser, syncAdvertiser, decodeStrategy } = useCompetitorSpy();
   const [addOpen, setAddOpen] = useState(false);
   const [selectedAdv, setSelectedAdv] = useState<string>("all");
   const [q, setQ] = useState("");
@@ -20,6 +20,7 @@ export default function CompetitorSpy() {
   const [mediaFilter, setMediaFilter] = useState<string>("all");
   const [minDays, setMinDays] = useState(0);
   const [detailAd, setDetailAd] = useState<CompetitorAd | null>(null);
+  const [strategyAdv, setStrategyAdv] = useState<CompetitorAdvertiser | null>(null);
 
   const filtered = useMemo(() => {
     return ads.filter((a) => {
@@ -97,6 +98,45 @@ export default function CompetitorSpy() {
         </div>
       )}
 
+      {/* Strategy decode bar (visible when a competitor is selected) */}
+      {selectedAdv !== "all" && (() => {
+        const adv = advertisers.find((a) => a.id === selectedAdv);
+        if (!adv) return null;
+        const adCount = ads.filter((a) => a.advertiser_id === adv.id).length;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-primary/15 flex items-center justify-center">
+                <Brain className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <div className="font-semibold flex items-center gap-2">
+                  Decode {adv.page_name}'s strategy
+                  {adv.decoded_at && <Badge variant="outline" className="text-[10px]">Last: {new Date(adv.decoded_at).toLocaleDateString()}</Badge>}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  AI aggregates {adCount} ads → dominant angles, hooks, winning formula, takeaways.
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {adv.strategy_json && (
+                <Button variant="outline" onClick={() => setStrategyAdv(adv)}>
+                  <Sparkles className="h-4 w-4" /> View strategy
+                </Button>
+              )}
+              <Button
+                onClick={async () => { const s = await decodeStrategy(adv.id); if (s) setStrategyAdv({ ...adv, strategy_json: s, decoded_at: new Date().toISOString() }); }}
+                disabled={decoding === adv.id || adCount === 0}
+              >
+                {decoding === adv.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Brain className="h-4 w-4" />}
+                {adv.strategy_json ? "Re-decode" : "Decode strategy"}
+              </Button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
         <div className="relative flex-1 min-w-[200px]">
@@ -152,6 +192,7 @@ export default function CompetitorSpy() {
 
       <AddAdvertiserDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={addAdvertiser} />
       <AdDetailSheet ad={detailAd} onClose={() => setDetailAd(null)} />
+      <StrategySheet advertiser={strategyAdv} onClose={() => setStrategyAdv(null)} />
     </div>
   );
 }
@@ -344,5 +385,198 @@ function AddAdvertiserDialog({ open, onOpenChange, onSubmit }: {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function StrategySheet({ advertiser, onClose }: { advertiser: CompetitorAdvertiser | null; onClose: () => void }) {
+  const s = advertiser?.strategy_json;
+  return (
+    <Sheet open={!!advertiser} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="sm:max-w-2xl overflow-y-auto">
+        {advertiser && (
+          <>
+            <SheetHeader>
+              <SheetTitle className="flex items-center gap-2">
+                <Brain className="h-5 w-5 text-primary" />
+                {advertiser.page_name} — Strategy Decode
+              </SheetTitle>
+            </SheetHeader>
+            {!s ? (
+              <p className="mt-6 text-sm text-muted-foreground">No strategy decoded yet.</p>
+            ) : (
+              <div className="mt-6 space-y-5">
+                {/* Summary */}
+                {s.strategic_summary && (
+                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <div className="text-xs font-semibold text-primary uppercase tracking-wide mb-2 flex items-center gap-1">
+                      <Sparkles className="h-3 w-3" /> Strategic Summary
+                    </div>
+                    <p className="text-sm leading-relaxed">{s.strategic_summary}</p>
+                  </div>
+                )}
+
+                {/* Stats row */}
+                <div className="grid grid-cols-2 gap-2">
+                  <StatMini label="Ads analyzed" value={String(s.total_ads_analyzed ?? "—")} />
+                  <StatMini label="Winners" value={String(s.winning_ads_count ?? "—")} />
+                </div>
+
+                {/* Dominant angles */}
+                {Array.isArray(s.dominant_angles) && s.dominant_angles.length > 0 && (
+                  <Section title="Dominant Angles">
+                    <div className="space-y-2">
+                      {s.dominant_angles.map((a: any, i: number) => (
+                        <div key={i} className="rounded-lg border border-border p-3">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-medium text-sm">{a.angle}</span>
+                            <Badge>{a.percentage}%</Badge>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div className="h-full bg-primary" style={{ width: `${Math.min(100, a.percentage || 0)}%` }} />
+                          </div>
+                          {a.example_hook && <p className="text-xs text-muted-foreground mt-1.5 italic">"{a.example_hook}"</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </Section>
+                )}
+
+                {/* Hook patterns */}
+                {Array.isArray(s.hook_patterns) && s.hook_patterns.length > 0 && (
+                  <Section title="Hook Patterns">
+                    <div className="space-y-2">
+                      {s.hook_patterns.map((h: any, i: number) => (
+                        <div key={i} className="rounded-lg border border-border p-3">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium text-sm">{h.pattern}</span>
+                            <Badge variant="outline">×{h.frequency}</Badge>
+                          </div>
+                          {Array.isArray(h.examples) && h.examples.length > 0 && (
+                            <ul className="mt-1 space-y-0.5">
+                              {h.examples.slice(0, 3).map((ex: string, j: number) => (
+                                <li key={j} className="text-xs text-muted-foreground">• {ex}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </Section>
+                )}
+
+                {/* Emotion mix + creative mix */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {Array.isArray(s.emotion_mix) && s.emotion_mix.length > 0 && (
+                    <Section title="Emotion Mix">
+                      <div className="space-y-1.5">
+                        {s.emotion_mix.map((e: any, i: number) => (
+                          <div key={i} className="flex items-center gap-2 text-xs">
+                            <span className="w-20 capitalize">{e.emotion}</span>
+                            <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                              <div className="h-full bg-primary/70" style={{ width: `${e.percentage || 0}%` }} />
+                            </div>
+                            <span className="w-8 text-right font-medium">{e.percentage}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    </Section>
+                  )}
+                  {s.creative_mix && (
+                    <Section title="Creative Mix">
+                      <div className="grid grid-cols-3 gap-1.5 text-center">
+                        <div className="rounded-md bg-muted/50 p-2">
+                          <div className="text-lg font-bold">{s.creative_mix.video ?? 0}%</div>
+                          <div className="text-[10px] text-muted-foreground">Video</div>
+                        </div>
+                        <div className="rounded-md bg-muted/50 p-2">
+                          <div className="text-lg font-bold">{s.creative_mix.image ?? 0}%</div>
+                          <div className="text-[10px] text-muted-foreground">Image</div>
+                        </div>
+                        <div className="rounded-md bg-muted/50 p-2">
+                          <div className="text-lg font-bold">{s.creative_mix.carousel ?? 0}%</div>
+                          <div className="text-[10px] text-muted-foreground">Carousel</div>
+                        </div>
+                      </div>
+                    </Section>
+                  )}
+                </div>
+
+                {/* Winning formula */}
+                {s.winning_formula && (
+                  <Section title="Winning Formula">
+                    <div className="rounded-lg border border-yellow-500/40 bg-yellow-500/5 p-3">
+                      <p className="text-sm">{s.winning_formula.description}</p>
+                      {Array.isArray(s.winning_formula.common_traits) && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {s.winning_formula.common_traits.map((t: string, i: number) => (
+                            <Badge key={i} variant="secondary" className="text-[10px]">{t}</Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </Section>
+                )}
+
+                {/* Funnel focus */}
+                {s.funnel_focus && (
+                  <Section title="Funnel Focus">
+                    <div className="grid grid-cols-3 gap-1.5 text-center">
+                      <div className="rounded-md bg-muted/50 p-2">
+                        <div className="text-lg font-bold">{s.funnel_focus.tof_pct ?? 0}%</div>
+                        <div className="text-[10px] text-muted-foreground">TOF</div>
+                      </div>
+                      <div className="rounded-md bg-muted/50 p-2">
+                        <div className="text-lg font-bold">{s.funnel_focus.mof_pct ?? 0}%</div>
+                        <div className="text-[10px] text-muted-foreground">MOF</div>
+                      </div>
+                      <div className="rounded-md bg-muted/50 p-2">
+                        <div className="text-lg font-bold">{s.funnel_focus.bof_pct ?? 0}%</div>
+                        <div className="text-[10px] text-muted-foreground">BOF</div>
+                      </div>
+                    </div>
+                    {s.funnel_focus.note && <p className="text-xs text-muted-foreground mt-2">{s.funnel_focus.note}</p>}
+                  </Section>
+                )}
+
+                {/* Offer signals & audience hints */}
+                {Array.isArray(s.offer_signals) && s.offer_signals.length > 0 && (
+                  <Section title="Offer Signals">
+                    <div className="flex flex-wrap gap-1">
+                      {s.offer_signals.map((o: string, i: number) => <Badge key={i} variant="outline">{o}</Badge>)}
+                    </div>
+                  </Section>
+                )}
+                {Array.isArray(s.audience_hints) && s.audience_hints.length > 0 && (
+                  <Section title="Audience Hints">
+                    <ul className="space-y-1">
+                      {s.audience_hints.map((a: string, i: number) => (
+                        <li key={i} className="text-sm text-muted-foreground">• {a}</li>
+                      ))}
+                    </ul>
+                  </Section>
+                )}
+
+                {/* Takeaways */}
+                {Array.isArray(s.takeaways) && s.takeaways.length > 0 && (
+                  <div className="rounded-lg border border-primary/40 bg-primary/5 p-4">
+                    <div className="text-xs font-semibold text-primary uppercase tracking-wide mb-2 flex items-center gap-1">
+                      <Sparkles className="h-3 w-3" /> Actionable Takeaways
+                    </div>
+                    <ul className="space-y-1.5">
+                      {s.takeaways.map((t: string, i: number) => (
+                        <li key={i} className="text-sm flex gap-2">
+                          <span className="font-bold text-primary">{i + 1}.</span>
+                          <span>{t}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
