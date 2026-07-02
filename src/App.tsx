@@ -59,6 +59,10 @@ const App = () => (
               </Route>
 
               {/* Redirect root to /admin */}
+              {/* Convenience alias */}
+              <Route path="/linkedin-tracker" element={<Navigate to="/admin/linkedin-tracker" replace />} />
+
+              {/* Redirect root to /admin */}
               <Route path="/" element={<Navigate to="/admin" replace />} />
 
               <Route path="*" element={<NotFound />} />
