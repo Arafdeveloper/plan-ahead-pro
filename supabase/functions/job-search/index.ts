@@ -58,7 +58,11 @@ async function runActor(
       body: JSON.stringify(input),
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`${source} HTTP ${res.status}`);
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.error(`[${source}] HTTP ${res.status}`, text.slice(0, 500));
+      throw new Error(`${source} HTTP ${res.status}`);
+    }
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } finally {
