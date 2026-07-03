@@ -1141,6 +1141,86 @@ export type Database = {
           },
         ]
       }
+      proposals: {
+        Row: {
+          client_company: string | null
+          client_email: string | null
+          client_name: string
+          content: Json
+          created_at: string
+          created_by: string
+          id: string
+          language: string
+          pricing: Json
+          scope: Json
+          sent_at: string | null
+          service_type: string
+          share_token: string
+          signature_data_url: string | null
+          signed_at: string | null
+          signed_ip: string | null
+          signed_name: string | null
+          status: string
+          updated_at: string
+          viewed_at: string | null
+          workspace_id: string
+        }
+        Insert: {
+          client_company?: string | null
+          client_email?: string | null
+          client_name: string
+          content?: Json
+          created_at?: string
+          created_by: string
+          id?: string
+          language?: string
+          pricing?: Json
+          scope?: Json
+          sent_at?: string | null
+          service_type: string
+          share_token?: string
+          signature_data_url?: string | null
+          signed_at?: string | null
+          signed_ip?: string | null
+          signed_name?: string | null
+          status?: string
+          updated_at?: string
+          viewed_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          client_company?: string | null
+          client_email?: string | null
+          client_name?: string
+          content?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          language?: string
+          pricing?: Json
+          scope?: Json
+          sent_at?: string | null
+          service_type?: string
+          share_token?: string
+          signature_data_url?: string | null
+          signed_at?: string | null
+          signed_ip?: string | null
+          signed_name?: string | null
+          status?: string
+          updated_at?: string
+          viewed_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recordings: {
         Row: {
           created_at: string
@@ -1618,6 +1698,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_proposal_by_token: {
+        Args: { _token: string }
+        Returns: {
+          client_company: string | null
+          client_email: string | null
+          client_name: string
+          content: Json
+          created_at: string
+          created_by: string
+          id: string
+          language: string
+          pricing: Json
+          scope: Json
+          sent_at: string | null
+          service_type: string
+          share_token: string
+          signature_data_url: string | null
+          signed_at: string | null
+          signed_ip: string | null
+          signed_name: string | null
+          status: string
+          updated_at: string
+          viewed_at: string | null
+          workspace_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "proposals"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1627,6 +1739,38 @@ export type Database = {
       }
       is_workspace_member: { Args: { _workspace_id: string }; Returns: boolean }
       purge_old_trashed_clients: { Args: never; Returns: undefined }
+      sign_proposal: {
+        Args: { _ip: string; _name: string; _signature: string; _token: string }
+        Returns: {
+          client_company: string | null
+          client_email: string | null
+          client_name: string
+          content: Json
+          created_at: string
+          created_by: string
+          id: string
+          language: string
+          pricing: Json
+          scope: Json
+          sent_at: string | null
+          service_type: string
+          share_token: string
+          signature_data_url: string | null
+          signed_at: string | null
+          signed_ip: string | null
+          signed_name: string | null
+          status: string
+          updated_at: string
+          viewed_at: string | null
+          workspace_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "proposals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
