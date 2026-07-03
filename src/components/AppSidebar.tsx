@@ -42,6 +42,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
   { titleKey: "cro", url: "/admin/cro", icon: Target },
   { titleKey: "dashboard", url: "/admin/competitor-spy", icon: Eye, label: "Ad Spy" },
   { titleKey: "dashboard", url: "/admin/job-search", icon: Briefcase, label: "Job Search" },
+  { titleKey: "dashboard", url: "/admin/proposals", icon: FileSignature, label: "Proposals" },
   { titleKey: "aiInsights", url: "/admin/insights", icon: Lightbulb },
   { titleKey: "team", url: "/admin/leads", icon: Users },
 ];
