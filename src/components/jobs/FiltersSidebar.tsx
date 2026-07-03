@@ -21,7 +21,7 @@ export const DEFAULT_FILTERS: Filters = {
   remoteOnly: false,
 };
 
-const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Freelance"];
+const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Freelance", "Remote"];
 const EXP = ["Entry", "Mid", "Senior"];
 
 interface Props {

@@ -19,7 +19,23 @@ import { FiltersSidebar, DEFAULT_FILTERS, type Filters } from "@/components/jobs
 import { SavedJobsTab } from "@/components/jobs/SavedJobsTab";
 import { cn } from "@/lib/utils";
 
-const LOCATIONS = ["Worldwide", "Remote", "USA", "Europe", "Bangladesh", "Dubai", "Qatar"];
+const LOCATIONS = [
+  "United States",
+  "United Kingdom",
+  "Canada",
+  "Germany",
+  "France",
+  "Netherlands",
+  "Australia",
+  "India",
+  "Bangladesh",
+  "Pakistan",
+  "United Arab Emirates",
+  "Qatar",
+  "Saudi Arabia",
+  "Singapore",
+  "Japan",
+];
 const CATEGORIES = ["Marketing", "Design", "Development", "Sales", "Finance", "HR", "Other"];
 const SOURCES: { id: JobSource; label: string }[] = [
   { id: "linkedin", label: "LinkedIn" },
@@ -39,7 +55,7 @@ function parseSalary(s?: string | null): number {
 
 export default function JobSearch() {
   const [keyword, setKeyword] = useState("");
-  const [location, setLocation] = useState("Worldwide");
+  const [location, setLocation] = useState("United States");
   const [category, setCategory] = useState("Marketing");
   const [selectedSources, setSelectedSources] = useState<JobSource[]>([
     "linkedin", "indeed", "remote",
@@ -53,9 +69,13 @@ export default function JobSearch() {
     const now = Date.now();
     return jobs.filter((j) => {
       if (filters.remoteOnly && !j.is_remote) return false;
-      if (filters.jobTypes.length && j.job_type &&
-          !filters.jobTypes.some((t) => j.job_type!.toLowerCase().includes(t.toLowerCase())))
-        return false;
+      if (filters.jobTypes.length) {
+        const matches = filters.jobTypes.some((t) => {
+          if (t === "Remote") return j.is_remote;
+          return j.job_type?.toLowerCase().includes(t.toLowerCase());
+        });
+        if (!matches) return false;
+      }
       if (filters.experience.length && j.experience_level &&
           !filters.experience.some((e) => j.experience_level!.toLowerCase().includes(e.toLowerCase())))
         return false;
