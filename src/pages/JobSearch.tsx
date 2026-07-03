@@ -19,7 +19,23 @@ import { FiltersSidebar, DEFAULT_FILTERS, type Filters } from "@/components/jobs
 import { SavedJobsTab } from "@/components/jobs/SavedJobsTab";
 import { cn } from "@/lib/utils";
 
-const LOCATIONS = ["Worldwide", "Remote", "USA", "Europe", "Bangladesh", "Dubai", "Qatar"];
+const LOCATIONS = [
+  "United States",
+  "United Kingdom",
+  "Canada",
+  "Germany",
+  "France",
+  "Netherlands",
+  "Australia",
+  "India",
+  "Bangladesh",
+  "Pakistan",
+  "United Arab Emirates",
+  "Qatar",
+  "Saudi Arabia",
+  "Singapore",
+  "Japan",
+];
 const CATEGORIES = ["Marketing", "Design", "Development", "Sales", "Finance", "HR", "Other"];
 const SOURCES: { id: JobSource; label: string }[] = [
   { id: "linkedin", label: "LinkedIn" },
