@@ -8,6 +8,8 @@ const corsHeaders = {
 };
 
 const APIFY_TOKEN = Deno.env.get("APIFY_API_TOKEN");
+const APIFY_SYNC_TIMEOUT_SECONDS = 295;
+const APIFY_FETCH_TIMEOUT_MS = (APIFY_SYNC_TIMEOUT_SECONDS + 20) * 1000;
 
 type Source =
   | "linkedin"
@@ -46,12 +48,12 @@ const ACTORS: Record<Source, string> = {
 async function runActor(
   source: Source,
   input: unknown,
-  timeoutMs = 260_000,
+  timeoutMs = APIFY_FETCH_TIMEOUT_MS,
 ): Promise<any[]> {
   const controller = new AbortController();
   const t = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = `https://api.apify.com/v2/acts/${ACTORS[source]}/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=240&memory=1024`;
+    const url = `https://api.apify.com/v2/acts/${ACTORS[source]}/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=${APIFY_SYNC_TIMEOUT_SECONDS}&memory=1024`;
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
