@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Sparkles, Download, Copy, Save, Loader2 } from "lucide-react";
 import { ProposalPreview } from "./ProposalPreview";
 import { toast } from "sonner";
+import { TEMPLATE_LIST, DEFAULT_TEMPLATE, type TemplateId } from "@/lib/proposal-templates";
 
 interface Props {
   proposal: Proposal;
@@ -22,6 +23,9 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
   const [form, setForm] = useState<Proposal>(proposal);
   const [scopeText, setScopeText] = useState((proposal.scope || []).join("\n"));
   const [extraNotes, setExtraNotes] = useState("");
+  const [template, setTemplate] = useState<TemplateId>(
+    ((proposal.content?.template as TemplateId) || DEFAULT_TEMPLATE),
+  );
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -38,10 +42,11 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
       pricing: form.pricing,
       language: form.language,
       extra_notes: extraNotes,
+      template,
     });
     setGenerating(false);
     if (content) {
-      patch({ content, scope });
+      patch({ content: { ...content, template }, scope });
       toast.success("Proposal drafted");
     }
   };
@@ -57,7 +62,7 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
       scope,
       pricing: form.pricing,
       language: form.language,
-      content: form.content,
+      content: { ...(form.content || {}), template },
     });
     setSaving(false);
     toast.success("Saved");
@@ -156,15 +161,31 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             </div>
           </div>
 
-          <div>
-            <Label>Language</Label>
-            <Select value={form.language} onValueChange={(v) => patch({ language: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="bn">Bengali</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label>Language</Label>
+              <Select value={form.language} onValueChange={(v) => patch({ language: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">English</SelectItem>
+                  <SelectItem value="bn">Bengali</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Template</Label>
+              <Select value={template} onValueChange={(v) => setTemplate(v as TemplateId)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TEMPLATE_LIST.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="col-span-2 text-xs text-muted-foreground -mt-1">
+              {TEMPLATE_LIST.find((t) => t.id === template)?.description}
+            </p>
           </div>
 
           <div>

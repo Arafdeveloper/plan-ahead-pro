@@ -21,6 +21,7 @@ export interface ProposalContent {
   why_us?: string[];
   terms?: string[];
   next_steps?: string;
+  template?: string;
 }
 
 export interface Proposal {
@@ -116,6 +117,7 @@ export function useProposals() {
   const generateAI = async (input: {
     client_name: string; client_company?: string; service_type: string;
     scope?: string[]; pricing?: ProposalPricing; language?: string; extra_notes?: string;
+    template?: string;
   }) => {
     const { data, error } = await supabase.functions.invoke("generate-proposal", { body: input });
     if (error) { toast.error(error.message); return null; }

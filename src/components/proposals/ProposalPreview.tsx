@@ -1,5 +1,6 @@
 import type { Proposal } from "@/hooks/useProposals";
 import { format } from "date-fns";
+import { PROPOSAL_TEMPLATES, DEFAULT_TEMPLATE, type TemplateId } from "@/lib/proposal-templates";
 
 interface Props {
   proposal: Proposal;
@@ -10,14 +11,16 @@ interface Props {
 export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature = true }: Props) {
   const c = proposal.content || {};
   const p = proposal.pricing || {};
+  const tpl = PROPOSAL_TEMPLATES[(c.template as TemplateId) || DEFAULT_TEMPLATE] || PROPOSAL_TEMPLATES[DEFAULT_TEMPLATE];
+  const s = tpl.styles;
   return (
-    <div id="proposal-print-root" className="bg-white text-slate-900 rounded-lg border shadow-sm p-8 space-y-6 print:shadow-none print:border-0">
+    <div id="proposal-print-root" className={`${s.root} rounded-lg border shadow-sm p-8 space-y-6 print:shadow-none print:border-0`}>
       {/* Header */}
-      <div className="flex items-start justify-between border-b pb-4">
+      <div className={`flex items-start justify-between ${s.header}`}>
         <div>
-          <div className="text-xs uppercase tracking-widest text-slate-500">Proposal</div>
-          <h1 className="text-2xl font-bold mt-1">{c.title || `${proposal.service_type} — ${proposal.client_name}`}</h1>
-          <div className="text-sm text-slate-600 mt-1">
+          <div className={`text-xs uppercase tracking-widest ${s.accent}`}>Proposal</div>
+          <h1 className={`${s.title} mt-1`}>{c.title || `${proposal.service_type} — ${proposal.client_name}`}</h1>
+          <div className="text-sm opacity-80 mt-1">
             Prepared for <span className="font-medium">{proposal.client_name}</span>
             {proposal.client_company ? ` · ${proposal.client_company}` : ""}
           </div>
@@ -81,17 +84,17 @@ export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature 
       ) : null}
 
       <Section title="Investment">
-        <div className="rounded-md border bg-slate-50 p-4 flex items-center justify-between">
+        <div className={`${s.investment} flex items-center justify-between`}>
           <div>
-            <div className="text-xs uppercase text-slate-500">{p.model || "Total"}</div>
+            <div className={`text-xs uppercase ${s.accent}`}>{p.model || "Total"}</div>
             <div className="text-2xl font-bold">
               {p.currency || "$"}{Number(p.amount || 0).toLocaleString()}
-              {p.model === "monthly" ? <span className="text-sm font-normal text-slate-600"> /month</span> : null}
+              {p.model === "monthly" ? <span className="text-sm font-normal opacity-70"> /month</span> : null}
             </div>
-            {p.duration ? <div className="text-sm text-slate-600 mt-1">Duration: {p.duration}</div> : null}
+            {p.duration ? <div className="text-sm opacity-70 mt-1">Duration: {p.duration}</div> : null}
           </div>
         </div>
-        {c.pricing_note && <p className="text-sm text-slate-600 mt-2">{c.pricing_note}</p>}
+        {c.pricing_note && <p className="text-sm opacity-70 mt-2">{c.pricing_note}</p>}
       </Section>
 
       {c.why_us?.length ? (
@@ -144,13 +147,13 @@ export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature 
       )}
     </div>
   );
-}
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-lg font-semibold mb-2 text-slate-900">{title}</h2>
-      {children}
-    </section>
-  );
+  function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+      <section>
+        <h2 className={`${s.sectionTitle} mb-2`}>{title}</h2>
+        {children}
+      </section>
+    );
+  }
 }
