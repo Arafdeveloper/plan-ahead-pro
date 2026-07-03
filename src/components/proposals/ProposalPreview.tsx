@@ -84,17 +84,17 @@ export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature 
       ) : null}
 
       <Section title="Investment">
-        <div className="rounded-md border bg-slate-50 p-4 flex items-center justify-between">
+        <div className={`${s.investment} flex items-center justify-between`}>
           <div>
-            <div className="text-xs uppercase text-slate-500">{p.model || "Total"}</div>
+            <div className={`text-xs uppercase ${s.accent}`}>{p.model || "Total"}</div>
             <div className="text-2xl font-bold">
               {p.currency || "$"}{Number(p.amount || 0).toLocaleString()}
-              {p.model === "monthly" ? <span className="text-sm font-normal text-slate-600"> /month</span> : null}
+              {p.model === "monthly" ? <span className="text-sm font-normal opacity-70"> /month</span> : null}
             </div>
-            {p.duration ? <div className="text-sm text-slate-600 mt-1">Duration: {p.duration}</div> : null}
+            {p.duration ? <div className="text-sm opacity-70 mt-1">Duration: {p.duration}</div> : null}
           </div>
         </div>
-        {c.pricing_note && <p className="text-sm text-slate-600 mt-2">{c.pricing_note}</p>}
+        {c.pricing_note && <p className="text-sm opacity-70 mt-2">{c.pricing_note}</p>}
       </Section>
 
       {c.why_us?.length ? (
