@@ -202,10 +202,12 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const keyword: string = String(body.keyword || "").trim();
     const location: string = String(body.location || "").trim();
-    const sources: Source[] =
+    const VALID: Source[] = ["linkedin", "indeed"];
+    const requested: Source[] =
       Array.isArray(body.sources) && body.sources.length
         ? body.sources
-        : ["linkedin", "indeed", "remote"];
+        : VALID;
+    const sources: Source[] = requested.filter((s) => VALID.includes(s));
 
     if (!keyword) {
       return new Response(JSON.stringify({ error: "keyword required" }), {
