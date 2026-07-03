@@ -62,6 +62,10 @@ Deno.serve(async (req) => {
 
     const prompt = `You are a senior agency strategist writing a client-ready proposal. ${langNote}
 
+TEMPLATE: ${tpl.name}
+VOICE / TONE: ${tpl.tone}
+
+
 CLIENT: ${client_name}${client_company ? ` (${client_company})` : ''}
 SERVICE: ${service_type}
 SCOPE HINTS:
