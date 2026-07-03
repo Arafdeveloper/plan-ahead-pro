@@ -155,6 +155,27 @@ function toCountry(loc: string): string {
 }
 
 function buildInput(source: Source, keyword: string, location: string) {
+  if (USE_FREE_ACTORS) {
+    switch (source) {
+      case "linkedin":
+        // curious_coder/linkedin-jobs
+        return {
+          searchQueries: [keyword],
+          locationQueries: [location || "Worldwide"],
+          count: 50,
+        };
+      case "indeed": {
+        // borderline/indeed-scraper
+        const country = toCountry(location).toLowerCase();
+        return {
+          queries: [keyword],
+          country,
+          location: /remote|worldwide/i.test(location) ? "Remote" : location || "",
+          maxItems: 25,
+        };
+      }
+    }
+  }
   switch (source) {
     case "linkedin":
       return { title: keyword, location: location || "Worldwide", rows: 50 };
