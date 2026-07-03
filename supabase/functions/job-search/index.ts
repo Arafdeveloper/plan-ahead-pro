@@ -36,7 +36,21 @@ interface Job {
   posted_at?: string | null;
 }
 
-const ACTORS: Record<Source, string> = {
+// Free (open) Apify actors — no rental required.
+// Set USE_FREE_ACTORS=false in edge function env to switch back to paid ones.
+const USE_FREE_ACTORS =
+  (Deno.env.get("USE_FREE_ACTORS") ?? "true").toLowerCase() !== "false";
+
+const FREE_ACTORS: Record<Source, string> = {
+  linkedin: "curious_coder~linkedin-jobs",
+  indeed: "borderline~indeed-scraper",
+  remote: "epctex~remote-co-scraper",
+  weworkremotely: "epctex~weworkremotely-scraper",
+  upwork: "curious_coder~upwork-jobs-scraper",
+  bdjobs: "epctex~bdjobs-scraper",
+};
+
+const PAID_ACTORS: Record<Source, string> = {
   linkedin: "bebity~linkedin-jobs-scraper",
   indeed: "misceres~indeed-scraper",
   remote: "epctex~remote-co-scraper",
@@ -44,6 +58,8 @@ const ACTORS: Record<Source, string> = {
   upwork: "curious_coder~upwork-jobs-scraper",
   bdjobs: "epctex~bdjobs-scraper",
 };
+
+const ACTORS: Record<Source, string> = USE_FREE_ACTORS ? FREE_ACTORS : PAID_ACTORS;
 
 async function runActor(
   source: Source,
@@ -139,6 +155,27 @@ function toCountry(loc: string): string {
 }
 
 function buildInput(source: Source, keyword: string, location: string) {
+  if (USE_FREE_ACTORS) {
+    switch (source) {
+      case "linkedin":
+        // curious_coder/linkedin-jobs
+        return {
+          searchQueries: [keyword],
+          locationQueries: [location || "Worldwide"],
+          count: 50,
+        };
+      case "indeed": {
+        // borderline/indeed-scraper
+        const country = toCountry(location).toLowerCase();
+        return {
+          queries: [keyword],
+          country,
+          location: /remote|worldwide/i.test(location) ? "Remote" : location || "",
+          maxItems: 25,
+        };
+      }
+    }
+  }
   switch (source) {
     case "linkedin":
       return { title: keyword, location: location || "Worldwide", rows: 50 };
