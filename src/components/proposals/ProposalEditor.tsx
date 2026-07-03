@@ -23,6 +23,9 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
   const [form, setForm] = useState<Proposal>(proposal);
   const [scopeText, setScopeText] = useState((proposal.scope || []).join("\n"));
   const [extraNotes, setExtraNotes] = useState("");
+  const [template, setTemplate] = useState<TemplateId>(
+    ((proposal.content?.template as TemplateId) || DEFAULT_TEMPLATE),
+  );
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
 
