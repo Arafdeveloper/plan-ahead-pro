@@ -54,7 +54,7 @@ export default function JobSearch() {
   const [location, setLocation] = useState("United States");
   const [category, setCategory] = useState("Marketing");
   const [selectedSources, setSelectedSources] = useState<JobSource[]>([
-    "linkedin", "indeed", "remote",
+    "linkedin", "indeed",
   ]);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
 
