@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Sparkles, Download, Copy, Save, Loader2 } from "lucide-react";
 import { ProposalPreview } from "./ProposalPreview";
 import { toast } from "sonner";
+import { TEMPLATE_LIST, DEFAULT_TEMPLATE, type TemplateId } from "@/lib/proposal-templates";
 
 interface Props {
   proposal: Proposal;
