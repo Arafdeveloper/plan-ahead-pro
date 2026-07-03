@@ -40,9 +40,18 @@ Deno.serve(async (req) => {
       language = 'en',
       agency_name = 'AdliQ',
       extra_notes = '',
+      template = 'modern',
     } = await req.json();
 
     if (!client_name || !service_type) return json({ error: 'client_name and service_type required' }, 400);
+
+    const TEMPLATE_TONES: Record<string, { name: string; tone: string }> = {
+      modern:    { name: 'Modern Agency',    tone: 'Confident, modern, data-forward. Short punchy sentences. Emphasize measurable outcomes.' },
+      corporate: { name: 'Corporate Formal', tone: 'Formal, corporate, respectful. Long-form paragraphs. Emphasize compliance, process, and reliability.' },
+      bold:      { name: 'Bold Creative',    tone: 'Bold, creative, brand-forward. Provocative headlines. Emphasize distinctiveness and creative craft.' },
+      minimal:   { name: 'Minimal Freelance',tone: 'Personal, warm, concise. Freelance / small-team voice. Skip jargon.' },
+    };
+    const tpl = TEMPLATE_TONES[template] || TEMPLATE_TONES.modern;
 
     const langNote = language === 'bn'
       ? 'Write the entire proposal in natural, professional Bengali (Bangla script). Keep brand names in English.'
