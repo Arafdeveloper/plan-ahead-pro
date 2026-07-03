@@ -17,6 +17,7 @@ import AdOptimizer from "./pages/AdOptimizer";
 import Tasks from "./pages/Tasks";
 import LinkedinTracker from "./pages/LinkedinTracker";
 import CompetitorSpy from "./pages/CompetitorSpy";
+import JobSearch from "./pages/JobSearch";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
