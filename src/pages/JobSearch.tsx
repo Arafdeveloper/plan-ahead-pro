@@ -55,7 +55,7 @@ function parseSalary(s?: string | null): number {
 
 export default function JobSearch() {
   const [keyword, setKeyword] = useState("");
-  const [location, setLocation] = useState("Worldwide");
+  const [location, setLocation] = useState("United States");
   const [category, setCategory] = useState("Marketing");
   const [selectedSources, setSelectedSources] = useState<JobSource[]>([
     "linkedin", "indeed", "remote",
