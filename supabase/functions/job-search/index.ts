@@ -58,7 +58,11 @@ async function runActor(
       body: JSON.stringify(input),
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`${source} HTTP ${res.status}`);
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.error(`[${source}] HTTP ${res.status}`, text.slice(0, 500));
+      throw new Error(`${source} HTTP ${res.status}`);
+    }
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } finally {
@@ -111,26 +115,54 @@ function normalize(source: Source, raw: any): Job | null {
   };
 }
 
+const COUNTRY_MAP: Record<string, string> = {
+  worldwide: "US",
+  remote: "US",
+  usa: "US",
+  "united states": "US",
+  europe: "GB",
+  uk: "GB",
+  "united kingdom": "GB",
+  bangladesh: "BD",
+  dubai: "AE",
+  uae: "AE",
+  qatar: "QA",
+  canada: "CA",
+  india: "IN",
+};
+
+function toCountry(loc: string): string {
+  const key = loc.trim().toLowerCase();
+  return COUNTRY_MAP[key] || "US";
+}
+
 function buildInput(source: Source, keyword: string, location: string) {
   switch (source) {
     case "linkedin":
-      return { title: keyword, location, rows: 50 };
-    case "indeed":
+      return { title: keyword, location: location || "Worldwide", rows: 50 };
+    case "indeed": {
+      const country = toCountry(location);
+      const isRemote = /remote|worldwide/i.test(location);
       return {
         position: keyword,
-        country: location || "US",
-        location,
+        country,
+        location: isRemote ? "Remote" : location || "",
         maxItems: 50,
+        parseCompanyDetails: false,
+        saveOnlyUniqueItems: true,
+        followApplyRedirects: false,
       };
+    }
     case "remote":
     case "weworkremotely":
-      return { search: keyword, maxItems: 50 };
+      return { search: keyword, maxItems: 50, startUrls: [] };
     case "upwork":
       return { search: keyword, limit: 50 };
     case "bdjobs":
       return { keyword, maxItems: 50 };
   }
 }
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS")
