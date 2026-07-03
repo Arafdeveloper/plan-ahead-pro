@@ -1216,6 +1216,86 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_jobs: {
+        Row: {
+          company: string
+          company_logo: string | null
+          created_at: string
+          description: string | null
+          experience_level: string | null
+          id: string
+          is_remote: boolean
+          job_title: string
+          job_type: string | null
+          job_url: string
+          location: string | null
+          notes: string | null
+          posted_at: string | null
+          salary: string | null
+          saved_at: string
+          skills: string[]
+          source: string
+          status: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          company: string
+          company_logo?: string | null
+          created_at?: string
+          description?: string | null
+          experience_level?: string | null
+          id?: string
+          is_remote?: boolean
+          job_title: string
+          job_type?: string | null
+          job_url: string
+          location?: string | null
+          notes?: string | null
+          posted_at?: string | null
+          salary?: string | null
+          saved_at?: string
+          skills?: string[]
+          source: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          company?: string
+          company_logo?: string | null
+          created_at?: string
+          description?: string | null
+          experience_level?: string | null
+          id?: string
+          is_remote?: boolean
+          job_title?: string
+          job_type?: string | null
+          job_url?: string
+          location?: string | null
+          notes?: string | null
+          posted_at?: string | null
+          salary?: string | null
+          saved_at?: string
+          skills?: string[]
+          source?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sessions: {
         Row: {
           bounced: boolean | null
