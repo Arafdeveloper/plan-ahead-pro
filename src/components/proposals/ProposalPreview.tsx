@@ -147,13 +147,13 @@ export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature 
       )}
     </div>
   );
-}
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-lg font-semibold mb-2 text-slate-900">{title}</h2>
-      {children}
-    </section>
-  );
+  function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+      <section>
+        <h2 className={`${s.sectionTitle} mb-2`}>{title}</h2>
+        {children}
+      </section>
+    );
+  }
 }
