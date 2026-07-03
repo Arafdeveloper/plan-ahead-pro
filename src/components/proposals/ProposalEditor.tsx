@@ -42,10 +42,11 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
       pricing: form.pricing,
       language: form.language,
       extra_notes: extraNotes,
+      template,
     });
     setGenerating(false);
     if (content) {
-      patch({ content, scope });
+      patch({ content: { ...content, template }, scope });
       toast.success("Proposal drafted");
     }
   };
@@ -61,7 +62,7 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
       scope,
       pricing: form.pricing,
       language: form.language,
-      content: form.content,
+      content: { ...(form.content || {}), template },
     });
     setSaving(false);
     toast.success("Saved");
