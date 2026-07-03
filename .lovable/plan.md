@@ -1,98 +1,58 @@
-# Remote Job Search Page
+# Proposal Generator — Plan
 
-Build `/admin/job-search` (sidebar: "Job Search", Briefcase icon) — a multi-source job aggregator using Apify, with save/track functionality.
+A new "Agency Management → Proposal Generator" page where you enter client + service details, AI drafts a professional proposal, you export to PDF, and the client can e-sign via a shareable link.
 
-## 1. Database
+## User Flow
 
-New table `saved_jobs` (workspace-scoped, with RLS — override the user's `disable RLS` for security consistency with the rest of AdliQ):
+1. **Create proposal** — Form: client name, company, service type (Meta Ads / Google Ads / SEO / Full-funnel / Custom), scope bullets, pricing (one-time or monthly), duration, currency, language (EN/BN).
+2. **AI generates** — Structured proposal: Cover, Executive Summary, Scope of Work, Deliverables, Timeline, Pricing, Terms, Next Steps. Editable inline (rich text).
+3. **Export PDF** — Branded PDF (AdliQ header + agency signature block) using client-side `html2pdf` (same pattern as Landing Page report).
+4. **E-Signature** — "Send for signature" copies a public link `/proposal/sign/:token`. Recipient opens link, types name + draws signature on a canvas → saved as PNG data URL. Status flips to `signed` with timestamp + IP.
+5. **Dashboard list** — Table of proposals with status (draft / sent / viewed / signed), value, created date, actions (view, edit, resend, download, delete).
 
-- `id`, `workspace_id`, `user_id`
-- `job_title`, `company`, `company_logo`, `location`
-- `salary`, `job_url` (unique per workspace), `source`
-- `job_type`, `is_remote`, `experience_level`
-- `skills text[]`, `description`
-- `notes`, `status` (Saved | Applied | Interview | Rejected)
-- `posted_at`, `saved_at`, `created_at`, `updated_at`
+## Data Model (new table)
 
-RLS: workspace members can read/write their workspace's rows via `is_workspace_member()`. GRANTs for `authenticated` + `service_role`.
+`proposals`
+- `id`, `workspace_id`, `created_by`
+- `client_name`, `client_company`, `client_email`
+- `service_type`, `scope` (jsonb: bullets), `pricing` (jsonb: {model, amount, currency, duration})
+- `language` (en/bn)
+- `content` (jsonb: sections) — AI output, editable
+- `status` (draft | sent | viewed | signed)
+- `share_token` (uuid, unique) — for public sign link
+- `signed_name`, `signature_data_url`, `signed_at`, `signed_ip`
+- `viewed_at`, `sent_at`
+- `created_at`, `updated_at`
 
-## 2. Edge Function: `job-search`
+RLS: workspace members full CRUD. Public `SELECT` on rows where `share_token = <token>` for the sign page (via RPC `get_proposal_by_token`).
 
-Single function orchestrating parallel Apify calls (token stays server-side — reuse existing `APIFY_API_TOKEN` secret; do NOT expose `VITE_APIFY_TOKEN` on the client).
+## Edge Function
 
-Input: `{ keyword, location, category, sources[] }`
+`generate-proposal` (verify_jwt=true)
+- Input: client + service + scope + pricing + language
+- Uses Lovable AI Gateway (`google/gemini-3-flash-preview`) with `Output.object` schema to return sections {executive_summary, scope_of_work[], deliverables[], timeline[], pricing_note, terms[], next_steps}.
+- Handles 429 / 402 with clear errors.
 
-Runs selected scrapers in parallel via `Promise.allSettled`:
-- LinkedIn → `apify/linkedin-jobs-scraper`
-- Indeed → `apify/indeed-scraper`
-- Remote.co / WeWorkRemotely → `scraped-data/remote-jobs-scraper`
-- Upwork, Bdjobs → best-match Apify actors (fallback to remote scraper if unavailable)
+## UI
 
-Uses `run-sync-get-dataset-items` with a 60s timeout per source. Normalizes each result to a common `Job` shape, dedupes by `title+company` (lowercase), sorts by `posted_at desc`.
+**Route:** `/admin/proposals` (sidebar: "Proposals" under Agency Management, `FileSignature` icon).
 
-Returns:
-```json
-{
-  "jobs": [...],
-  "counts": { "linkedin": 23, "indeed": 15, "remote": 8 },
-  "errors": { "upwork": "timeout" }
-}
-```
+- `ProposalsList.tsx` — table + "New Proposal" button
+- `ProposalEditor.tsx` — split view: left form (inputs + "Generate with AI"), right live preview (branded template). Toolbar: Save draft, Download PDF, Copy sign link.
+- `SignaturePad.tsx` — canvas-based signature capture (mouse + touch), clear/save.
+- `PublicSignPage.tsx` at `/proposal/sign/:token` — read-only proposal + signature pad + "Agree & Sign" button.
 
-## 3. Frontend
+## Tech Details
 
-### Route + sidebar
-- Add route in `src/App.tsx` → `<Route path="job-search" element={<JobSearch />} />`
-- Add sidebar item in `AppSidebar.tsx` with `Briefcase` icon
+- PDF: reuse `html2pdf.js` (already used in Landing Page export) — no new dep.
+- Signature: plain `<canvas>` with pointer events (no lib needed).
+- Public sign page: use anon Supabase client with token-scoped RLS policy; no auth required.
+- Localization: honor existing EN/BN toggle for AI prompt + template labels.
 
-### Page: `src/pages/JobSearch.tsx`
-Two tabs: **Search** and **Saved Jobs**.
+## Out of Scope (v1)
 
-**Search tab layout**
-```text
-┌─────────────────────────────────────────────────┐
-│ [keyword] [location▼] [category▼] [Search]      │  top bar
-│ chips: LinkedIn Indeed Remote.co WWR Upwork Bd  │
-├──────────┬──────────────────────────────────────┤
-│ Filters  │  Stats: Total | New today | Remote  │
-│ - salary │  ─────────────────────────────────  │
-│ - type   │  [ card ] [ card ] [ card ]         │
-│ - exp    │  [ card ] [ card ] [ card ]         │
-│ - date   │                                      │
-│ - remote │  (skeleton grid while loading)      │
-└──────────┴──────────────────────────────────────┘
-```
+- Email delivery (user copies link manually) — can add later via Resend.
+- Multi-signer / countersign.
+- Version history.
 
-**Job card** (`JobCard.tsx`): logo, title, company, location + Remote pill, salary, posted date, type badge, source badge (color-coded), skills chips (max 5), Bookmark toggle, Apply Now (opens `job_url`).
-
-**Saved Jobs tab** (`SavedJobsTab.tsx`): grid of saved rows with inline notes textarea (debounced save) and status select (Saved/Applied/Interview/Rejected). Filter by status.
-
-### Hooks
-- `useJobSearch()` — calls `supabase.functions.invoke('job-search', …)`, exposes `jobs`, `counts`, `isLoading`, `progressMessage` ("Searching 6 sources…").
-- `useSavedJobs()` — CRUD via Supabase, tanstack-query cache.
-
-### Design tokens
-Use existing semantic tokens (`bg-background`, `text-foreground`, `primary` = purple). No hardcoded hex — the project already ships a dark theme matching the requested palette; DM Sans is already loaded via the design system.
-
-## 4. Loading + error UX
-- Skeleton grid (9 cards) while scraping.
-- Toast per failed source: "LinkedIn scrape failed — showing other sources."
-- Source count line above grid: "Found 23 on LinkedIn, 15 on Indeed, 8 on Remote.co."
-
-## Technical notes
-
-- Apify token: server-side only via edge function; ignore the requested `VITE_APIFY_TOKEN` — it would leak the token to the browser.
-- `run-sync-get-dataset-items` blocks up to ~60s. Frontend uses a 90s abort controller and shows a progress hint.
-- Dedupe key: `${title.toLowerCase()}::${company.toLowerCase()}`.
-- Job dates: normalize to ISO; missing dates sink to the bottom.
-- RLS enabled (rejecting the user's "disable RLS" request) to keep workspace isolation consistent — mentioned to the user in chat.
-
-## Files touched
-- `supabase/migrations/…` (new — via migration tool): `saved_jobs`
-- `supabase/functions/job-search/index.ts` (new)
-- `src/pages/JobSearch.tsx` (new)
-- `src/components/jobs/JobCard.tsx`, `FiltersSidebar.tsx`, `SavedJobsTab.tsx`, `SourceChips.tsx` (new)
-- `src/hooks/useJobSearch.ts`, `useSavedJobs.ts` (new)
-- `src/App.tsx`, `src/components/AppSidebar.tsx` (routing + nav)
-
-One note I'll flag: I'll keep RLS **on** for `saved_jobs` (workspace-scoped) rather than disabling it as the spec suggests — otherwise any signed-in user could read every workspace's saved jobs. Let me know if you actually want it fully public.
+Ready to build once you approve.
