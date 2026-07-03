@@ -21,6 +21,7 @@ export interface ProposalContent {
   why_us?: string[];
   terms?: string[];
   next_steps?: string;
+  template?: string;
 }
 
 export interface Proposal {
