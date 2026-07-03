@@ -161,15 +161,31 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             </div>
           </div>
 
-          <div>
-            <Label>Language</Label>
-            <Select value={form.language} onValueChange={(v) => patch({ language: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="bn">Bengali</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label>Language</Label>
+              <Select value={form.language} onValueChange={(v) => patch({ language: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">English</SelectItem>
+                  <SelectItem value="bn">Bengali</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Template</Label>
+              <Select value={template} onValueChange={(v) => setTemplate(v as TemplateId)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TEMPLATE_LIST.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="col-span-2 text-xs text-muted-foreground -mt-1">
+              {TEMPLATE_LIST.find((t) => t.id === template)?.description}
+            </p>
           </div>
 
           <div>
