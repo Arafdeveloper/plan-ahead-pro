@@ -147,7 +147,7 @@ function buildInput(source: Source, keyword: string, location: string) {
         position: keyword,
         country,
         location: isRemote ? "Remote" : location || "",
-        maxItems: 50,
+        maxItems: 25,
         parseCompanyDetails: false,
         saveOnlyUniqueItems: true,
         followApplyRedirects: false,
