@@ -40,10 +40,6 @@ const CATEGORIES = ["Marketing", "Design", "Development", "Sales", "Finance", "H
 const SOURCES: { id: JobSource; label: string }[] = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "indeed", label: "Indeed" },
-  { id: "remote", label: "Remote.co" },
-  { id: "weworkremotely", label: "WeWorkRemotely" },
-  { id: "upwork", label: "Upwork" },
-  { id: "bdjobs", label: "Bdjobs" },
 ];
 
 function parseSalary(s?: string | null): number {
@@ -58,7 +54,7 @@ export default function JobSearch() {
   const [location, setLocation] = useState("United States");
   const [category, setCategory] = useState("Marketing");
   const [selectedSources, setSelectedSources] = useState<JobSource[]>([
-    "linkedin", "indeed", "remote",
+    "linkedin", "indeed",
   ]);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
 
