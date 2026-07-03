@@ -46,6 +46,7 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/proposal/sign/:token" element={<PublicSignPage />} />
 
               {/* Protected app shell — all under /admin */}
               <Route path="/admin" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
