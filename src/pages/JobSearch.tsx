@@ -40,10 +40,6 @@ const CATEGORIES = ["Marketing", "Design", "Development", "Sales", "Finance", "H
 const SOURCES: { id: JobSource; label: string }[] = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "indeed", label: "Indeed" },
-  { id: "remote", label: "Remote.co" },
-  { id: "weworkremotely", label: "WeWorkRemotely" },
-  { id: "upwork", label: "Upwork" },
-  { id: "bdjobs", label: "Bdjobs" },
 ];
 
 function parseSalary(s?: string | null): number {
