@@ -46,12 +46,12 @@ const ACTORS: Record<Source, string> = {
 async function runActor(
   source: Source,
   input: unknown,
-  timeoutMs = 55_000,
+  timeoutMs = 260_000,
 ): Promise<any[]> {
   const controller = new AbortController();
   const t = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = `https://api.apify.com/v2/acts/${ACTORS[source]}/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=50&memory=1024`;
+    const url = `https://api.apify.com/v2/acts/${ACTORS[source]}/run-sync-get-dataset-items?token=${APIFY_TOKEN}&timeout=240&memory=1024`;
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -147,7 +147,7 @@ function buildInput(source: Source, keyword: string, location: string) {
         position: keyword,
         country,
         location: isRemote ? "Remote" : location || "",
-        maxItems: 50,
+        maxItems: 25,
         parseCompanyDetails: false,
         saveOnlyUniqueItems: true,
         followApplyRedirects: false,
