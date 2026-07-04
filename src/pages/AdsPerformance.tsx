@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight, Zap } from "lucide-react";
 import { AdsPerformanceTable } from "@/components/ads/AdsPerformanceTable";
+import { GoogleAdsConnect } from "@/components/GoogleAdsConnect";
 import { useSignalRules } from "@/hooks/useSignalRules";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export default function AdsPerformance() {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
   const [signalFilter, setSignalFilter] = useState<SignalLevel | "all">("all");
+  const [platformFilter, setPlatformFilter] = useState<"all" | "facebook" | "google">("all");
   const { rules: signalRules } = useSignalRules(workspaceId);
 
   const [showAccountPicker, setShowAccountPicker] = useState(false);
@@ -63,6 +65,12 @@ export default function AdsPerformance() {
     }
     if (searchParams.get("fb_error")) {
       toast({ title: "Connection failed", description: `Error: ${searchParams.get("fb_error")}`, variant: "destructive" });
+    }
+    if (searchParams.get("google_connected") === "true") {
+      toast({ title: "Google Ads connected!", description: "Your Google Ads account has been linked." });
+    }
+    if (searchParams.get("google_error")) {
+      toast({ title: "Google connection failed", description: `Error: ${searchParams.get("google_error")}`, variant: "destructive" });
     }
   }, [searchParams]);
 
@@ -94,11 +102,11 @@ export default function AdsPerformance() {
         .from("ad_metrics")
         .select("*")
         .eq("workspace_id", wsId)
-        .eq("platform", "facebook")
+        .in("platform", ["facebook", "google"])
         .gte("date", fromStr)
         .lte("date", toStr)
         .order("date", { ascending: false })
-        .limit(5000);
+        .limit(10000);
 
       setMetrics(metricsData || []);
       setLoading(false);
@@ -131,6 +139,20 @@ export default function AdsPerformance() {
     }
   };
 
+  const reloadMetrics = async () => {
+    if (!workspaceId) return;
+    const { data: metricsData } = await supabase
+      .from("ad_metrics")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .in("platform", ["facebook", "google"])
+      .gte("date", fromStr)
+      .lte("date", toStr)
+      .order("date", { ascending: false })
+      .limit(10000);
+    setMetrics(metricsData || []);
+  };
+
   const handleSyncMetrics = async () => {
     if (!workspaceId || !fbConnection) return;
     setSyncing(true);
@@ -152,16 +174,7 @@ export default function AdsPerformance() {
       if (result.error) throw new Error(result.error);
       toast({ title: "Sync complete", description: `${result.rows_synced || 0} campaign rows synced.` });
 
-      const { data: metricsData } = await supabase
-        .from("ad_metrics")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("platform", "facebook")
-        .gte("date", fromStr)
-        .lte("date", toStr)
-        .order("date", { ascending: false })
-        .limit(5000);
-      setMetrics(metricsData || []);
+      await reloadMetrics();
     } catch (e: any) {
       toast({ title: "Sync failed", description: e.message, variant: "destructive" });
     } finally {
@@ -299,13 +312,30 @@ export default function AdsPerformance() {
               )}
             </div>
           </div>
+          <div className="mt-2">
+            <GoogleAdsConnect workspaceId={workspaceId} onSynced={reloadMetrics} />
+          </div>
         </CardContent>
       </Card>
 
-      {/* Signal Filter Chips */}
       {metrics.length > 0 && (
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {(["all", "facebook", "google"] as const).map(p => (
+              <button
+                key={p}
+                onClick={() => setPlatformFilter(p)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors border capitalize",
+                  platformFilter === p
+                    ? "bg-primary text-primary-foreground border-transparent"
+                    : "bg-card text-muted-foreground border-border hover:bg-muted"
+                )}
+              >
+                {p}
+              </button>
+            ))}
+            <span className="mx-1 h-4 w-px bg-border" />
             {SIGNAL_FILTER_OPTIONS.map(opt => (
               <button
                 key={opt.value}
@@ -330,7 +360,12 @@ export default function AdsPerformance() {
 
       {/* Metrics Table */}
       {metrics.length > 0 && (
-        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} signalRules={signalRules} />
+        <AdsPerformanceTable
+          data={platformFilter === "all" ? metrics : metrics.filter(m => m.platform === platformFilter)}
+          workspaceId={workspaceId}
+          signalFilter={signalFilter}
+          signalRules={signalRules}
+        />
       )}
 
       {!fbConnection && metrics.length === 0 && (
