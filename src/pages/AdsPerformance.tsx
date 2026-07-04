@@ -312,13 +312,34 @@ export default function AdsPerformance() {
               )}
             </div>
           </div>
+          <div className="mt-2">
+            <GoogleAdsConnect workspaceId={workspaceId} onSynced={reloadMetrics} />
+          </div>
         </CardContent>
       </Card>
 
       {/* Signal Filter Chips */}
       {metrics.length > 0 && (
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      {/* Filter Chips */}
+      {metrics.length > 0 && (
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {(["all", "facebook", "google"] as const).map(p => (
+              <button
+                key={p}
+                onClick={() => setPlatformFilter(p)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors border capitalize",
+                  platformFilter === p
+                    ? "bg-primary text-primary-foreground border-transparent"
+                    : "bg-card text-muted-foreground border-border hover:bg-muted"
+                )}
+              >
+                {p}
+              </button>
+            ))}
+            <span className="mx-1 h-4 w-px bg-border" />
             {SIGNAL_FILTER_OPTIONS.map(opt => (
               <button
                 key={opt.value}
@@ -343,7 +364,12 @@ export default function AdsPerformance() {
 
       {/* Metrics Table */}
       {metrics.length > 0 && (
-        <AdsPerformanceTable data={metrics} workspaceId={workspaceId} signalFilter={signalFilter} signalRules={signalRules} />
+        <AdsPerformanceTable
+          data={platformFilter === "all" ? metrics : metrics.filter(m => m.platform === platformFilter)}
+          workspaceId={workspaceId}
+          signalFilter={signalFilter}
+          signalRules={signalRules}
+        />
       )}
 
       {!fbConnection && metrics.length === 0 && (
