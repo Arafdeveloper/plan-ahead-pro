@@ -1,58 +1,80 @@
-# Proposal Generator — Plan
+# Google Ads Visualization — Plan
 
-A new "Agency Management → Proposal Generator" page where you enter client + service details, AI drafts a professional proposal, you export to PDF, and the client can e-sign via a shareable link.
+Meta er moto ekta full Google Ads pipeline banabo: OAuth connect → nightly + on-demand sync → normalized metrics table → dashboard tab, standalone page, combined view, ebong existing Signal Rules engine e Google support.
 
-## User Flow
+## 1. Google Cloud + Developer Token setup (user side)
 
-1. **Create proposal** — Form: client name, company, service type (Meta Ads / Google Ads / SEO / Full-funnel / Custom), scope bullets, pricing (one-time or monthly), duration, currency, language (EN/BN).
-2. **AI generates** — Structured proposal: Cover, Executive Summary, Scope of Work, Deliverables, Timeline, Pricing, Terms, Next Steps. Editable inline (rich text).
-3. **Export PDF** — Branded PDF (AdliQ header + agency signature block) using client-side `html2pdf` (same pattern as Landing Page report).
-4. **E-Signature** — "Send for signature" copies a public link `/proposal/sign/:token`. Recipient opens link, types name + draws signature on a canvas → saved as PNG data URL. Status flips to `signed` with timestamp + IP.
-5. **Dashboard list** — Table of proposals with status (draft / sent / viewed / signed), value, created date, actions (view, edit, resend, download, delete).
+User ke ei prerequisites lagbe (chat e explain korbo, code noy):
 
-## Data Model (new table)
+- Google Cloud project → OAuth 2.0 Client ID (Web application)
+  - Authorized redirect URI: `https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/google-ads-oauth-callback`
+- Google Ads API enable
+- **Google Ads Developer Token** (Google Ads account → API Center; basic access approval lagte pare)
+- Manager (MCC) account recommended — multi-client access er jonno
 
-`proposals`
-- `id`, `workspace_id`, `created_by`
-- `client_name`, `client_company`, `client_email`
-- `service_type`, `scope` (jsonb: bullets), `pricing` (jsonb: {model, amount, currency, duration})
-- `language` (en/bn)
-- `content` (jsonb: sections) — AI output, editable
-- `status` (draft | sent | viewed | signed)
-- `share_token` (uuid, unique) — for public sign link
-- `signed_name`, `signature_data_url`, `signed_at`, `signed_ip`
-- `viewed_at`, `sent_at`
-- `created_at`, `updated_at`
+3 secrets add korbo: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN`.
 
-RLS: workspace members full CRUD. Public `SELECT` on rows where `share_token = <token>` for the sign page (via RPC `get_proposal_by_token`).
+## 2. Database (migration)
 
-## Edge Function
+Existing `ad_connections` table extend korbo `provider` column diye (`meta` | `google`), na hoy notun `google_ads_connections` banabo — cleaner separation, so notun table:
 
-`generate-proposal` (verify_jwt=true)
-- Input: client + service + scope + pricing + language
-- Uses Lovable AI Gateway (`google/gemini-3-flash-preview`) with `Output.object` schema to return sections {executive_summary, scope_of_work[], deliverables[], timeline[], pricing_note, terms[], next_steps}.
-- Handles 429 / 402 with clear errors.
+```text
+google_ads_connections
+  id, workspace_id, user_id
+  refresh_token (encrypted-ish, service-role only column)
+  login_customer_id (MCC)
+  customer_id, customer_name, currency, timezone
+  status, last_sync_at, created_at
+```
 
-## UI
+`ad_metrics` table already generic — Google campaigns oi table e store korbo `platform = 'google'` column add kore (migration e default `'meta'`). Ei approach e combined view free e paoya jay (same table query).
 
-**Route:** `/admin/proposals` (sidebar: "Proposals" under Agency Management, `FileSignature` icon).
+Notun columns `ad_metrics` e: `platform text default 'meta'`, `search_impression_share numeric`, `quality_score numeric`, `conversions_value numeric` (already ache kina check korbo).
 
-- `ProposalsList.tsx` — table + "New Proposal" button
-- `ProposalEditor.tsx` — split view: left form (inputs + "Generate with AI"), right live preview (branded template). Toolbar: Save draft, Download PDF, Copy sign link.
-- `SignaturePad.tsx` — canvas-based signature capture (mouse + touch), clear/save.
-- `PublicSignPage.tsx` at `/proposal/sign/:token` — read-only proposal + signature pad + "Agree & Sign" button.
+RLS: `is_workspace_member()` pattern, existing er moto. GRANTs authenticated + service_role.
 
-## Tech Details
+## 3. Edge Functions
 
-- PDF: reuse `html2pdf.js` (already used in Landing Page export) — no new dep.
-- Signature: plain `<canvas>` with pointer events (no lib needed).
-- Public sign page: use anon Supabase client with token-scoped RLS policy; no auth required.
-- Localization: honor existing EN/BN toggle for AI prompt + template labels.
+| Function | Kaj |
+|---|---|
+| `google-ads-oauth-start` | OAuth URL generate → user redirect |
+| `google-ads-oauth-callback` | Code exchange → refresh_token save → customer list fetch → row insert |
+| `google-ads-sync` | Refresh access_token → GAQL query campaigns + metrics → upsert `ad_metrics` with `platform='google'` |
+| `google-ads-disconnect` | Revoke + delete row |
 
-## Out of Scope (v1)
+Sync er GAQL query campaign level e: `campaign.id, campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value, metrics.ctr, metrics.average_cpc, metrics.search_impression_share` — date range global `DateRangeContext` theke.
 
-- Email delivery (user copies link manually) — can add later via Resend.
-- Multi-signer / countersign.
-- Version history.
+## 4. Frontend
 
-Ready to build once you approve.
+**Settings > Integrations** e "Connect Google Ads" button (Meta connect er pashe).
+
+**Dashboard e notun tab "Google Ads"** — existing Meta tab er structure copy: KPI cards (Spend, Clicks, Conv, ROAS), spend-over-time chart (Recharts, existing 5-color HSL palette), top campaigns table.
+
+**Standalone `/google-ads` route** — full campaign table (existing customizable table pattern reuse), filters, breakdowns.
+
+**Combined view** — Dashboard e "All Platforms" tab: `ad_metrics` query without platform filter, grouped bar chart (Meta vs Google spend/ROAS), unified KPI totals.
+
+**Signal Rules** — `signal_rules.campaign_type` already ache; ekta `platform` filter add korbo (`meta` | `google` | `all`). Rules engine (existing `calc_ad_metrics` logic) Google rows er upo eo run korbe karon same table.
+
+Shared `useMetricsSync` hook e "Sync Now" button Google connection thakle Google sync o trigger korbe.
+
+## 5. Order of implementation
+
+1. Migration (`google_ads_connections` + `ad_metrics.platform`)
+2. Add 3 secrets (user prompt)
+3. 4 edge functions
+4. Settings connect UI
+5. Dashboard Google tab + standalone page
+6. Combined view + Signal Rules platform filter
+
+---
+
+### Technical notes
+
+- Google Ads API v17 REST endpoint: `https://googleads.googleapis.com/v17/customers/{customer_id}/googleAds:searchStream`
+- Headers required: `Authorization: Bearer <access_token>`, `developer-token`, `login-customer-id` (MCC)
+- Cost is `cost_micros / 1_000_000` — normalize korbo store korar age
+- Refresh token flow: `oauth2.googleapis.com/token` with `grant_type=refresh_token`
+- Rate limit: 15k ops/day basic access — sync interval nightly + manual sufficient
+
+Approve korle secrets add kore migration diye shuru korbo.
