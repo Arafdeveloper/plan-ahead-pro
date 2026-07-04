@@ -160,16 +160,7 @@ export default function AdsPerformance() {
       if (result.error) throw new Error(result.error);
       toast({ title: "Sync complete", description: `${result.rows_synced || 0} campaign rows synced.` });
 
-      const { data: metricsData } = await supabase
-        .from("ad_metrics")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("platform", "facebook")
-        .gte("date", fromStr)
-        .lte("date", toStr)
-        .order("date", { ascending: false })
-        .limit(5000);
-      setMetrics(metricsData || []);
+      await reloadMetrics();
     } catch (e: any) {
       toast({ title: "Sync failed", description: e.message, variant: "destructive" });
     } finally {
