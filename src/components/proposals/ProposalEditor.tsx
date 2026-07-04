@@ -189,6 +189,20 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             <p className="col-span-2 text-xs text-muted-foreground -mt-1">
               {TEMPLATE_LIST.find((t) => t.id === template)?.description}
             </p>
+            <div className="col-span-2">
+              <Label>Color intensity</Label>
+              <Select value={intensity} onValueChange={(v) => setIntensity(v as IntensityId)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {INTENSITY_LIST.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                {INTENSITY_LIST.find((i) => i.id === intensity)?.description}
+              </p>
+            </div>
           </div>
 
           <div>
