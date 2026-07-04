@@ -139,6 +139,20 @@ export default function AdsPerformance() {
     }
   };
 
+  const reloadMetrics = async () => {
+    if (!workspaceId) return;
+    const { data: metricsData } = await supabase
+      .from("ad_metrics")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .in("platform", ["facebook", "google"])
+      .gte("date", fromStr)
+      .lte("date", toStr)
+      .order("date", { ascending: false })
+      .limit(10000);
+    setMetrics(metricsData || []);
+  };
+
   const handleSyncMetrics = async () => {
     if (!workspaceId || !fbConnection) return;
     setSyncing(true);
