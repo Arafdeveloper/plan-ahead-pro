@@ -191,7 +191,7 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             </p>
             <div className="col-span-2">
               <Label>Color intensity</Label>
-              <Select value={intensity} onValueChange={(v) => setIntensity(v as IntensityId)}>
+              <Select value={intensity} onValueChange={(v) => { const iv = v as IntensityId; setIntensity(iv); patch({ content: { ...(form.content || {}), intensity: iv, template } }); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {INTENSITY_LIST.map((i) => (
