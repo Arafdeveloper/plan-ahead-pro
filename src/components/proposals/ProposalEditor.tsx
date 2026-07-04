@@ -65,7 +65,7 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
       scope,
       pricing: form.pricing,
       language: form.language,
-      content: { ...(form.content || {}), template },
+      content: { ...(form.content || {}), template, intensity },
     });
     setSaving(false);
     toast.success("Saved");
