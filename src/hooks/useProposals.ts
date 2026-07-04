@@ -22,6 +22,7 @@ export interface ProposalContent {
   terms?: string[];
   next_steps?: string;
   template?: string;
+  intensity?: string;
 }
 
 export interface Proposal {
