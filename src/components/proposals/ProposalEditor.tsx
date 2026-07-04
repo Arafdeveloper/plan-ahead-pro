@@ -177,7 +177,7 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             </div>
             <div>
               <Label>Template</Label>
-              <Select value={template} onValueChange={(v) => setTemplate(v as TemplateId)}>
+              <Select value={template} onValueChange={(v) => { const tv = v as TemplateId; setTemplate(tv); patch({ content: { ...(form.content || {}), template: tv, intensity } }); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {TEMPLATE_LIST.map((t) => (
