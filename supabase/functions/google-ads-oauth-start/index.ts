@@ -1,17 +1,22 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const CLIENT_ID = Deno.env.get('GOOGLE_OAUTH_CLIENT_ID')!;
-const REDIRECT = `${Deno.env.get('SUPABASE_URL')}/functions/v1/google-ads-oauth-callback`;
+function requireEnv(name: string) {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing server configuration: ${name}`);
+  return value;
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
+    const CLIENT_ID = requireEnv('GOOGLE_OAUTH_CLIENT_ID');
+    const REDIRECT = `${requireEnv('SUPABASE_URL')}/functions/v1/google-ads-oauth-callback`;
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
-    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    const supabase = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_ANON_KEY'), {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: claims, error: cErr } = await supabase.auth.getClaims(authHeader.replace('Bearer ', ''));

@@ -1,10 +1,11 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const CLIENT_ID = Deno.env.get('GOOGLE_OAUTH_CLIENT_ID')!;
-const CLIENT_SECRET = Deno.env.get('GOOGLE_OAUTH_CLIENT_SECRET')!;
-const DEV_TOKEN = Deno.env.get('GOOGLE_ADS_DEVELOPER_TOKEN')!;
-const REDIRECT = `${Deno.env.get('SUPABASE_URL')}/functions/v1/google-ads-oauth-callback`;
+function requireEnv(name: string) {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing server configuration: ${name}`);
+  return value;
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -27,6 +28,12 @@ Deno.serve(async (req) => {
   if (!code || !state.workspace_id) return redirectBack({ google_error: 'missing_code' }, state.return_url);
 
   try {
+    const CLIENT_ID = requireEnv('GOOGLE_OAUTH_CLIENT_ID');
+    const CLIENT_SECRET = requireEnv('GOOGLE_OAUTH_CLIENT_SECRET');
+    const DEV_TOKEN = requireEnv('GOOGLE_ADS_DEVELOPER_TOKEN');
+    const SUPABASE_URL = requireEnv('SUPABASE_URL');
+    const REDIRECT = `${SUPABASE_URL}/functions/v1/google-ads-oauth-callback`;
+
     // Exchange code for tokens
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -78,7 +85,7 @@ Deno.serve(async (req) => {
       }
     } catch { /**/ }
 
-    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const admin = createClient(SUPABASE_URL, requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
     const { error: upErr } = await admin.from('google_ads_connections').upsert({
       workspace_id: state.workspace_id,
       user_id: state.user_id,
