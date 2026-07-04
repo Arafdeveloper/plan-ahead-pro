@@ -108,12 +108,14 @@ export type Database = {
           ad_set_name: string | null
           adset_id: string | null
           adset_name: string | null
+          average_cpc: number | null
           bid_strategy: string | null
           buying_type: string | null
           campaign_id: string | null
           campaign_name: string | null
           clicks: number
           conversions: number
+          conversions_value: number | null
           cpa: number | null
           created_at: string
           creative_thumb_url: string | null
@@ -128,8 +130,10 @@ export type Database = {
           meta_raw: Json | null
           objective: string | null
           platform: string
+          quality_score: number | null
           revenue: number
           roas: number | null
+          search_impression_share: number | null
           signal: string | null
           source: string | null
           spend: number
@@ -145,12 +149,14 @@ export type Database = {
           ad_set_name?: string | null
           adset_id?: string | null
           adset_name?: string | null
+          average_cpc?: number | null
           bid_strategy?: string | null
           buying_type?: string | null
           campaign_id?: string | null
           campaign_name?: string | null
           clicks?: number
           conversions?: number
+          conversions_value?: number | null
           cpa?: number | null
           created_at?: string
           creative_thumb_url?: string | null
@@ -165,8 +171,10 @@ export type Database = {
           meta_raw?: Json | null
           objective?: string | null
           platform: string
+          quality_score?: number | null
           revenue?: number
           roas?: number | null
+          search_impression_share?: number | null
           signal?: string | null
           source?: string | null
           spend?: number
@@ -182,12 +190,14 @@ export type Database = {
           ad_set_name?: string | null
           adset_id?: string | null
           adset_name?: string | null
+          average_cpc?: number | null
           bid_strategy?: string | null
           buying_type?: string | null
           campaign_id?: string | null
           campaign_name?: string | null
           clicks?: number
           conversions?: number
+          conversions_value?: number | null
           cpa?: number | null
           created_at?: string
           creative_thumb_url?: string | null
@@ -202,8 +212,10 @@ export type Database = {
           meta_raw?: Json | null
           objective?: string | null
           platform?: string
+          quality_score?: number | null
           revenue?: number
           roas?: number | null
+          search_impression_share?: number | null
           signal?: string | null
           source?: string | null
           spend?: number
@@ -750,6 +762,62 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "goals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_connections: {
+        Row: {
+          created_at: string
+          currency: string | null
+          customer_id: string
+          customer_name: string | null
+          id: string
+          last_sync_at: string | null
+          login_customer_id: string | null
+          refresh_token: string
+          status: string
+          timezone: string | null
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string | null
+          customer_id: string
+          customer_name?: string | null
+          id?: string
+          last_sync_at?: string | null
+          login_customer_id?: string | null
+          refresh_token: string
+          status?: string
+          timezone?: string | null
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string | null
+          customer_id?: string
+          customer_name?: string | null
+          id?: string
+          last_sync_at?: string | null
+          login_customer_id?: string | null
+          refresh_token?: string
+          status?: string
+          timezone?: string | null
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_connections_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
