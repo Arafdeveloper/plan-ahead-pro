@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowLeft, Sparkles, Download, Copy, Save, Loader2 } from "lucide-react";
 import { ProposalPreview } from "./ProposalPreview";
 import { toast } from "sonner";
-import { TEMPLATE_LIST, DEFAULT_TEMPLATE, type TemplateId } from "@/lib/proposal-templates";
+import { TEMPLATE_LIST, DEFAULT_TEMPLATE, INTENSITY_LIST, DEFAULT_INTENSITY, type TemplateId, type IntensityId } from "@/lib/proposal-templates";
 
 interface Props {
   proposal: Proposal;
@@ -25,6 +25,9 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
   const [extraNotes, setExtraNotes] = useState("");
   const [template, setTemplate] = useState<TemplateId>(
     ((proposal.content?.template as TemplateId) || DEFAULT_TEMPLATE),
+  );
+  const [intensity, setIntensity] = useState<IntensityId>(
+    ((proposal.content?.intensity as IntensityId) || DEFAULT_INTENSITY),
   );
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,7 +49,7 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
     });
     setGenerating(false);
     if (content) {
-      patch({ content: { ...content, template }, scope });
+      patch({ content: { ...content, template, intensity }, scope });
       toast.success("Proposal drafted");
     }
   };
@@ -62,7 +65,7 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
       scope,
       pricing: form.pricing,
       language: form.language,
-      content: { ...(form.content || {}), template },
+      content: { ...(form.content || {}), template, intensity },
     });
     setSaving(false);
     toast.success("Saved");
@@ -174,7 +177,7 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             </div>
             <div>
               <Label>Template</Label>
-              <Select value={template} onValueChange={(v) => setTemplate(v as TemplateId)}>
+              <Select value={template} onValueChange={(v) => { const tv = v as TemplateId; setTemplate(tv); patch({ content: { ...(form.content || {}), template: tv, intensity } }); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {TEMPLATE_LIST.map((t) => (
@@ -186,6 +189,20 @@ body{background:white;padding:24px;font-family:ui-sans-serif,system-ui,-apple-sy
             <p className="col-span-2 text-xs text-muted-foreground -mt-1">
               {TEMPLATE_LIST.find((t) => t.id === template)?.description}
             </p>
+            <div className="col-span-2">
+              <Label>Color intensity</Label>
+              <Select value={intensity} onValueChange={(v) => { const iv = v as IntensityId; setIntensity(iv); patch({ content: { ...(form.content || {}), intensity: iv, template } }); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {INTENSITY_LIST.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                {INTENSITY_LIST.find((i) => i.id === intensity)?.description}
+              </p>
+            </div>
           </div>
 
           <div>
