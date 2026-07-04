@@ -12,8 +12,7 @@ export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature 
   const c = proposal.content || {};
   const p = proposal.pricing || {};
   const tpl = PROPOSAL_TEMPLATES[(c.template as TemplateId) || DEFAULT_TEMPLATE] || PROPOSAL_TEMPLATES[DEFAULT_TEMPLATE];
-  const s = tpl.styles[(c.intensity as IntensityId) || DEFAULT_INTENSITY] || tpl.styles[DEFAULT_INTENSITY];
-  const s = tpl.styles;
+  const s = tpl.styles[((c as any).intensity as IntensityId) || DEFAULT_INTENSITY] || tpl.styles[DEFAULT_INTENSITY];
   return (
     <div id="proposal-print-root" className={`${s.root} rounded-lg border shadow-sm p-8 space-y-6 print:shadow-none print:border-0`}>
       {/* Header */}
