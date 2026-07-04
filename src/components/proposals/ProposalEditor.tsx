@@ -49,7 +49,7 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
     });
     setGenerating(false);
     if (content) {
-      patch({ content: { ...content, template }, scope });
+      patch({ content: { ...content, template, intensity }, scope });
       toast.success("Proposal drafted");
     }
   };
