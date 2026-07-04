@@ -1,6 +1,6 @@
 import type { Proposal } from "@/hooks/useProposals";
 import { format } from "date-fns";
-import { PROPOSAL_TEMPLATES, DEFAULT_TEMPLATE, type TemplateId } from "@/lib/proposal-templates";
+import { PROPOSAL_TEMPLATES, DEFAULT_TEMPLATE, DEFAULT_INTENSITY, type TemplateId, type IntensityId } from "@/lib/proposal-templates";
 
 interface Props {
   proposal: Proposal;
@@ -12,6 +12,7 @@ export function ProposalPreview({ proposal, agencyName = "AdliQ", showSignature 
   const c = proposal.content || {};
   const p = proposal.pricing || {};
   const tpl = PROPOSAL_TEMPLATES[(c.template as TemplateId) || DEFAULT_TEMPLATE] || PROPOSAL_TEMPLATES[DEFAULT_TEMPLATE];
+  const s = tpl.styles[(c.intensity as IntensityId) || DEFAULT_INTENSITY] || tpl.styles[DEFAULT_INTENSITY];
   const s = tpl.styles;
   return (
     <div id="proposal-print-root" className={`${s.root} rounded-lg border shadow-sm p-8 space-y-6 print:shadow-none print:border-0`}>
