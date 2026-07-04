@@ -318,10 +318,6 @@ export default function AdsPerformance() {
         </CardContent>
       </Card>
 
-      {/* Signal Filter Chips */}
-      {metrics.length > 0 && (
-        <div className="flex items-center justify-between">
-      {/* Filter Chips */}
       {metrics.length > 0 && (
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2 flex-wrap">
