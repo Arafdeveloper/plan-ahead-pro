@@ -26,6 +26,9 @@ export function ProposalEditor({ proposal, onBack, onSave }: Props) {
   const [template, setTemplate] = useState<TemplateId>(
     ((proposal.content?.template as TemplateId) || DEFAULT_TEMPLATE),
   );
+  const [intensity, setIntensity] = useState<IntensityId>(
+    ((proposal.content?.intensity as IntensityId) || DEFAULT_INTENSITY),
+  );
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
 
