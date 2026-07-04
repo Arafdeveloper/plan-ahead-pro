@@ -1,11 +1,15 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const CLIENT_ID = Deno.env.get('GOOGLE_OAUTH_CLIENT_ID')!;
-const CLIENT_SECRET = Deno.env.get('GOOGLE_OAUTH_CLIENT_SECRET')!;
-const DEV_TOKEN = Deno.env.get('GOOGLE_ADS_DEVELOPER_TOKEN')!;
+function requireEnv(name: string) {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing server configuration: ${name}`);
+  return value;
+}
 
 async function refreshAccessToken(refresh_token: string) {
+  const CLIENT_ID = requireEnv('GOOGLE_OAUTH_CLIENT_ID');
+  const CLIENT_SECRET = requireEnv('GOOGLE_OAUTH_CLIENT_SECRET');
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -24,11 +28,16 @@ async function refreshAccessToken(refresh_token: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
+    const SUPABASE_URL = requireEnv('SUPABASE_URL');
+    const SUPABASE_ANON_KEY = requireEnv('SUPABASE_ANON_KEY');
+    const SERVICE_ROLE_KEY = requireEnv('SUPABASE_SERVICE_ROLE_KEY');
+    const DEV_TOKEN = requireEnv('GOOGLE_ADS_DEVELOPER_TOKEN');
+
     const authHeader = req.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
-    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: claims, error: cErr } = await supabase.auth.getClaims(authHeader.replace('Bearer ', ''));
@@ -38,7 +47,7 @@ Deno.serve(async (req) => {
     const { workspace_id, days = 30 } = await req.json();
     if (!workspace_id) throw new Error('workspace_id required');
 
-    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: conn } = await admin.from('google_ads_connections').select('*').eq('workspace_id', workspace_id).eq('status', 'active').maybeSingle();
     if (!conn) throw new Error('no_google_connection');
 
