@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Facebook, Link2, Loader2, CheckCircle2, AlertCircle, RefreshCw, ArrowLeftRight, Zap } from "lucide-react";
 import { AdsPerformanceTable } from "@/components/ads/AdsPerformanceTable";
+import { GoogleAdsConnect } from "@/components/GoogleAdsConnect";
 import { useSignalRules } from "@/hooks/useSignalRules";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export default function AdsPerformance() {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<any[]>([]);
   const [signalFilter, setSignalFilter] = useState<SignalLevel | "all">("all");
+  const [platformFilter, setPlatformFilter] = useState<"all" | "facebook" | "google">("all");
   const { rules: signalRules } = useSignalRules(workspaceId);
 
   const [showAccountPicker, setShowAccountPicker] = useState(false);
@@ -63,6 +65,12 @@ export default function AdsPerformance() {
     }
     if (searchParams.get("fb_error")) {
       toast({ title: "Connection failed", description: `Error: ${searchParams.get("fb_error")}`, variant: "destructive" });
+    }
+    if (searchParams.get("google_connected") === "true") {
+      toast({ title: "Google Ads connected!", description: "Your Google Ads account has been linked." });
+    }
+    if (searchParams.get("google_error")) {
+      toast({ title: "Google connection failed", description: `Error: ${searchParams.get("google_error")}`, variant: "destructive" });
     }
   }, [searchParams]);
 
@@ -94,11 +102,11 @@ export default function AdsPerformance() {
         .from("ad_metrics")
         .select("*")
         .eq("workspace_id", wsId)
-        .eq("platform", "facebook")
+        .in("platform", ["facebook", "google"])
         .gte("date", fromStr)
         .lte("date", toStr)
         .order("date", { ascending: false })
-        .limit(5000);
+        .limit(10000);
 
       setMetrics(metricsData || []);
       setLoading(false);
