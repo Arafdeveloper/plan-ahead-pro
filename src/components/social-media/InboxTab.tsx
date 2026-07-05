@@ -76,7 +76,7 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
       }
     }
     return Array.from(map.values()).sort((a, b) => b.latest.created_at.localeCompare(a.latest.created_at));
-  }, [items, filter, pageFilter]);
+  }, [items, filter]);
 
   const active = threads.find(t => t.key === activeKey) ?? threads[0] ?? null;
 
