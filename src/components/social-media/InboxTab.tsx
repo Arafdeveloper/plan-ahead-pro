@@ -25,6 +25,7 @@ export function InboxTab({ items, onUpdate }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const filtered = useMemo(
     () => items.filter(i => filter === "all" || i.platform === filter),
@@ -43,6 +44,45 @@ export function InboxTab({ items, onUpdate }: Props) {
       if ((data as any)?.text) setReply((data as any).text);
     } catch (e: any) { toast.error(e.message); }
     finally { setAiLoading(false); }
+  };
+
+  const sendReply = async () => {
+    if (!active || !reply.trim()) return;
+    if (!active.sender_id) {
+      toast.error("This message has no sender ID to reply to.");
+      return;
+    }
+    setSending(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Not signed in");
+      const res = await fetch(
+        "https://vwcrqqwbxgpazfpdidfp.supabase.co/functions/v1/meta-reply",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3Y3JxcXdieGdwYXpmcGRpZGZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2Njk0OTksImV4cCI6MjA5MTI0NTQ5OX0._lvRKIN-tA-VgAHucklyKaVQT1hqczctZSiTeT6z-z0",
+          },
+          body: JSON.stringify({
+            platform: active.platform,
+            recipient_id: active.sender_id,
+            message: reply.trim(),
+            workspace_id: active.workspace_id,
+            page_id: active.page_id,
+          }),
+        }
+      );
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Send failed");
+      toast.success("Reply sent");
+      setReply("");
+    } catch (e: any) {
+      toast.error(e.message ?? "Failed to send reply");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -143,8 +183,8 @@ export function InboxTab({ items, onUpdate }: Props) {
               </div>
               <div className="flex gap-2">
                 <Textarea value={reply} onChange={e => setReply(e.target.value)} placeholder="Write a reply…" className="min-h-[60px] flex-1" />
-                <Button size="icon" disabled={!reply.trim()} onClick={() => { toast.info("Coming soon — connect OAuth to send."); }}>
-                  <Send className="h-4 w-4" />
+                <Button size="icon" disabled={!reply.trim() || sending} onClick={sendReply}>
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </div>
             </div>

@@ -13,6 +13,7 @@ export interface InboxItem {
   is_read: boolean;
   is_important: boolean;
   post_id: string | null;
+  page_id: string | null;
   created_at: string;
 }
 
