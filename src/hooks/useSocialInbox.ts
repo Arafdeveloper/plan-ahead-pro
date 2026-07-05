@@ -25,20 +25,39 @@ export function useSocialInbox(workspaceId: string | null) {
     if (!workspaceId) return;
     setLoading(true);
     const { data } = await supabase
-      .from("social_inbox")
-      .select("*")
+      .from("social_conversations")
+      .select("id,workspace_id,platform,sender_id,sender_name,sender_profile_pic,message,direction,is_read,page_id,created_at")
       .eq("workspace_id", workspaceId)
+      .eq("direction", "inbound")
       .order("created_at", { ascending: false })
       .limit(200);
-    setItems((data ?? []) as unknown as InboxItem[]);
+
+    const mapped: InboxItem[] = (data ?? []).map((r: any) => ({
+      id: r.id,
+      workspace_id: r.workspace_id,
+      platform: r.platform,
+      sender_id: r.sender_id ?? null,
+      sender_name: r.sender_name ?? null,
+      sender_avatar: r.sender_profile_pic ?? null,
+      message: r.message ?? "",
+      type: r.direction ?? "message",
+      is_read: !!r.is_read,
+      is_important: false,
+      post_id: null,
+      page_id: r.page_id ?? null,
+      created_at: r.created_at,
+    }));
+    setItems(mapped);
     setLoading(false);
   }, [workspaceId]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
   const update = useCallback(async (id: string, patch: Partial<InboxItem>) => {
-    const { page_id: _omit, ...safePatch } = patch as any;
-    await supabase.from("social_inbox").update(safePatch).eq("id", id);
+    // Only is_read is persisted; is_important is UI-only for now.
+    if (typeof patch.is_read === "boolean") {
+      await supabase.from("social_conversations").update({ is_read: patch.is_read }).eq("id", id);
+    }
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } as InboxItem : i));
   }, []);
 
