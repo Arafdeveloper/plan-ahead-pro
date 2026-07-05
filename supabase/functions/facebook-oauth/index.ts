@@ -69,8 +69,11 @@ Deno.serve(async (req) => {
 
     // Build Facebook OAuth URL
     const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/facebook-oauth-callback`
-    const requestedPurpose = purpose === 'ads' ? 'ads' : 'combined'
-    const returnPath = requestedPurpose === 'ads' ? '/ads' : '/social-leads'
+    const requestedPurpose = purpose === 'ads' ? 'ads' : purpose === 'social' ? 'social' : 'combined'
+    const returnPath =
+      requestedPurpose === 'ads' ? '/ads'
+      : requestedPurpose === 'social' ? '/social-media'
+      : '/social-leads'
     const state = btoa(JSON.stringify({
       workspace_id,
       user_id: user.id,
@@ -78,9 +81,12 @@ Deno.serve(async (req) => {
       frontend_url: frontendUrl,
       return_path: returnPath,
     }))
-    const scopes = requestedPurpose === 'ads'
-      ? 'ads_read,ads_management,business_management'
-      : 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
+    const scopes =
+      requestedPurpose === 'ads'
+        ? 'ads_read,ads_management,business_management'
+        : requestedPurpose === 'social'
+        ? 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_metadata,instagram_basic,instagram_content_publish'
+        : 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
 
     const authUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
       `client_id=${FACEBOOK_APP_ID}` +
