@@ -51,7 +51,7 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
     const sortedAsc = [...items].sort((a, b) => a.created_at.localeCompare(b.created_at));
     for (const m of sortedAsc) {
       if (filter !== "all" && m.platform !== filter) continue;
-      if (pageFilter !== "all" && m.page_id !== pageFilter) continue;
+
       const key = `${m.page_id ?? "_"}::${m.sender_id ?? "_"}`;
       const existing = map.get(key);
       if (existing) {
