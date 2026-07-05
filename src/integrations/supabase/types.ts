@@ -1444,6 +1444,57 @@ export type Database = {
           },
         ]
       }
+      scheduled_posts: {
+        Row: {
+          content: string
+          created_at: string
+          created_by: string | null
+          fb_post_id: string | null
+          id: string
+          ig_post_id: string | null
+          li_post_id: string | null
+          media_urls: string[]
+          platforms: string[]
+          posted_at: string | null
+          scheduled_at: string | null
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          fb_post_id?: string | null
+          id?: string
+          ig_post_id?: string | null
+          li_post_id?: string | null
+          media_urls?: string[]
+          platforms?: string[]
+          posted_at?: string | null
+          scheduled_at?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          fb_post_id?: string | null
+          id?: string
+          ig_post_id?: string | null
+          li_post_id?: string | null
+          media_urls?: string[]
+          platforms?: string[]
+          posted_at?: string | null
+          scheduled_at?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       sessions: {
         Row: {
           bounced: boolean | null
@@ -1565,6 +1616,48 @@ export type Database = {
           },
         ]
       }
+      social_accounts: {
+        Row: {
+          access_token: string | null
+          account_id: string | null
+          account_name: string | null
+          connected_at: string
+          created_at: string
+          followers: number
+          id: string
+          is_connected: boolean
+          platform: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          access_token?: string | null
+          account_id?: string | null
+          account_name?: string | null
+          connected_at?: string
+          created_at?: string
+          followers?: number
+          id?: string
+          is_connected?: boolean
+          platform: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          access_token?: string | null
+          account_id?: string | null
+          account_name?: string | null
+          connected_at?: string
+          created_at?: string
+          followers?: number
+          id?: string
+          is_connected?: boolean
+          platform?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       social_conversations: {
         Row: {
           created_at: string
@@ -1624,6 +1717,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      social_inbox: {
+        Row: {
+          created_at: string
+          id: string
+          is_important: boolean
+          is_read: boolean
+          message: string
+          platform: string
+          post_id: string | null
+          sender_avatar: string | null
+          sender_id: string | null
+          sender_name: string | null
+          type: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_important?: boolean
+          is_read?: boolean
+          message?: string
+          platform: string
+          post_id?: string | null
+          sender_avatar?: string | null
+          sender_id?: string | null
+          sender_name?: string | null
+          type?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_important?: boolean
+          is_read?: boolean
+          message?: string
+          platform?: string
+          post_id?: string | null
+          sender_avatar?: string | null
+          sender_id?: string | null
+          sender_name?: string | null
+          type?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
       }
       tasks: {
         Row: {
