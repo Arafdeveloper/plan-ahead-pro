@@ -13,6 +13,7 @@ export interface InboxItem {
   is_read: boolean;
   is_important: boolean;
   post_id: string | null;
+  page_id?: string | null;
   created_at: string;
 }
 
@@ -29,14 +30,15 @@ export function useSocialInbox(workspaceId: string | null) {
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(200);
-    setItems((data ?? []) as InboxItem[]);
+    setItems((data ?? []) as unknown as InboxItem[]);
     setLoading(false);
   }, [workspaceId]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
   const update = useCallback(async (id: string, patch: Partial<InboxItem>) => {
-    await supabase.from("social_inbox").update(patch).eq("id", id);
+    const { page_id: _omit, ...safePatch } = patch as any;
+    await supabase.from("social_inbox").update(safePatch).eq("id", id);
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } as InboxItem : i));
   }, []);
 
