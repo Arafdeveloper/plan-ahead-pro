@@ -119,7 +119,7 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
               <Loader2 className="h-4 w-4 animate-spin" /> Loading…
             </div>
           )}
-          {filtered.length === 0 && (
+          {!loading && filtered.length === 0 && (
             <div className="p-6 text-center text-sm text-muted-foreground">No messages yet.</div>
           )}
           {filtered.map(i => {
