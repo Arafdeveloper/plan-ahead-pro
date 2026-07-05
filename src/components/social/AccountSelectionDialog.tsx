@@ -77,6 +77,7 @@ export function AccountSelectionDialog({ open, platform, workspaceId, onClose, o
 
       const pageRows = ((pageData ?? []) as any[]).filter((page) => page.page_id);
       const pageAccountIds = new Set(pageRows.map((page) => String(page.page_id)));
+      const hasSocialSelection = socialRows.length > 0;
       const pageBackedRows: Row[] = pageRows.map((page) => {
         const accountId = String(page.page_id);
         const existing = socialByAccountId.get(accountId);
@@ -86,7 +87,7 @@ export function AccountSelectionDialog({ open, platform, workspaceId, onClose, o
           account_name: existing?.account_name ?? (platform === "instagram" ? `${page.page_name ?? "Facebook Page"} Instagram` : page.page_name ?? "Facebook Page"),
           account_id: accountId,
           followers: existing?.followers ?? page.fan_count ?? 0,
-          is_connected: existing ? existing.is_connected : page.is_active !== false,
+          is_connected: existing ? existing.is_connected : !hasSocialSelection && page.is_active !== false,
         };
       });
 
