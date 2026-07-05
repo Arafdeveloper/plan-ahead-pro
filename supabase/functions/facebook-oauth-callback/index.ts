@@ -113,10 +113,10 @@ Deno.serve(async (req) => {
       ? new Date(Date.now() + finalExpiry * 1000).toISOString()
       : null
 
-    // === SOCIAL purpose: store pages + IG accounts into social_accounts ===
+    // === SOCIAL purpose: store Facebook Pages into social_accounts ===
     if (state.purpose === 'social') {
       const pagesRes = await fetch(
-        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,followers_count,fan_count,instagram_business_account{id,username,followers_count}&access_token=${finalToken}`
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,followers_count,fan_count&access_token=${finalToken}`
       )
       const pagesData = await pagesRes.json()
       const pages = pagesData.data ?? []
@@ -144,19 +144,6 @@ Deno.serve(async (req) => {
           is_connected: true,
           connected_at: new Date().toISOString(),
         })
-        const ig = p.instagram_business_account
-        if (ig) {
-          rows.push({
-            workspace_id: state.workspace_id,
-            platform: 'instagram',
-            account_name: ig.username ? `@${ig.username}` : 'Instagram',
-            account_id: ig.id,
-            access_token: p.access_token ?? finalToken,
-            followers: ig.followers_count ?? 0,
-            is_connected: true,
-            connected_at: new Date().toISOString(),
-          })
-        }
       }
 
       const { error: insertErr } = await supabase.from('social_accounts').insert(rows)
