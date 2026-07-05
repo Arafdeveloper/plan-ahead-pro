@@ -90,7 +90,21 @@ export default function SocialMedia() {
         <p className="text-sm text-muted-foreground">Compose, schedule, and monitor your presence across platforms.</p>
       </div>
 
-      <ConnectedAccountsBar accounts={accounts} onConnect={handleConnect} />
+      <ConnectedAccountsBar
+        accounts={accounts}
+        onConnect={handleConnect}
+        onManage={(p) => setPickerPlatform(p as "facebook" | "instagram")}
+      />
+
+      {pickerPlatform && workspaceId && (
+        <AccountSelectionDialog
+          open={!!pickerPlatform}
+          platform={pickerPlatform}
+          workspaceId={workspaceId}
+          onClose={() => setPickerPlatform(null)}
+          onSaved={refresh}
+        />
+      )}
 
       <Tabs defaultValue="composer" className="w-full">
         <TabsList className="grid w-full grid-cols-4 md:w-auto md:inline-flex">
