@@ -24,13 +24,13 @@ export function useSocialInbox(workspaceId: string | null) {
   const refresh = useCallback(async () => {
     if (!workspaceId) return;
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("social_conversations")
       .select("id,workspace_id,platform,sender_id,sender_name,sender_profile_pic,message,direction,is_read,page_id,created_at")
       .eq("workspace_id", workspaceId)
-      .eq("direction", "inbound")
       .order("created_at", { ascending: false })
       .limit(200);
+    if (error) console.error("useSocialInbox error:", error);
 
     const mapped: InboxItem[] = (data ?? []).map((r: any) => ({
       id: r.id,
