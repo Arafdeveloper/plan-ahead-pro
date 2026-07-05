@@ -37,20 +37,12 @@ type Thread = {
 
 export function InboxTab({ items, loading = false, syncing = false, onSync, onUpdate }: Props) {
   const [filter, setFilter] = useState("all");
-  const [pageFilter, setPageFilter] = useState<string>("all");
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [sending, setSending] = useState(false);
 
-  // Distinct pages appearing in the current data
-  const pageOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const i of items) {
-      if (i.page_id) map.set(i.page_id, i.page_id);
-    }
-    return Array.from(map.keys());
-  }, [items]);
+
 
   // Group messages into one thread per (page_id, sender_id)
   const threads = useMemo<Thread[]>(() => {
@@ -59,7 +51,7 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
     const sortedAsc = [...items].sort((a, b) => a.created_at.localeCompare(b.created_at));
     for (const m of sortedAsc) {
       if (filter !== "all" && m.platform !== filter) continue;
-      if (pageFilter !== "all" && m.page_id !== pageFilter) continue;
+
       const key = `${m.page_id ?? "_"}::${m.sender_id ?? "_"}`;
       const existing = map.get(key);
       if (existing) {
@@ -84,7 +76,7 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
       }
     }
     return Array.from(map.values()).sort((a, b) => b.latest.created_at.localeCompare(a.latest.created_at));
-  }, [items, filter, pageFilter]);
+  }, [items, filter]);
 
   const active = threads.find(t => t.key === activeKey) ?? threads[0] ?? null;
 
@@ -165,21 +157,8 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
             </Button>
           )}
         </div>
-        {pageOptions.length > 1 && (
-          <div className="border-b border-border p-2">
-            <Select value={pageFilter} onValueChange={setPageFilter}>
-              <SelectTrigger className="h-8 text-xs">
-                <SelectValue placeholder="All pages" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All pages</SelectItem>
-                {pageOptions.map(pid => (
-                  <SelectItem key={pid} value={pid}>Page {pid}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+
+
         <div className="max-h-[540px] overflow-y-auto">
           {loading && threads.length === 0 && (
             <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
