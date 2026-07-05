@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { Facebook, Instagram, Linkedin, Sparkles, Star, MailOpen, Loader2, Send, RefreshCw } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Sparkles, MailOpen, Loader2, Send, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
