@@ -37,20 +37,12 @@ type Thread = {
 
 export function InboxTab({ items, loading = false, syncing = false, onSync, onUpdate }: Props) {
   const [filter, setFilter] = useState("all");
-  const [pageFilter, setPageFilter] = useState<string>("all");
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [sending, setSending] = useState(false);
 
-  // Distinct pages appearing in the current data
-  const pageOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const i of items) {
-      if (i.page_id) map.set(i.page_id, i.page_id);
-    }
-    return Array.from(map.keys());
-  }, [items]);
+
 
   // Group messages into one thread per (page_id, sender_id)
   const threads = useMemo<Thread[]>(() => {
