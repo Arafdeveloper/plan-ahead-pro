@@ -91,15 +91,17 @@ Deno.serve(async (req) => {
         : requestedPurpose === 'social'
         ? 'pages_show_list,pages_read_engagement'
         : requestedPurpose === 'instagram'
-        ? 'pages_show_list,pages_read_engagement'
+        ? 'instagram_basic,pages_show_list,pages_read_engagement'
         : 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
+    const authType = requestedPurpose === 'instagram' ? '&auth_type=rerequest' : ''
 
     const authUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
       `client_id=${FACEBOOK_APP_ID}` +
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
       `&state=${encodeURIComponent(state)}` +
-      `&scope=${scopes}` +
-      `&response_type=code`
+      `&scope=${encodeURIComponent(scopes)}` +
+      `&response_type=code` +
+      authType
 
     return new Response(JSON.stringify({ url: authUrl }), {
       status: 200,

@@ -31,9 +31,20 @@ export default function SocialMedia() {
       searchParams.delete("fb_connected");
       setSearchParams(searchParams, { replace: true });
     }
+    if (searchParams.get("ig_connected") === "true") {
+      toast.success("Instagram connected");
+      refresh();
+      searchParams.delete("ig_connected");
+      setSearchParams(searchParams, { replace: true });
+    }
     const err = searchParams.get("fb_error");
     if (err) {
-      toast.error(`Facebook connection failed: ${err}`);
+      const message = err === "instagram_permission_missing"
+        ? "Instagram permission was not approved. Please allow instagram_basic when reconnecting."
+        : err === "no_instagram"
+          ? "No Instagram Business/Creator account found on the Facebook Pages you selected."
+          : `Facebook connection failed: ${err}`;
+      toast.error(message);
       searchParams.delete("fb_error");
       setSearchParams(searchParams, { replace: true });
     }
