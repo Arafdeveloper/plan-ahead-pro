@@ -24,20 +24,23 @@ export default function SocialMedia() {
   const { posts, create, updateSchedule } = useScheduledPosts(workspaceId);
   const { items, update } = useSocialInbox(workspaceId);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [pickerPlatform, setPickerPlatform] = useState<"facebook" | "instagram" | null>(null);
 
   useEffect(() => {
+    const select = searchParams.get("select");
     if (searchParams.get("fb_connected") === "true") {
       toast.success("Facebook connected");
       refresh();
       searchParams.delete("fb_connected");
-      setSearchParams(searchParams, { replace: true });
+      if (select === "fb") setPickerPlatform("facebook");
     }
     if (searchParams.get("ig_connected") === "true") {
       toast.success("Instagram connected");
       refresh();
       searchParams.delete("ig_connected");
-      setSearchParams(searchParams, { replace: true });
+      if (select === "ig") setPickerPlatform("instagram");
     }
+    if (select) { searchParams.delete("select"); searchParams.delete("count"); }
     const err = searchParams.get("fb_error");
     if (err) {
       const message = err === "instagram_permission_missing"
@@ -47,8 +50,8 @@ export default function SocialMedia() {
           : `Facebook connection failed: ${err}`;
       toast.error(message);
       searchParams.delete("fb_error");
-      setSearchParams(searchParams, { replace: true });
     }
+    setSearchParams(searchParams, { replace: true });
   }, [searchParams, setSearchParams, refresh]);
 
   const handleConnect = async (platform: string) => {
