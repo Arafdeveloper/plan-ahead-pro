@@ -1,4 +1,4 @@
-import { Facebook, Instagram, Linkedin, Plus, Check } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Plus, Check, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SocialAccount } from "@/hooks/useSocialAccounts";
@@ -17,14 +17,17 @@ function fmt(n: number) {
 interface Props {
   accounts: SocialAccount[];
   onConnect: (platform: string) => void;
+  onManage?: (platform: string) => void;
 }
 
-export function ConnectedAccountsBar({ accounts, onConnect }: Props) {
+export function ConnectedAccountsBar({ accounts, onConnect, onManage }: Props) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {PLATFORMS.map(({ key, label, Icon, accent }) => {
-        const acc = accounts.find(a => a.platform === key);
-        const connected = !!acc?.is_connected;
+        const platformAccounts = accounts.filter(a => a.platform === key && a.is_connected);
+        const acc = platformAccounts[0];
+        const connected = !!acc;
+        const multi = platformAccounts.length > 1;
         return (
           <div key={key} className="rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-3">

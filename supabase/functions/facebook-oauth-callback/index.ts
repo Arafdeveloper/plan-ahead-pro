@@ -161,7 +161,9 @@ Deno.serve(async (req) => {
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
       }
 
-      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_connected: 'true' }), 302)
+      const params: Record<string, string> = { fb_connected: 'true' }
+      if (pages.length > 1) { params.select = 'fb'; params.count = String(pages.length) }
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, params), 302)
     }
 
     // === INSTAGRAM purpose: pull IG business accounts linked to Pages ===
@@ -241,7 +243,9 @@ Deno.serve(async (req) => {
         console.error('instagram insert error:', insertErr)
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
       }
-      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { ig_connected: 'true' }), 302)
+      const params: Record<string, string> = { ig_connected: 'true' }
+      if (igRows.length > 1) { params.select = 'ig'; params.count = String(igRows.length) }
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, params), 302)
     }
 
     // === ADS / COMBINED purpose: original flow ===
