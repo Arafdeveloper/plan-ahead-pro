@@ -7,7 +7,7 @@ const DEFAULT_RETURN_PATH = '/ads'
 type OAuthState = {
   workspace_id: string
   user_id: string
-  purpose?: 'ads' | 'combined'
+  purpose?: 'ads' | 'combined' | 'social'
   frontend_url?: string
   return_path?: string
 }
