@@ -125,12 +125,12 @@ Deno.serve(async (req) => {
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'no_pages' }), 302)
       }
 
-      // Clear previous FB/IG social accounts for this workspace
+      // Clear previous Facebook social account for this workspace
       await supabase
         .from('social_accounts')
         .delete()
         .eq('workspace_id', state.workspace_id)
-        .in('platform', ['facebook', 'instagram'])
+        .eq('platform', 'facebook')
 
       const rows: any[] = []
       for (const p of pages) {
