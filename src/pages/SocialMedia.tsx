@@ -28,7 +28,7 @@ export default function SocialMedia() {
 
       <ConnectedAccountsBar
         accounts={accounts}
-        onConnect={p => { upsertMock(p); toast.info("OAuth flow coming soon."); }}
+        onConnect={async p => { await upsertMock(p); toast.success(`${p} connected (demo mode)`); }}
       />
 
       <Tabs defaultValue="composer" className="w-full">
