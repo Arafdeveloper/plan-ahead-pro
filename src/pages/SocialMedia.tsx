@@ -45,10 +45,7 @@ export default function SocialMedia() {
       toast.info("LinkedIn connect coming soon.");
       return;
     }
-    if (platform === "instagram") {
-      toast.info("Instagram connects automatically via your Facebook Page. Link the Page to an Instagram Business account in Facebook settings, then reconnect Facebook here.");
-      return;
-    }
+    const purpose = platform === "instagram" ? "instagram" : "social";
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${SUPABASE_URL}/functions/v1/facebook-oauth`, {
@@ -58,7 +55,7 @@ export default function SocialMedia() {
           Authorization: `Bearer ${session?.access_token}`,
           apikey: SUPABASE_ANON,
         },
-        body: JSON.stringify({ workspace_id: workspaceId, purpose: "social" }),
+        body: JSON.stringify({ workspace_id: workspaceId, purpose }),
       });
       const { url, error } = await res.json();
       if (error) throw new Error(error);

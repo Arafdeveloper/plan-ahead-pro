@@ -155,6 +155,47 @@ Deno.serve(async (req) => {
       return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_connected: 'true' }), 302)
     }
 
+    // === INSTAGRAM purpose: pull IG business accounts linked to Pages ===
+    if (state.purpose === 'instagram') {
+      const pagesRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,followers_count,profile_picture_url}&access_token=${finalToken}`
+      )
+      const pagesData = await pagesRes.json()
+      const pages = pagesData.data ?? []
+      const igRows: any[] = []
+      for (const p of pages) {
+        const ig = p.instagram_business_account
+        if (!ig?.id) continue
+        igRows.push({
+          workspace_id: state.workspace_id,
+          platform: 'instagram',
+          account_name: ig.username ? `@${ig.username}` : 'Instagram',
+          account_id: ig.id,
+          access_token: p.access_token ?? finalToken,
+          followers: ig.followers_count ?? 0,
+          is_connected: true,
+          connected_at: new Date().toISOString(),
+        })
+      }
+
+      if (igRows.length === 0) {
+        return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'no_instagram' }), 302)
+      }
+
+      await supabase
+        .from('social_accounts')
+        .delete()
+        .eq('workspace_id', state.workspace_id)
+        .eq('platform', 'instagram')
+
+      const { error: insertErr } = await supabase.from('social_accounts').insert(igRows)
+      if (insertErr) {
+        console.error('instagram insert error:', insertErr)
+        return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
+      }
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_connected: 'true' }), 302)
+    }
+
     // === ADS / COMBINED purpose: original flow ===
     const accountsRes = await fetch(
       `https://graph.facebook.com/v21.0/me/adaccounts?fields=name,account_id&access_token=${finalToken}`
