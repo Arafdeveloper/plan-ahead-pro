@@ -25,15 +25,11 @@ export function useSocialAccounts(workspaceId: string | null) {
     ]);
 
     const merged: SocialAccount[] = [...((socialRows ?? []) as SocialAccount[])];
-    const existingKeys = new Set(
-      merged
-        .filter((account) => account.account_id)
-        .map((account) => `${account.platform}:${account.account_id}`)
-    );
+    const hasFacebookAccounts = merged.some((account) => account.platform === "facebook");
 
     // Reuse Facebook / Instagram pages already connected via Social Leads inbox
     for (const p of (pageRows ?? []) as any[]) {
-      if (p.page_id && !existingKeys.has(`facebook:${p.page_id}`)) {
+      if (!hasFacebookAccounts && p.page_id) {
         merged.push({
           id: `page-fb-${p.id}`,
           workspace_id: workspaceId,
