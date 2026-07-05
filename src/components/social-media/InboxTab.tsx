@@ -157,21 +157,8 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
             </Button>
           )}
         </div>
-        {pageOptions.length > 1 && (
-          <div className="border-b border-border p-2">
-            <Select value={pageFilter} onValueChange={setPageFilter}>
-              <SelectTrigger className="h-8 text-xs">
-                <SelectValue placeholder="All pages" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All pages</SelectItem>
-                {pageOptions.map(pid => (
-                  <SelectItem key={pid} value={pid}>Page {pid}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+
+
         <div className="max-h-[540px] overflow-y-auto">
           {loading && threads.length === 0 && (
             <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
