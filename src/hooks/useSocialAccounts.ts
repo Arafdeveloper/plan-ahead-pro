@@ -12,6 +12,15 @@ export interface SocialAccount {
   connected_at: string;
 }
 
+interface ConnectedPageRow {
+  id: string;
+  page_id: string | null;
+  page_name: string | null;
+  fan_count: number | null;
+  is_active: boolean | null;
+  created_at: string | null;
+}
+
 export function useSocialAccounts(workspaceId: string | null) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [loading, setLoading] = useState(false);
@@ -25,31 +34,19 @@ export function useSocialAccounts(workspaceId: string | null) {
     ]);
 
     const merged: SocialAccount[] = [...((socialRows ?? []) as SocialAccount[])];
-    const has = (p: string) => merged.some(a => a.platform === p && a.is_connected);
+    const hasFacebookAccounts = merged.some((account) => account.platform === "facebook");
 
     // Reuse Facebook / Instagram pages already connected via Social Leads inbox
-    for (const p of (pageRows ?? []) as any[]) {
-      if (!has("facebook")) {
+    for (const p of (pageRows ?? []) as ConnectedPageRow[]) {
+      if (!hasFacebookAccounts && p.page_id) {
         merged.push({
           id: `page-fb-${p.id}`,
           workspace_id: workspaceId,
           platform: "facebook",
           account_name: p.page_name ?? "Facebook Page",
           account_id: p.page_id ?? null,
-          followers: p.followers_count ?? 0,
-          is_connected: true,
-          connected_at: p.created_at ?? new Date().toISOString(),
-        });
-      }
-      if (p.instagram_business_id && !has("instagram")) {
-        merged.push({
-          id: `page-ig-${p.id}`,
-          workspace_id: workspaceId,
-          platform: "instagram",
-          account_name: p.instagram_username ? `@${p.instagram_username}` : "Instagram",
-          account_id: p.instagram_business_id,
-          followers: 0,
-          is_connected: true,
+          followers: p.fan_count ?? 0,
+          is_connected: p.is_active !== false,
           connected_at: p.created_at ?? new Date().toISOString(),
         });
       }

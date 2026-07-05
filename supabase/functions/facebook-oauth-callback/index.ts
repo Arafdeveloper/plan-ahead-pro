@@ -42,6 +42,48 @@ const buildFrontendRedirect = (
   return redirectUrl.toString()
 }
 
+const syncSocialAccounts = async (
+  supabase: any,
+  workspaceId: string,
+  platform: 'facebook' | 'instagram',
+  rows: any[],
+) => {
+  const { data: existingRows, error: existingError } = await supabase
+    .from('social_accounts')
+    .select('id,account_id')
+    .eq('workspace_id', workspaceId)
+    .eq('platform', platform)
+
+  if (existingError) return existingError
+
+  const existingByAccountId = new Map(
+    (existingRows ?? [])
+      .filter((row: any) => row.account_id)
+      .map((row: any) => [String(row.account_id), row.id])
+  )
+
+  const inserts: any[] = []
+  for (const row of rows) {
+    const existingId = row.account_id ? existingByAccountId.get(String(row.account_id)) : null
+    if (existingId) {
+      const { error } = await supabase
+        .from('social_accounts')
+        .update(row)
+        .eq('id', existingId)
+      if (error) return error
+    } else {
+      inserts.push(row)
+    }
+  }
+
+  if (inserts.length > 0) {
+    const { error } = await supabase.from('social_accounts').insert(inserts)
+    if (error) return error
+  }
+
+  return null
+}
+
 Deno.serve(async (req) => {
   try {
     const url = new URL(req.url)
@@ -134,13 +176,6 @@ Deno.serve(async (req) => {
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'no_pages' }), 302)
       }
 
-      // Clear previous Facebook social account for this workspace
-      await supabase
-        .from('social_accounts')
-        .delete()
-        .eq('workspace_id', state.workspace_id)
-        .eq('platform', 'facebook')
-
       const rows: any[] = []
       for (const p of pages) {
         rows.push({
@@ -155,7 +190,7 @@ Deno.serve(async (req) => {
         })
       }
 
-      const { error: insertErr } = await supabase.from('social_accounts').insert(rows)
+      const insertErr = await syncSocialAccounts(supabase, state.workspace_id, 'facebook', rows)
       if (insertErr) {
         console.error('social_accounts insert error:', insertErr)
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
@@ -206,7 +241,7 @@ Deno.serve(async (req) => {
           workspace_id: state.workspace_id,
           platform: 'instagram',
           account_name: ig.username ? `@${ig.username}` : 'Instagram',
-          account_id: ig.id,
+          account_id: p.id,
           access_token: pageToken,
           followers: ig.followers_count ?? 0,
           is_connected: true,
@@ -232,13 +267,7 @@ Deno.serve(async (req) => {
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'no_instagram' }), 302)
       }
 
-      await supabase
-        .from('social_accounts')
-        .delete()
-        .eq('workspace_id', state.workspace_id)
-        .eq('platform', 'instagram')
-
-      const { error: insertErr } = await supabase.from('social_accounts').insert(igRows)
+      const insertErr = await syncSocialAccounts(supabase, state.workspace_id, 'instagram', igRows)
       if (insertErr) {
         console.error('instagram insert error:', insertErr)
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
