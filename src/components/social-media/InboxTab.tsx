@@ -1,0 +1,156 @@
+import { useMemo, useState } from "react";
+import { Facebook, Instagram, Linkedin, Sparkles, Star, MailOpen, Loader2, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import type { InboxItem } from "@/hooks/useSocialInbox";
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "facebook", label: "Facebook", Icon: Facebook, color: "text-brand-fb" },
+  { key: "instagram", label: "Instagram", Icon: Instagram, color: "text-[hsl(var(--brand-ig-to))]" },
+  { key: "linkedin", label: "LinkedIn", Icon: Linkedin, color: "text-brand-li" },
+];
+
+interface Props {
+  items: InboxItem[];
+  onUpdate: (id: string, patch: Partial<InboxItem>) => Promise<void>;
+}
+
+export function InboxTab({ items, onUpdate }: Props) {
+  const [filter, setFilter] = useState("all");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const filtered = useMemo(
+    () => items.filter(i => filter === "all" || i.platform === filter),
+    [items, filter]
+  );
+  const active = filtered.find(i => i.id === activeId) ?? filtered[0] ?? null;
+
+  const runAIReply = async () => {
+    if (!active) return;
+    setAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("social-ai", {
+        body: { action: "reply", message: active.message, platform: active.platform },
+      });
+      if (error) throw error;
+      if ((data as any)?.text) setReply((data as any).text);
+    } catch (e: any) { toast.error(e.message); }
+    finally { setAiLoading(false); }
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+      <div className="rounded-xl border border-border bg-card">
+        <div className="flex flex-wrap gap-1 border-b border-border p-2">
+          {FILTERS.map(f => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+                filter === f.key ? "bg-brand-purple text-white" : "text-muted-foreground hover:bg-accent"
+              )}
+            >
+              {f.Icon && <f.Icon className="h-3 w-3" />}{f.label}
+            </button>
+          ))}
+        </div>
+        <div className="max-h-[540px] overflow-y-auto">
+          {filtered.length === 0 && (
+            <div className="p-6 text-center text-sm text-muted-foreground">Inbox is empty.</div>
+          )}
+          {filtered.map(i => {
+            const P = i.platform === "facebook" ? Facebook : i.platform === "instagram" ? Instagram : Linkedin;
+            return (
+              <button
+                key={i.id}
+                onClick={() => { setActiveId(i.id); if (!i.is_read) onUpdate(i.id, { is_read: true }); }}
+                className={cn(
+                  "flex w-full items-start gap-2 border-b border-border px-3 py-2.5 text-left transition-colors hover:bg-accent",
+                  active?.id === i.id && "bg-accent"
+                )}
+              >
+                <div className="mt-0.5 h-8 w-8 shrink-0 rounded-full bg-muted" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className={cn("truncate text-sm", !i.is_read ? "font-semibold text-foreground" : "text-foreground")}>
+                      {i.sender_name ?? "Unknown"}
+                    </span>
+                    <P className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    {i.is_important && <Star className="h-3 w-3 fill-warning text-warning" />}
+                    <span className="ml-auto text-[10px] text-muted-foreground">
+                      {formatDistanceToNow(new Date(i.created_at), { addSuffix: true })}
+                    </span>
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">{i.message}</div>
+                </div>
+                {!i.is_read && <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-purple" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex min-h-[540px] flex-col rounded-xl border border-border bg-card">
+        {!active ? (
+          <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+            Select a message to view.
+          </div>
+        ) : (
+          <>
+            <div className="border-b border-border p-4">
+              <div className="flex items-center gap-2">
+                <div className="h-9 w-9 rounded-full bg-muted" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-display text-sm font-semibold text-foreground">{active.sender_name ?? "Unknown"}</div>
+                  <div className="text-xs capitalize text-muted-foreground">{active.platform} · {active.type}</div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onUpdate(active.id, { is_important: !active.is_important })}
+                  className="gap-1"
+                >
+                  <Star className={cn("h-4 w-4", active.is_important && "fill-warning text-warning")} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onUpdate(active.id, { is_read: !active.is_read })}
+                  className="gap-1"
+                >
+                  <MailOpen className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-muted px-3 py-2 text-sm text-foreground">
+                {active.message}
+              </div>
+            </div>
+            <div className="border-t border-border p-3">
+              <div className="mb-2 flex justify-end">
+                <Button size="sm" onClick={runAIReply} disabled={aiLoading} className="gap-1 bg-brand-purple text-white hover:bg-brand-purple/90">
+                  {aiLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} AI Reply
+                </Button>
+              </div>
+              <div className="flex gap-2">
+                <Textarea value={reply} onChange={e => setReply(e.target.value)} placeholder="Write a reply…" className="min-h-[60px] flex-1" />
+                <Button size="icon" disabled={!reply.trim()} onClick={() => { toast.info("Coming soon — connect OAuth to send."); }}>
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Index from "./pages/Index";
 import AdsPerformance from "./pages/AdsPerformance";
+import SocialMedia from "./pages/SocialMedia";
 import SocialLeads from "./pages/SocialLeads";
 import SignalRules from "./pages/SignalRules";
 import AdOptimizer from "./pages/AdOptimizer";
@@ -53,6 +54,7 @@ const App = () => (
                 <Route index element={<Index />} />
                 <Route path="ads" element={<AdsPerformance />} />
                 <Route path="social-leads" element={<SocialLeads />} />
+                <Route path="social-media" element={<SocialMedia />} />
                 <Route path="tasks" element={<Tasks />} />
                 <Route path="linkedin-tracker" element={<LinkedinTracker />} />
                 <Route path="cro" element={<AdOptimizer />} />
