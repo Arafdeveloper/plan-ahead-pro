@@ -7,9 +7,18 @@ const DEFAULT_RETURN_PATH = '/ads'
 type OAuthState = {
   workspace_id: string
   user_id: string
-  purpose?: 'ads' | 'combined' | 'social'
+  purpose?: 'ads' | 'combined' | 'social' | 'instagram'
   frontend_url?: string
   return_path?: string
+}
+
+const graphGet = async (url: string, context: string) => {
+  const res = await fetch(url)
+  const data = await res.json()
+  if (data?.error) {
+    console.error(`${context} Graph API error:`, data.error)
+  }
+  return data
 }
 
 const normalizeFrontendUrl = (value?: string | null) => value?.replace(/\/$/, '') || FALLBACK_FRONTEND_URL
@@ -115,10 +124,10 @@ Deno.serve(async (req) => {
 
     // === SOCIAL purpose: store Facebook Pages into social_accounts ===
     if (state.purpose === 'social') {
-      const pagesRes = await fetch(
-        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,followers_count,fan_count&access_token=${finalToken}`
+      const pagesData = await graphGet(
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,followers_count,fan_count&access_token=${finalToken}`,
+        'facebook pages'
       )
-      const pagesData = await pagesRes.json()
       const pages = pagesData.data ?? []
 
       if (pages.length === 0) {
@@ -157,28 +166,67 @@ Deno.serve(async (req) => {
 
     // === INSTAGRAM purpose: pull IG business accounts linked to Pages ===
     if (state.purpose === 'instagram') {
-      const pagesRes = await fetch(
-        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,followers_count,profile_picture_url}&access_token=${finalToken}`
+      const permissionsData = await graphGet(
+        `https://graph.facebook.com/v21.0/me/permissions?access_token=${finalToken}`,
+        'instagram permissions'
       )
-      const pagesData = await pagesRes.json()
+      const grantedPermissions = new Set(
+        (permissionsData.data ?? [])
+          .filter((permission: any) => permission.status === 'granted')
+          .map((permission: any) => permission.permission)
+      )
+
+      if (!grantedPermissions.has('instagram_basic')) {
+        console.error('instagram_basic permission was not granted')
+        return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'instagram_permission_missing' }), 302)
+      }
+
+      const pagesData = await graphGet(
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,fan_count,picture{url},instagram_business_account{id,username,followers_count,profile_picture_url}&limit=100&access_token=${finalToken}`,
+        'instagram pages'
+      )
       const pages = pagesData.data ?? []
       const igRows: any[] = []
       for (const p of pages) {
-        const ig = p.instagram_business_account
+        const pageToken = p.access_token ?? finalToken
+        let ig = p.instagram_business_account
+
+        if (!ig?.id) {
+          const pageData = await graphGet(
+            `https://graph.facebook.com/v21.0/${p.id}?fields=instagram_business_account{id,username,followers_count,profile_picture_url}&access_token=${pageToken}`,
+            `instagram page ${p.id}`
+          )
+          ig = pageData.instagram_business_account
+        }
+
         if (!ig?.id) continue
         igRows.push({
           workspace_id: state.workspace_id,
           platform: 'instagram',
           account_name: ig.username ? `@${ig.username}` : 'Instagram',
           account_id: ig.id,
-          access_token: p.access_token ?? finalToken,
+          access_token: pageToken,
           followers: ig.followers_count ?? 0,
           is_connected: true,
           connected_at: new Date().toISOString(),
         })
+
+        await supabase
+          .from('connected_pages')
+          .upsert({
+            workspace_id: state.workspace_id,
+            page_id: p.id,
+            page_name: p.name,
+            page_picture_url: p.picture?.data?.url ?? null,
+            platform: 'facebook',
+            access_token: pageToken,
+            fan_count: p.fan_count ?? null,
+            is_active: true,
+          }, { onConflict: 'workspace_id,page_id' })
       }
 
       if (igRows.length === 0) {
+        console.error('No linked Instagram Business/Creator account found on returned Facebook Pages')
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'no_instagram' }), 302)
       }
 
@@ -193,14 +241,14 @@ Deno.serve(async (req) => {
         console.error('instagram insert error:', insertErr)
         return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
       }
-      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_connected: 'true' }), 302)
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { ig_connected: 'true' }), 302)
     }
 
     // === ADS / COMBINED purpose: original flow ===
-    const accountsRes = await fetch(
-      `https://graph.facebook.com/v21.0/me/adaccounts?fields=name,account_id&access_token=${finalToken}`
+    const accountsData = await graphGet(
+      `https://graph.facebook.com/v21.0/me/adaccounts?fields=name,account_id&access_token=${finalToken}`,
+      'facebook ad accounts'
     )
-    const accountsData = await accountsRes.json()
 
     const firstAccount = accountsData.data?.[0]
     const accountName = firstAccount?.name || 'Facebook Ads'
