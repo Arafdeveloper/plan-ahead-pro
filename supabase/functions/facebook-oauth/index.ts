@@ -69,10 +69,14 @@ Deno.serve(async (req) => {
 
     // Build Facebook OAuth URL
     const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/facebook-oauth-callback`
-    const requestedPurpose = purpose === 'ads' ? 'ads' : purpose === 'social' ? 'social' : 'combined'
+    const requestedPurpose =
+      purpose === 'ads' ? 'ads'
+      : purpose === 'social' ? 'social'
+      : purpose === 'instagram' ? 'instagram'
+      : 'combined'
     const returnPath =
       requestedPurpose === 'ads' ? '/ads'
-      : requestedPurpose === 'social' ? '/social-media'
+      : requestedPurpose === 'social' || requestedPurpose === 'instagram' ? '/social-media'
       : '/social-leads'
     const state = btoa(JSON.stringify({
       workspace_id,
@@ -85,10 +89,9 @@ Deno.serve(async (req) => {
       requestedPurpose === 'ads'
         ? 'ads_read,ads_management,business_management'
         : requestedPurpose === 'social'
-        // Keep Social Media OAuth to Page read scopes that are valid for the current Meta app.
-        // Posting/Instagram publish scopes require Meta App Review and should not be requested
-        // here, otherwise Facebook blocks the login with "Invalid Scopes".
         ? 'pages_show_list,pages_read_engagement'
+        : requestedPurpose === 'instagram'
+        ? 'pages_show_list,pages_read_engagement,instagram_basic'
         : 'ads_read,ads_management,business_management,pages_show_list,pages_read_engagement'
 
     const authUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
