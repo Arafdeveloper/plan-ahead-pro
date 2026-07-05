@@ -19,11 +19,43 @@ export function useSocialAccounts(workspaceId: string | null) {
   const refresh = useCallback(async () => {
     if (!workspaceId) return;
     setLoading(true);
-    const { data } = await supabase
-      .from("social_accounts")
-      .select("*")
-      .eq("workspace_id", workspaceId);
-    setAccounts((data ?? []) as SocialAccount[]);
+    const [{ data: socialRows }, { data: pageRows }] = await Promise.all([
+      supabase.from("social_accounts").select("*").eq("workspace_id", workspaceId),
+      supabase.from("connected_pages").select("*").eq("workspace_id", workspaceId),
+    ]);
+
+    const merged: SocialAccount[] = [...((socialRows ?? []) as SocialAccount[])];
+    const has = (p: string) => merged.some(a => a.platform === p && a.is_connected);
+
+    // Reuse Facebook / Instagram pages already connected via Social Leads inbox
+    for (const p of (pageRows ?? []) as any[]) {
+      if (!has("facebook")) {
+        merged.push({
+          id: `page-fb-${p.id}`,
+          workspace_id: workspaceId,
+          platform: "facebook",
+          account_name: p.page_name ?? "Facebook Page",
+          account_id: p.page_id ?? null,
+          followers: p.followers_count ?? 0,
+          is_connected: true,
+          connected_at: p.created_at ?? new Date().toISOString(),
+        });
+      }
+      if (p.instagram_business_id && !has("instagram")) {
+        merged.push({
+          id: `page-ig-${p.id}`,
+          workspace_id: workspaceId,
+          platform: "instagram",
+          account_name: p.instagram_username ? `@${p.instagram_username}` : "Instagram",
+          account_id: p.instagram_business_id,
+          followers: 0,
+          is_connected: true,
+          connected_at: p.created_at ?? new Date().toISOString(),
+        });
+      }
+    }
+
+    setAccounts(merged);
     setLoading(false);
   }, [workspaceId]);
 
