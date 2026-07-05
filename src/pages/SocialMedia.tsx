@@ -25,7 +25,7 @@ export default function SocialMedia() {
   const selectedInboxPageIds = useMemo(() => {
     return Array.from(new Set(
       accounts
-        .filter((account) => account.is_connected && account.platform === "facebook" && account.account_id)
+        .filter((account) => account.is_connected && account.account_id)
         .map((account) => account.account_id as string)
     ));
   }, [accounts]);
