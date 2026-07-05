@@ -55,7 +55,7 @@ export default function SocialMedia() {
           Authorization: `Bearer ${session?.access_token}`,
           apikey: SUPABASE_ANON,
         },
-        body: JSON.stringify({ workspace_id: workspaceId, purpose: "social" }),
+        body: JSON.stringify({ workspace_id: workspaceId, purpose }),
       });
       const { url, error } = await res.json();
       if (error) throw new Error(error);
