@@ -29,8 +29,6 @@ export function useSocialInbox(workspaceId: string | null, pageIds?: string[] | 
     return Array.from(new Set(pageIds.filter(Boolean))).sort();
   }, [pageIds]);
 
-  const pageScopeKey = Array.isArray(scopedPageIds) ? scopedPageIds.join(",") : String(scopedPageIds);
-
   const refresh = useCallback(async () => {
     if (!workspaceId || scopedPageIds === null || (Array.isArray(scopedPageIds) && scopedPageIds.length === 0)) {
       setItems([]);
@@ -69,7 +67,7 @@ export function useSocialInbox(workspaceId: string | null, pageIds?: string[] | 
     }));
     setItems(mapped);
     setLoading(false);
-  }, [workspaceId, pageScopeKey]);
+  }, [workspaceId, scopedPageIds]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -114,7 +112,7 @@ export function useSocialInbox(workspaceId: string | null, pageIds?: string[] | 
     } finally {
       setSyncing(false);
     }
-  }, [workspaceId, pageScopeKey, refresh]);
+  }, [workspaceId, scopedPageIds, refresh]);
 
   return { items, loading, syncing, refresh, syncFromMeta, update };
 }
