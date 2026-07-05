@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspaceId } from "@/hooks/useWorkspaceId";
@@ -10,6 +10,7 @@ import { ComposerTab } from "@/components/social-media/ComposerTab";
 import { CalendarTab } from "@/components/social-media/CalendarTab";
 import { AnalyticsTab } from "@/components/social-media/AnalyticsTab";
 import { InboxTab } from "@/components/social-media/InboxTab";
+import { AccountSelectionDialog } from "@/components/social/AccountSelectionDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -23,20 +24,23 @@ export default function SocialMedia() {
   const { posts, create, updateSchedule } = useScheduledPosts(workspaceId);
   const { items, update } = useSocialInbox(workspaceId);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [pickerPlatform, setPickerPlatform] = useState<"facebook" | "instagram" | null>(null);
 
   useEffect(() => {
+    const select = searchParams.get("select");
     if (searchParams.get("fb_connected") === "true") {
       toast.success("Facebook connected");
       refresh();
       searchParams.delete("fb_connected");
-      setSearchParams(searchParams, { replace: true });
+      if (select === "fb") setPickerPlatform("facebook");
     }
     if (searchParams.get("ig_connected") === "true") {
       toast.success("Instagram connected");
       refresh();
       searchParams.delete("ig_connected");
-      setSearchParams(searchParams, { replace: true });
+      if (select === "ig") setPickerPlatform("instagram");
     }
+    if (select) { searchParams.delete("select"); searchParams.delete("count"); }
     const err = searchParams.get("fb_error");
     if (err) {
       const message = err === "instagram_permission_missing"
@@ -46,8 +50,8 @@ export default function SocialMedia() {
           : `Facebook connection failed: ${err}`;
       toast.error(message);
       searchParams.delete("fb_error");
-      setSearchParams(searchParams, { replace: true });
     }
+    setSearchParams(searchParams, { replace: true });
   }, [searchParams, setSearchParams, refresh]);
 
   const handleConnect = async (platform: string) => {
@@ -86,7 +90,21 @@ export default function SocialMedia() {
         <p className="text-sm text-muted-foreground">Compose, schedule, and monitor your presence across platforms.</p>
       </div>
 
-      <ConnectedAccountsBar accounts={accounts} onConnect={handleConnect} />
+      <ConnectedAccountsBar
+        accounts={accounts}
+        onConnect={handleConnect}
+        onManage={(p) => setPickerPlatform(p as "facebook" | "instagram")}
+      />
+
+      {pickerPlatform && workspaceId && (
+        <AccountSelectionDialog
+          open={!!pickerPlatform}
+          platform={pickerPlatform}
+          workspaceId={workspaceId}
+          onClose={() => setPickerPlatform(null)}
+          onSaved={refresh}
+        />
+      )}
 
       <Tabs defaultValue="composer" className="w-full">
         <TabsList className="grid w-full grid-cols-4 md:w-auto md:inline-flex">

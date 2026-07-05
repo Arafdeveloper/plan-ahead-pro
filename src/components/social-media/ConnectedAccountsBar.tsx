@@ -1,4 +1,4 @@
-import { Facebook, Instagram, Linkedin, Plus, Check } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Plus, Check, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SocialAccount } from "@/hooks/useSocialAccounts";
@@ -17,14 +17,17 @@ function fmt(n: number) {
 interface Props {
   accounts: SocialAccount[];
   onConnect: (platform: string) => void;
+  onManage?: (platform: string) => void;
 }
 
-export function ConnectedAccountsBar({ accounts, onConnect }: Props) {
+export function ConnectedAccountsBar({ accounts, onConnect, onManage }: Props) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {PLATFORMS.map(({ key, label, Icon, accent }) => {
-        const acc = accounts.find(a => a.platform === key);
-        const connected = !!acc?.is_connected;
+        const platformAccounts = accounts.filter(a => a.platform === key && a.is_connected);
+        const acc = platformAccounts[0];
+        const connected = !!acc;
+        const multi = platformAccounts.length > 1;
         return (
           <div key={key} className="rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-3">
@@ -35,12 +38,28 @@ export function ConnectedAccountsBar({ accounts, onConnect }: Props) {
                 <div className="truncate font-display text-sm font-semibold text-foreground">{label}</div>
                 <div className="truncate text-xs text-muted-foreground">
                   {acc?.account_name ?? "Not connected"}
+                  {multi && (
+                    <span className="ml-1 text-muted-foreground/70">+{platformAccounts.length - 1} more</span>
+                  )}
                 </div>
               </div>
               {connected ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
-                  <Check className="h-3 w-3" /> Connected
-                </span>
+                <div className="flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+                    <Check className="h-3 w-3" /> Connected
+                  </span>
+                  {(key === "facebook" || key === "instagram") && onManage && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => onManage(key)}
+                      className="h-7 w-7"
+                      title="Manage accounts"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <Button
                   size="sm"
