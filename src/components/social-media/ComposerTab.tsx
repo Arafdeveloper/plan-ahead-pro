@@ -43,6 +43,7 @@ export function ComposerTab({ accounts, onCreate }: Props) {
   const [selected, setSelected] = useState<string[]>(["facebook"]);
   const [previewPlatform, setPreviewPlatform] = useState<"facebook" | "instagram" | "linkedin">("facebook");
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaType, setMediaType] = useState<"image" | "video" | null>(null);
   const [date, setDate] = useState<Date | undefined>();
   const [time, setTime] = useState("09:00");
   const [busy, setBusy] = useState<null | "ai" | "hashtags" | "besttime" | "post">(null);
@@ -113,10 +114,19 @@ export function ComposerTab({ accounts, onCreate }: Props) {
     finally { setBusy(null); }
   };
 
+  const acceptFile = (f: File | null | undefined) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) {
+      toast.error("Only image or video files are supported.");
+      return;
+    }
+    setMediaUrl(URL.createObjectURL(f));
+    setMediaType(f.type.startsWith("video/") ? "video" : "image");
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    const f = e.dataTransfer.files?.[0];
-    if (f) setMediaUrl(URL.createObjectURL(f));
+    acceptFile(e.dataTransfer.files?.[0]);
   };
 
   return (
@@ -148,20 +158,39 @@ export function ComposerTab({ accounts, onCreate }: Props) {
           onDrop={handleDrop}
           className="flex h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-card/50 text-xs text-muted-foreground"
         >
+        <label
+          onDragOver={e => e.preventDefault()}
+          onDrop={handleDrop}
+          className="relative flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-card/50 text-xs text-muted-foreground transition hover:border-brand-purple hover:bg-card"
+        >
+          <input
+            type="file"
+            accept="image/*,video/*"
+            className="hidden"
+            onChange={e => { acceptFile(e.target.files?.[0]); e.currentTarget.value = ""; }}
+          />
           {mediaUrl ? (
-            <img src={mediaUrl} alt="" className="max-h-24 rounded object-contain" />
+            <>
+              {mediaType === "video" ? (
+                <video src={mediaUrl} className="max-h-24 rounded" controls />
+              ) : (
+                <img src={mediaUrl} alt="" className="max-h-24 rounded object-contain" />
+              )}
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); setMediaUrl(null); setMediaType(null); }}
+                className="absolute right-2 top-2 rounded bg-background/80 px-2 py-0.5 text-[10px] font-medium text-foreground hover:bg-background"
+              >
+                Remove
+              </button>
+            </>
           ) : (
             <>
               <ImageIcon className="h-6 w-6" />
-              <span>Drag & drop image or video</span>
+              <span>Click or drag & drop image/video</span>
             </>
           )}
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Post to</div>
-          <div className="flex flex-wrap gap-3">
-            {PLATFORMS.map(({ key, label, Icon }) => (
+        </label>
               <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm">
                 <Checkbox checked={selected.includes(key)} onCheckedChange={() => toggle(key)} />
                 <Icon className="h-4 w-4" /> {label}
