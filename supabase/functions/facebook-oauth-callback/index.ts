@@ -7,7 +7,7 @@ const DEFAULT_RETURN_PATH = '/ads'
 type OAuthState = {
   workspace_id: string
   user_id: string
-  purpose?: 'ads' | 'combined'
+  purpose?: 'ads' | 'combined' | 'social'
   frontend_url?: string
   return_path?: string
 }
@@ -103,16 +103,6 @@ Deno.serve(async (req) => {
     const finalToken = longLivedData.access_token || access_token
     const finalExpiry = longLivedData.expires_in || expires_in
 
-    // Get ad accounts
-    const accountsRes = await fetch(
-      `https://graph.facebook.com/v21.0/me/adaccounts?fields=name,account_id&access_token=${finalToken}`
-    )
-    const accountsData = await accountsRes.json()
-
-    const firstAccount = accountsData.data?.[0]
-    const accountName = firstAccount?.name || 'Facebook Ads'
-    const accountId = firstAccount?.account_id || firstAccount?.id || null
-
     // Store connection using service role
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -123,7 +113,71 @@ Deno.serve(async (req) => {
       ? new Date(Date.now() + finalExpiry * 1000).toISOString()
       : null
 
-    // Upsert: delete existing facebook connection for this workspace, then insert
+    // === SOCIAL purpose: store pages + IG accounts into social_accounts ===
+    if (state.purpose === 'social') {
+      const pagesRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,followers_count,fan_count,instagram_business_account{id,username,followers_count}&access_token=${finalToken}`
+      )
+      const pagesData = await pagesRes.json()
+      const pages = pagesData.data ?? []
+
+      if (pages.length === 0) {
+        return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'no_pages' }), 302)
+      }
+
+      // Clear previous FB/IG social accounts for this workspace
+      await supabase
+        .from('social_accounts')
+        .delete()
+        .eq('workspace_id', state.workspace_id)
+        .in('platform', ['facebook', 'instagram'])
+
+      const rows: any[] = []
+      for (const p of pages) {
+        rows.push({
+          workspace_id: state.workspace_id,
+          platform: 'facebook',
+          account_name: p.name,
+          account_id: p.id,
+          access_token: p.access_token ?? finalToken,
+          followers: p.followers_count ?? p.fan_count ?? 0,
+          is_connected: true,
+          connected_at: new Date().toISOString(),
+        })
+        const ig = p.instagram_business_account
+        if (ig) {
+          rows.push({
+            workspace_id: state.workspace_id,
+            platform: 'instagram',
+            account_name: ig.username ? `@${ig.username}` : 'Instagram',
+            account_id: ig.id,
+            access_token: p.access_token ?? finalToken,
+            followers: ig.followers_count ?? 0,
+            is_connected: true,
+            connected_at: new Date().toISOString(),
+          })
+        }
+      }
+
+      const { error: insertErr } = await supabase.from('social_accounts').insert(rows)
+      if (insertErr) {
+        console.error('social_accounts insert error:', insertErr)
+        return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_error: 'db_error' }), 302)
+      }
+
+      return Response.redirect(buildFrontendRedirect(frontendUrl, returnPath, { fb_connected: 'true' }), 302)
+    }
+
+    // === ADS / COMBINED purpose: original flow ===
+    const accountsRes = await fetch(
+      `https://graph.facebook.com/v21.0/me/adaccounts?fields=name,account_id&access_token=${finalToken}`
+    )
+    const accountsData = await accountsRes.json()
+
+    const firstAccount = accountsData.data?.[0]
+    const accountName = firstAccount?.name || 'Facebook Ads'
+    const accountId = firstAccount?.account_id || firstAccount?.id || null
+
     await supabase
       .from('ad_connections')
       .delete()
