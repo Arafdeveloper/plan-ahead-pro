@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspaceId } from "@/hooks/useWorkspaceId";
@@ -20,9 +20,17 @@ const SUPABASE_ANON =
 
 export default function SocialMedia() {
   const { workspaceId, loading } = useWorkspaceId();
-  const { accounts, refresh } = useSocialAccounts(workspaceId);
+  const { accounts, loading: accountsLoading, refresh } = useSocialAccounts(workspaceId);
   const { posts, create, updateSchedule } = useScheduledPosts(workspaceId);
-  const { items, loading: inboxLoading, syncing: inboxSyncing, syncFromMeta, update } = useSocialInbox(workspaceId);
+  const selectedInboxPageIds = useMemo(() => {
+    return Array.from(new Set(
+      accounts
+        .filter((account) => account.is_connected && account.platform === "facebook" && account.account_id)
+        .map((account) => account.account_id as string)
+    ));
+  }, [accounts]);
+  const inboxPageScope = accountsLoading ? null : selectedInboxPageIds;
+  const { items, loading: inboxLoading, syncing: inboxSyncing, syncFromMeta, update } = useSocialInbox(workspaceId, inboxPageScope);
   const [searchParams, setSearchParams] = useSearchParams();
   const [pickerPlatform, setPickerPlatform] = useState<"facebook" | "instagram" | null>(null);
 
@@ -123,7 +131,14 @@ export default function SocialMedia() {
           <AnalyticsTab />
         </TabsContent>
         <TabsContent value="inbox" className="mt-4">
-          <InboxTab items={items} loading={inboxLoading} syncing={inboxSyncing} onSync={syncFromMeta} onUpdate={update} />
+          <InboxTab
+            items={items}
+            loading={inboxLoading}
+            syncing={inboxSyncing}
+            selectedPageIds={selectedInboxPageIds}
+            onSync={syncFromMeta}
+            onUpdate={update}
+          />
         </TabsContent>
       </Tabs>
     </div>
