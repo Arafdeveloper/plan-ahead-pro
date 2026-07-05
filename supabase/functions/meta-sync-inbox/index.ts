@@ -122,51 +122,72 @@ Deno.serve(async (req) => {
     const rows: ConversationRow[] = []
     const errors: string[] = []
 
+    // For each FB page, fetch both Messenger (facebook) and Instagram DM conversations.
+    // Instagram DMs live under the linked FB page: /{page_id}/conversations?platform=instagram
+    const platformVariants: Array<{ label: 'facebook' | 'instagram'; query: string }> = [
+      { label: 'facebook', query: '' },
+      { label: 'instagram', query: '&platform=instagram' },
+    ]
+
     for (const page of connectedPages) {
       if (!page.access_token) continue
-      try {
-        const fields = encodeURIComponent(
-          `id,updated_time,participants,messages.limit(${limit}){id,from,to,message,created_time,attachments}`
-        )
-        const conversations = await graphGet(
-          `https://graph.facebook.com/v21.0/${page.page_id}/conversations?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(page.access_token)}`
-        )
 
-        for (const conversation of conversations.data ?? []) {
-          for (const msg of conversation.messages?.data ?? []) {
-            const createdAt = msg.created_time ? normalizeDate(msg.created_time) : new Date().toISOString()
-            const fromId = String(msg.from?.id ?? '')
-            const fromName = msg.from?.name ?? null
-            const toParticipants = msg.to?.data ?? []
-            const recipient = toParticipants.find((p: any) => String(p.id) !== page.page_id) ?? toParticipants[0]
-            const direction: 'inbound' | 'outbound' = fromId === page.page_id ? 'outbound' : 'inbound'
-            const senderId = direction === 'outbound' ? String(recipient?.id ?? fromId) : fromId
-            const text = typeof msg.message === 'string' && msg.message.trim()
-              ? msg.message.trim()
-              : '[Attachment]'
+      // Skip Messenger fetch for pages stored as instagram-only rows.
+      const variants = page.platform === 'instagram'
+        ? platformVariants.filter(v => v.label === 'instagram')
+        : platformVariants
 
-            if (!senderId || !text) continue
+      for (const variant of variants) {
+        try {
+          const fields = encodeURIComponent(
+            `id,updated_time,participants,messages.limit(${limit}){id,from,to,message,created_time,attachments}`
+          )
+          const conversations = await graphGet(
+            `https://graph.facebook.com/v21.0/${page.page_id}/conversations?fields=${fields}&limit=${limit}${variant.query}&access_token=${encodeURIComponent(page.access_token)}`
+          )
 
-            rows.push({
-              workspace_id,
-              platform: page.platform === 'instagram' ? 'instagram' : 'facebook',
-              sender_id: senderId,
-              sender_name: direction === 'outbound' ? 'You' : fromName,
-              sender_profile_pic: null,
-              message: text.slice(0, 5000),
-              direction,
-              is_read: direction === 'outbound',
-              page_id: page.page_id,
-              created_at: createdAt,
-            })
+          for (const conversation of conversations.data ?? []) {
+            for (const msg of conversation.messages?.data ?? []) {
+              const createdAt = msg.created_time ? normalizeDate(msg.created_time) : new Date().toISOString()
+              const fromId = String(msg.from?.id ?? '')
+              const fromName = msg.from?.name ?? null
+              const toParticipants = msg.to?.data ?? []
+              const recipient = toParticipants.find((p: any) => String(p.id) !== page.page_id) ?? toParticipants[0]
+              const direction: 'inbound' | 'outbound' = fromId === page.page_id ? 'outbound' : 'inbound'
+              const senderId = direction === 'outbound' ? String(recipient?.id ?? fromId) : fromId
+              const text = typeof msg.message === 'string' && msg.message.trim()
+                ? msg.message.trim()
+                : '[Attachment]'
+
+              if (!senderId || !text) continue
+
+              rows.push({
+                workspace_id,
+                platform: variant.label,
+                sender_id: senderId,
+                sender_name: direction === 'outbound' ? 'You' : fromName,
+                sender_profile_pic: null,
+                message: text.slice(0, 5000),
+                direction,
+                is_read: direction === 'outbound',
+                page_id: page.page_id,
+                created_at: createdAt,
+              })
+            }
           }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown Meta API error'
+          // Instagram often 400s when the page has no linked IG account — don't spam errors for that.
+          if (variant.label === 'instagram' && /instagram|not.*linked|does not have/i.test(message)) {
+            console.warn(`No Instagram conversations for page ${page.page_id}: ${message}`)
+            continue
+          }
+          console.error(`Meta ${variant.label} sync failed for page ${page.page_id}:`, message)
+          errors.push(`${page.page_name || page.page_id} (${variant.label}): ${message}`)
         }
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown Meta API error'
-        console.error(`Meta inbox sync failed for page ${page.page_id}:`, message)
-        errors.push(`${page.page_name || page.page_id}: ${message}`)
       }
     }
+
 
     if (rows.length === 0) {
       return json({ synced: 0, inserted: 0, pages_checked: connectedPages.length, errors })
