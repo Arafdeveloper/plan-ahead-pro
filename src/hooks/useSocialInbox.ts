@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export interface InboxItem {
   id: string;
@@ -20,6 +21,7 @@ export interface InboxItem {
 export function useSocialInbox(workspaceId: string | null) {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!workspaceId) return;
@@ -61,5 +63,31 @@ export function useSocialInbox(workspaceId: string | null) {
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } as InboxItem : i));
   }, []);
 
-  return { items, loading, refresh, update };
+  const syncFromMeta = useCallback(async () => {
+    if (!workspaceId) return;
+    setSyncing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("meta-sync-inbox", {
+        body: { workspace_id: workspaceId, limit: 25 },
+      });
+      if (error) throw error;
+
+      await refresh();
+      const inserted = Number((data as any)?.inserted ?? 0);
+      const checked = Number((data as any)?.pages_checked ?? 0);
+      const errors = Array.isArray((data as any)?.errors) ? (data as any).errors : [];
+
+      if (errors.length > 0 && inserted === 0) {
+        toast.warning(errors[0]);
+      } else {
+        toast.success(inserted > 0 ? `${inserted} recent messages synced` : `Inbox already up to date (${checked} pages checked)`);
+      }
+    } catch (e: any) {
+      toast.error(e.message ?? "Inbox sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  }, [workspaceId, refresh]);
+
+  return { items, loading, syncing, refresh, syncFromMeta, update };
 }

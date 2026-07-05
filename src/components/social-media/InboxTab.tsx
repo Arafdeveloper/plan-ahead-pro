@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Facebook, Instagram, Linkedin, Sparkles, Star, MailOpen, Loader2, Send } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Sparkles, Star, MailOpen, Loader2, Send, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -17,10 +17,13 @@ const FILTERS = [
 
 interface Props {
   items: InboxItem[];
+  loading?: boolean;
+  syncing?: boolean;
+  onSync?: () => Promise<void>;
   onUpdate: (id: string, patch: Partial<InboxItem>) => Promise<void>;
 }
 
-export function InboxTab({ items, onUpdate }: Props) {
+export function InboxTab({ items, loading = false, syncing = false, onSync, onUpdate }: Props) {
   const [filter, setFilter] = useState("all");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
@@ -88,23 +91,36 @@ export function InboxTab({ items, onUpdate }: Props) {
   return (
     <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
       <div className="rounded-xl border border-border bg-card">
-        <div className="flex flex-wrap gap-1 border-b border-border p-2">
-          {FILTERS.map(f => (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                filter === f.key ? "bg-brand-purple text-white" : "text-muted-foreground hover:bg-accent"
-              )}
-            >
-              {f.Icon && <f.Icon className="h-3 w-3" />}{f.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1 border-b border-border p-2">
+          <div className="flex flex-1 flex-wrap gap-1">
+            {FILTERS.map(f => (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+                  filter === f.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
+                )}
+              >
+                {f.Icon && <f.Icon className="h-3 w-3" />}{f.label}
+              </button>
+            ))}
+          </div>
+          {onSync && (
+            <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" disabled={syncing} onClick={onSync}>
+              {syncing ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+              Sync
+            </Button>
+          )}
         </div>
         <div className="max-h-[540px] overflow-y-auto">
+          {loading && filtered.length === 0 && (
+            <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+            </div>
+          )}
           {filtered.length === 0 && (
-            <div className="p-6 text-center text-sm text-muted-foreground">Inbox is empty.</div>
+            <div className="p-6 text-center text-sm text-muted-foreground">No messages yet.</div>
           )}
           {filtered.map(i => {
             const P = i.platform === "facebook" ? Facebook : i.platform === "instagram" ? Instagram : Linkedin;
@@ -131,7 +147,7 @@ export function InboxTab({ items, onUpdate }: Props) {
                   </div>
                   <div className="truncate text-xs text-muted-foreground">{i.message}</div>
                 </div>
-                {!i.is_read && <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-purple" />}
+                {!i.is_read && <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
               </button>
             );
           })}
@@ -177,7 +193,7 @@ export function InboxTab({ items, onUpdate }: Props) {
             </div>
             <div className="border-t border-border p-3">
               <div className="mb-2 flex justify-end">
-                <Button size="sm" onClick={runAIReply} disabled={aiLoading} className="gap-1 bg-brand-purple text-white hover:bg-brand-purple/90">
+                <Button size="sm" onClick={runAIReply} disabled={aiLoading} className="gap-1">
                   {aiLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} AI Reply
                 </Button>
               </div>

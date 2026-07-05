@@ -22,7 +22,7 @@ export default function SocialMedia() {
   const { workspaceId, loading } = useWorkspaceId();
   const { accounts, refresh } = useSocialAccounts(workspaceId);
   const { posts, create, updateSchedule } = useScheduledPosts(workspaceId);
-  const { items, update } = useSocialInbox(workspaceId);
+  const { items, loading: inboxLoading, syncing: inboxSyncing, syncFromMeta, update } = useSocialInbox(workspaceId);
   const [searchParams, setSearchParams] = useSearchParams();
   const [pickerPlatform, setPickerPlatform] = useState<"facebook" | "instagram" | null>(null);
 
@@ -123,7 +123,7 @@ export default function SocialMedia() {
           <AnalyticsTab />
         </TabsContent>
         <TabsContent value="inbox" className="mt-4">
-          <InboxTab items={items} onUpdate={update} />
+          <InboxTab items={items} loading={inboxLoading} syncing={inboxSyncing} onSync={syncFromMeta} onUpdate={update} />
         </TabsContent>
       </Tabs>
     </div>
