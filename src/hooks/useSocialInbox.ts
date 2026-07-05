@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -18,20 +18,38 @@ export interface InboxItem {
   created_at: string;
 }
 
-export function useSocialInbox(workspaceId: string | null) {
+export function useSocialInbox(workspaceId: string | null, pageIds?: string[] | null) {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
+  const scopedPageIds = useMemo(() => {
+    if (pageIds === undefined) return undefined;
+    if (pageIds === null) return null;
+    return Array.from(new Set(pageIds.filter(Boolean))).sort();
+  }, [pageIds]);
+
+  const pageScopeKey = Array.isArray(scopedPageIds) ? scopedPageIds.join(",") : String(scopedPageIds);
+
   const refresh = useCallback(async () => {
-    if (!workspaceId) return;
+    if (!workspaceId || scopedPageIds === null || (Array.isArray(scopedPageIds) && scopedPageIds.length === 0)) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    const { data, error } = await supabase
+    let query = supabase
       .from("social_conversations")
       .select("id,workspace_id,platform,sender_id,sender_name,sender_profile_pic,message,direction,is_read,page_id,created_at")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(200);
+
+    if (Array.isArray(scopedPageIds)) {
+      query = query.in("page_id", scopedPageIds);
+    }
+
+    const { data, error } = await query;
     if (error) console.error("useSocialInbox error:", error);
 
     const mapped: InboxItem[] = (data ?? []).map((r: any) => ({
@@ -51,7 +69,7 @@ export function useSocialInbox(workspaceId: string | null) {
     }));
     setItems(mapped);
     setLoading(false);
-  }, [workspaceId]);
+  }, [workspaceId, pageScopeKey]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -65,10 +83,19 @@ export function useSocialInbox(workspaceId: string | null) {
 
   const syncFromMeta = useCallback(async () => {
     if (!workspaceId) return;
+    if (scopedPageIds === null) return;
+    if (Array.isArray(scopedPageIds) && scopedPageIds.length === 0) {
+      toast.info("No connected page selected for inbox sync.");
+      return;
+    }
     setSyncing(true);
     try {
       const { data, error } = await supabase.functions.invoke("meta-sync-inbox", {
-        body: { workspace_id: workspaceId, limit: 25 },
+        body: {
+          workspace_id: workspaceId,
+          limit: 25,
+          ...(Array.isArray(scopedPageIds) ? { page_ids: scopedPageIds } : {}),
+        },
       });
       if (error) throw error;
 
@@ -87,7 +114,7 @@ export function useSocialInbox(workspaceId: string | null) {
     } finally {
       setSyncing(false);
     }
-  }, [workspaceId, refresh]);
+  }, [workspaceId, pageScopeKey, refresh]);
 
   return { items, loading, syncing, refresh, syncFromMeta, update };
 }

@@ -20,6 +20,7 @@ interface Props {
   items: InboxItem[];
   loading?: boolean;
   syncing?: boolean;
+  selectedPageIds?: string[] | null;
   onSync?: () => Promise<void>;
   onUpdate: (id: string, patch: Partial<InboxItem>) => Promise<void>;
 }
@@ -35,7 +36,7 @@ type Thread = {
   messages: InboxItem[];
 };
 
-export function InboxTab({ items, loading = false, syncing = false, onSync, onUpdate }: Props) {
+export function InboxTab({ items, loading = false, syncing = false, selectedPageIds, onSync, onUpdate }: Props) {
   const [filter, setFilter] = useState("all");
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [reply, setReply] = useState("");
@@ -47,9 +48,11 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
   // Group messages into one thread per (page_id, sender_id)
   const threads = useMemo<Thread[]>(() => {
     const map = new Map<string, Thread>();
+    const selectedPages = selectedPageIds ? new Set(selectedPageIds) : null;
     // items are already newest-first from the query
     const sortedAsc = [...items].sort((a, b) => a.created_at.localeCompare(b.created_at));
     for (const m of sortedAsc) {
+      if (selectedPages && (!m.page_id || !selectedPages.has(m.page_id))) continue;
       if (filter !== "all" && m.platform !== filter) continue;
 
       const key = `${m.page_id ?? "_"}::${m.sender_id ?? "_"}`;
@@ -76,7 +79,7 @@ export function InboxTab({ items, loading = false, syncing = false, onSync, onUp
       }
     }
     return Array.from(map.values()).sort((a, b) => b.latest.created_at.localeCompare(a.latest.created_at));
-  }, [items, filter]);
+  }, [items, filter, selectedPageIds]);
 
   const active = threads.find(t => t.key === activeKey) ?? threads[0] ?? null;
 
