@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -123,6 +123,15 @@
     --sidebar-accent-foreground: 220 20% 90%;
     --sidebar-border: 232 30% 12%;
     --sidebar-ring: 263 70% 58%;
+  }
+
+  :root, .dark {
+    /* Social Media brand tokens */
+    --brand-purple: 246 89% 70%; /* #7c6ff7 */
+    --brand-fb: 214 89% 52%;      /* #1877f2 */
+    --brand-li: 201 100% 35%;     /* #0077b5 */
+    --brand-ig-from: 340 82% 52%;
+    --brand-ig-to: 262 83% 58%;
   }
 }
 

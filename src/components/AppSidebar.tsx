@@ -13,6 +13,7 @@ import {
   Eye,
   Briefcase,
   FileSignature,
+  Share2,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -36,6 +37,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
   { titleKey: "dashboard", url: "/admin", icon: LayoutDashboard },
   { titleKey: "ads", url: "/admin/ads", icon: BarChart3 },
   { titleKey: "socialLeads", url: "/admin/social-leads", icon: MessageSquare },
+  { titleKey: "dashboard", url: "/admin/social-media", icon: Share2, label: "Social Media" },
   { titleKey: "tasks", url: "/admin/tasks", icon: ListTodo },
   { titleKey: "dashboard", url: "/admin/linkedin-tracker", icon: Linkedin, label: "LinkedIn" },
   { titleKey: "orders", url: "/admin/orders", icon: ShoppingCart },
