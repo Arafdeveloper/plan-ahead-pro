@@ -153,11 +153,6 @@ export function ComposerTab({ accounts, onCreate }: Props) {
           </div>
         </div>
 
-        <div
-          onDragOver={e => e.preventDefault()}
-          onDrop={handleDrop}
-          className="flex h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-card/50 text-xs text-muted-foreground"
-        >
         <label
           onDragOver={e => e.preventDefault()}
           onDrop={handleDrop}
@@ -191,6 +186,11 @@ export function ComposerTab({ accounts, onCreate }: Props) {
             </>
           )}
         </label>
+
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Post to</div>
+          <div className="flex flex-wrap gap-3">
+            {PLATFORMS.map(({ key, label, Icon }) => (
               <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm">
                 <Checkbox checked={selected.includes(key)} onCheckedChange={() => toggle(key)} />
                 <Icon className="h-4 w-4" /> {label}
