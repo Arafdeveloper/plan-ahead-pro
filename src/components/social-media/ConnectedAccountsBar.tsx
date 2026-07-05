@@ -38,12 +38,28 @@ export function ConnectedAccountsBar({ accounts, onConnect, onManage }: Props) {
                 <div className="truncate font-display text-sm font-semibold text-foreground">{label}</div>
                 <div className="truncate text-xs text-muted-foreground">
                   {acc?.account_name ?? "Not connected"}
+                  {multi && (
+                    <span className="ml-1 text-muted-foreground/70">+{platformAccounts.length - 1} more</span>
+                  )}
                 </div>
               </div>
               {connected ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
-                  <Check className="h-3 w-3" /> Connected
-                </span>
+                <div className="flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+                    <Check className="h-3 w-3" /> Connected
+                  </span>
+                  {(key === "facebook" || key === "instagram") && onManage && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => onManage(key)}
+                      className="h-7 w-7"
+                      title="Manage accounts"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <Button
                   size="sm"

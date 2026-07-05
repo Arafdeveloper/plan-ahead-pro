@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspaceId } from "@/hooks/useWorkspaceId";
@@ -10,6 +10,7 @@ import { ComposerTab } from "@/components/social-media/ComposerTab";
 import { CalendarTab } from "@/components/social-media/CalendarTab";
 import { AnalyticsTab } from "@/components/social-media/AnalyticsTab";
 import { InboxTab } from "@/components/social-media/InboxTab";
+import { AccountSelectionDialog } from "@/components/social/AccountSelectionDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
