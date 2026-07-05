@@ -12,6 +12,15 @@ export interface SocialAccount {
   connected_at: string;
 }
 
+interface ConnectedPageRow {
+  id: string;
+  page_id: string | null;
+  page_name: string | null;
+  fan_count: number | null;
+  is_active: boolean | null;
+  created_at: string | null;
+}
+
 export function useSocialAccounts(workspaceId: string | null) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [loading, setLoading] = useState(false);
@@ -28,7 +37,7 @@ export function useSocialAccounts(workspaceId: string | null) {
     const hasFacebookAccounts = merged.some((account) => account.platform === "facebook");
 
     // Reuse Facebook / Instagram pages already connected via Social Leads inbox
-    for (const p of (pageRows ?? []) as any[]) {
+    for (const p of (pageRows ?? []) as ConnectedPageRow[]) {
       if (!hasFacebookAccounts && p.page_id) {
         merged.push({
           id: `page-fb-${p.id}`,

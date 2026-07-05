@@ -14,6 +14,14 @@ interface Row {
   is_connected: boolean;
 }
 
+interface ConnectedPageRow {
+  id: string;
+  page_id: string | null;
+  page_name: string | null;
+  fan_count: number | null;
+  is_active: boolean | null;
+}
+
 interface Props {
   open: boolean;
   platform: "facebook" | "instagram";
@@ -75,7 +83,7 @@ export function AccountSelectionDialog({ open, platform, workspaceId, onClose, o
         socialByAccountId.set(row.account_id, row);
       }
 
-      const pageRows = ((pageData ?? []) as any[]).filter((page) => page.page_id);
+      const pageRows = ((pageData ?? []) as ConnectedPageRow[]).filter((page) => page.page_id);
       const pageAccountIds = new Set(pageRows.map((page) => String(page.page_id)));
       const hasSocialSelection = socialRows.length > 0;
       const pageBackedRows: Row[] = pageRows.map((page) => {
@@ -123,7 +131,10 @@ export function AccountSelectionDialog({ open, platform, workspaceId, onClose, o
       .filter((row) => row.socialAccountId)
       .map((row) => supabase
         .from("social_accounts")
-        .update({ is_connected: !!selected[row.id], connected_at: selected[row.id] ? new Date().toISOString() : undefined })
+        .update({
+          is_connected: !!selected[row.id],
+          ...(selected[row.id] ? { connected_at: new Date().toISOString() } : {}),
+        })
         .eq("id", row.socialAccountId as string));
 
     const inserts = rows
