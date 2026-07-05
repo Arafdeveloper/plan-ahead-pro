@@ -31,15 +31,28 @@ export function useSocialAccounts(workspaceId: string | null) {
 
   const upsertMock = useCallback(async (platform: string) => {
     if (!workspaceId) return;
-    await supabase.from("social_accounts").insert({
-      workspace_id: workspaceId,
-      platform,
-      account_name: `Demo ${platform}`,
-      is_connected: false,
-      followers: 0,
-    });
+    const existing = accounts.find(a => a.platform === platform);
+    const names: Record<string, string> = {
+      facebook: "AdliQ Facebook Page",
+      instagram: "@adliq",
+      linkedin: "AdliQ",
+    };
+    const followers = Math.floor(2000 + Math.random() * 12000);
+    if (existing) {
+      await supabase.from("social_accounts")
+        .update({ is_connected: true, account_name: names[platform] ?? `Demo ${platform}`, followers, connected_at: new Date().toISOString() })
+        .eq("id", existing.id);
+    } else {
+      await supabase.from("social_accounts").insert({
+        workspace_id: workspaceId,
+        platform,
+        account_name: names[platform] ?? `Demo ${platform}`,
+        is_connected: true,
+        followers,
+      });
+    }
     await refresh();
-  }, [workspaceId, refresh]);
+  }, [workspaceId, accounts, refresh]);
 
   return { accounts, loading, refresh, upsertMock };
 }
