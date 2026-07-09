@@ -160,6 +160,7 @@ export default function AdOptimizer() {
           />
         )}
         {activeTab === "landing" && <LandingPageTab />}
+        {activeTab === "clarity" && <ClarityTab />}
       </div>
     </div>
   );
