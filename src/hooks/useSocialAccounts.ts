@@ -29,8 +29,14 @@ export function useSocialAccounts(workspaceId: string | null) {
     if (!workspaceId) return;
     setLoading(true);
     const [{ data: socialRows }, { data: pageRows }] = await Promise.all([
-      supabase.from("social_accounts").select("*").eq("workspace_id", workspaceId),
-      supabase.from("connected_pages").select("*").eq("workspace_id", workspaceId),
+      supabase
+        .from("social_accounts")
+        .select("id,workspace_id,platform,account_name,account_id,followers,is_connected,connected_at")
+        .eq("workspace_id", workspaceId),
+      supabase
+        .from("connected_pages")
+        .select("id,page_id,page_name,fan_count,is_active,created_at")
+        .eq("workspace_id", workspaceId),
     ]);
 
     const merged: SocialAccount[] = [...((socialRows ?? []) as SocialAccount[])];
