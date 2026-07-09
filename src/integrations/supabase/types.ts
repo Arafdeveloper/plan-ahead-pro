@@ -1877,6 +1877,7 @@ export type Database = {
       }
       workspaces: {
         Row: {
+          clarity_project_id: string | null
           created_at: string
           id: string
           name: string
@@ -1885,6 +1886,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          clarity_project_id?: string | null
           created_at?: string
           id?: string
           name: string
@@ -1893,6 +1895,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          clarity_project_id?: string | null
           created_at?: string
           id?: string
           name?: string
