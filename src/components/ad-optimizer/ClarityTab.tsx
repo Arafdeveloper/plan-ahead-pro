@@ -107,6 +107,8 @@ export function ClarityTab() {
         </CardContent>
       </Card>
 
+      <ClarityCsvImport />
+
       {apiToken && (
         <Card>
           <CardContent className="pt-6 space-y-4">
