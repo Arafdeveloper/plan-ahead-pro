@@ -30,6 +30,18 @@ export function useClarityMetrics() {
   return { data, loading, error, days, fetchMetrics };
 }
 
+export interface BreakdownRow {
+  key: string;
+  sessions: number;
+  users: number;
+  botSessions: number;
+}
+
+export interface UrlRow {
+  url: string;
+  count: number;
+}
+
 // Helpers to derive summary metrics from Clarity insights payload
 export function summarize(insights: ClarityInsight[] | null) {
   if (!insights) return null;
@@ -52,6 +64,51 @@ export function summarize(insights: ClarityInsight[] | null) {
     ? traffic.information.reduce((s, r) => s + Number(r.totalBotSessionCount ?? 0), 0)
     : 0;
 
+  // Breakdown builder — Clarity returns one row per dimension value with a dimension key
+  // e.g. { Device: "Mobile", totalSessionCount: "123", distantUserCount: "80", totalBotSessionCount: "2" }
+  const breakdown = (dimensionKey: string): BreakdownRow[] => {
+    if (!traffic) return [];
+    const map = new Map<string, BreakdownRow>();
+    for (const row of traffic.information) {
+      const key = String(row[dimensionKey] ?? "").trim();
+      if (!key) continue;
+      const prev = map.get(key) ?? { key, sessions: 0, users: 0, botSessions: 0 };
+      prev.sessions += Number(row.totalSessionCount ?? 0);
+      prev.users += Number(row.distantUserCount ?? 0);
+      prev.botSessions += Number(row.totalBotSessionCount ?? 0);
+      map.set(key, prev);
+    }
+    return [...map.values()].sort((a, b) => b.sessions - a.sessions);
+  };
+
+  // Top URLs — Clarity groups friction metrics by URL when available
+  const topUrls = (metric: string, field = "subTotal"): UrlRow[] => {
+    const m = get(metric);
+    if (!m) return [];
+    const map = new Map<string, number>();
+    for (const row of m.information) {
+      const url = String(row.Url ?? row.url ?? row.URL ?? "").trim();
+      if (!url) continue;
+      map.set(url, (map.get(url) ?? 0) + Number(row[field] ?? 0));
+    }
+    return [...map.entries()]
+      .map(([url, count]) => ({ url, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  };
+
+  const popularPages = get("PopularPages");
+  const topPages: UrlRow[] = popularPages
+    ? popularPages.information
+        .map((r) => ({
+          url: String(r.Url ?? r.url ?? r.URL ?? "").trim(),
+          count: Number(r.sessionsCount ?? r.subTotal ?? 0),
+        }))
+        .filter((r) => r.url)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5)
+    : [];
+
   return {
     totalSessions,
     totalUsers,
@@ -63,5 +120,14 @@ export function summarize(insights: ClarityInsight[] | null) {
     deadClicks: sumField("DeadClickCount", "subTotal"),
     quickbacks: sumField("QuickbackClickCount", "subTotal"),
     excessiveScroll: sumField("ExcessiveScroll", "subTotal"),
+    jsErrors: sumField("ScriptErrorCount", "subTotal"),
+    byDevice: breakdown("Device"),
+    byOS: breakdown("OS"),
+    byCountry: breakdown("Country"),
+    topPages,
+    topRageUrls: topUrls("RageClickCount"),
+    topDeadUrls: topUrls("DeadClickCount"),
   };
 }
+
+export type ClaritySummary = NonNullable<ReturnType<typeof summarize>>;
