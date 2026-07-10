@@ -6,98 +6,97 @@ import { toast } from "sonner";
 import { ClarityDiagnose } from "./ClarityDiagnose";
 import type { ClaritySummary, BreakdownRow, UrlRow } from "@/hooks/useClarityMetrics";
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-const ALIASES: Record<string, string[]> = {
-  url: ["url", "pageurl", "page", "pagepath", "path"],
-  sessions: ["sessions", "sessioncount", "totalsessions", "totalsessioncount"],
-  users: ["users", "uniqueusers", "distinctusers", "distantusers", "distantusercount"],
-  scroll: ["scrolldepth", "averagescrolldepth", "avgscrolldepth", "scroll"],
-  time: ["activetime", "engagementtime", "avgactivetime", "averageengagementtime", "averageactivetime", "timespent"],
-  rage: ["rageclicks", "rageclickcount"],
-  dead: ["deadclicks", "deadclickcount"],
-  quick: ["quickbacks", "quickbackclicks", "quickbackclickcount"],
-  excessive: ["excessivescroll", "excessivescrolling"],
-  errors: ["errors", "jserrors", "scripterrors", "scripterrorcount"],
-  engaged: ["engagedsessions", "engagedsessioncount"],
-  bot: ["bots", "botsessions", "botsessioncount"],
-  device: ["device", "devicetype"],
-  os: ["os", "operatingsystem"],
-  country: ["country", "location"],
-  browser: ["browser"],
-};
-
-function detect(headers: string[]) {
-  const map: Record<string, string | null> = {};
-  const normalized = headers.map((h) => ({ raw: h, n: norm(h) }));
-  for (const [k, list] of Object.entries(ALIASES)) {
-    map[k] = normalized.find((h) => list.includes(h.n))?.raw ?? null;
-  }
-  return map;
-}
+const norm = (s: string) => String(s ?? "").toLowerCase().trim();
 
 function num(v: unknown): number {
   if (v == null) return 0;
-  const s = String(v).replace(/[%,s]/g, "").trim();
+  const s = String(v).replace(/[%,\s]/g, "").replace(/null.*/i, "");
   const n = parseFloat(s);
   return isFinite(n) ? n : 0;
 }
 
-function summarizeRows(rows: Record<string, unknown>[]): ClaritySummary {
-  const headers = Object.keys(rows[0] ?? {});
-  const m = detect(headers);
+/**
+ * Parse Clarity dashboard CSV export. Format is sectioned:
+ *   "Metric","<Section>"[,"col1","col2"...]
+ *   "","<Label>","<value>"[,"<value>"...]
+ * Blank row ends section.
+ */
+function parseClarityDashboard(rows: string[][]): ClaritySummary {
+  const sections = new Map<string, string[][]>();
+  let current: string | null = null;
 
-  const sum = (k: string) => (m[k] ? rows.reduce((s, r) => s + num(r[m[k]!]), 0) : 0);
-  const avg = (k: string) => {
-    if (!m[k]) return 0;
-    const vals = rows.map((r) => num(r[m[k]!])).filter((v) => v > 0);
-    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-  };
-
-  const groupBreakdown = (dimKey: string): BreakdownRow[] => {
-    if (!m[dimKey]) return [];
-    const map = new Map<string, BreakdownRow>();
-    for (const r of rows) {
-      const key = String(r[m[dimKey]!] ?? "").trim();
-      if (!key) continue;
-      const prev = map.get(key) ?? { key, sessions: 0, users: 0, botSessions: 0 };
-      prev.sessions += m.sessions ? num(r[m.sessions!]) : 1;
-      prev.users += m.users ? num(r[m.users!]) : 0;
-      prev.botSessions += m.bot ? num(r[m.bot!]) : 0;
-      map.set(key, prev);
+  for (const r of rows) {
+    const first = norm(r[0]);
+    if (first === "metric") {
+      current = norm(r[1]);
+      sections.set(current, []);
+    } else if (current && r.some((c) => String(c ?? "").trim() !== "")) {
+      sections.get(current)!.push(r);
+    } else {
+      current = null;
     }
-    return [...map.values()].sort((a, b) => b.sessions - a.sessions);
+  }
+
+  const findRow = (section: string, labelSubstr: string): string[] | undefined => {
+    const rows = sections.get(section);
+    if (!rows) return;
+    return rows.find((r) => norm(r[1]).includes(labelSubstr));
   };
 
-  const topByField = (field: string): UrlRow[] => {
-    if (!m.url || !m[field]) return [];
-    return rows
-      .map((r) => ({ url: String(r[m.url!] ?? "").trim(), count: num(r[m[field]!]) }))
+  const totalSessions = num(findRow("sessions", "total sessions")?.[2]);
+  const botSessions = num(findRow("sessions", "bot sessions")?.[2]);
+  const totalUsers = num(findRow("users overview", "unique users")?.[2]);
+  const scrollDepth = num(findRow("scroll depth", "average")?.[2]);
+  const avgEngagementSec = num(findRow("active time spent", "active time")?.[2]);
+
+  const insightVal = (label: string) => num(findRow("insights", label)?.[2]);
+  const rageClicks = insightVal("rage");
+  const deadClicks = insightVal("dead");
+  const excessiveScroll = insightVal("excessive");
+  const quickbacks = insightVal("quick back");
+
+  const jsErrors = num(findRow("javascript errors", "total javascript")?.[2]);
+
+  const listToBreakdown = (section: string): BreakdownRow[] =>
+    (sections.get(section) ?? [])
+      .map((r) => ({
+        key: String(r[1] ?? "").trim(),
+        sessions: num(r[2]),
+        users: 0,
+        botSessions: 0,
+      }))
+      .filter((r) => r.key && r.sessions > 0)
+      .sort((a, b) => b.sessions - a.sessions);
+
+  const listToUrls = (section: string): UrlRow[] =>
+    (sections.get(section) ?? [])
+      .map((r) => ({ url: String(r[1] ?? "").trim(), count: num(r[2]) }))
       .filter((r) => r.url && r.count > 0)
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  };
+      .slice(0, 10);
 
   return {
-    totalSessions: sum("sessions"),
-    totalUsers: sum("users"),
-    botSessions: sum("bot"),
-    engagedSessions: sum("engaged"),
-    scrollDepth: avg("scroll"),
-    avgEngagementSec: avg("time"),
-    rageClicks: sum("rage"),
-    deadClicks: sum("dead"),
-    quickbacks: sum("quick"),
-    excessiveScroll: sum("excessive"),
-    jsErrors: sum("errors"),
-    byDevice: groupBreakdown("device"),
-    byOS: groupBreakdown("os"),
-    byCountry: groupBreakdown("country"),
-    topPages: topByField("sessions"),
-    topRageUrls: topByField("rage"),
-    topDeadUrls: topByField("dead"),
+    totalSessions,
+    totalUsers,
+    botSessions,
+    engagedSessions: 0,
+    scrollDepth,
+    avgEngagementSec,
+    rageClicks,
+    deadClicks,
+    quickbacks,
+    excessiveScroll,
+    jsErrors,
+    byDevice: listToBreakdown("devices"),
+    byOS: listToBreakdown("operating systems"),
+    byCountry: listToBreakdown("countries") .concat(listToBreakdown("country/region"))
+      .concat(listToBreakdown("locations")),
+    topPages: listToUrls("top pages"),
+    topRageUrls: [],
+    topDeadUrls: [],
   };
 }
+
 
 export function ClarityCsvImport() {
   const [summary, setSummary] = useState<ClaritySummary | null>(null);
