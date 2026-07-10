@@ -7,20 +7,22 @@ const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 interface Body {
   workspace_id: string;
-  country: string; // e.g. "IN", "US"
-  marketplaces: string[]; // amazon | flipkart
+  country: string;
+  marketplaces: string[];
   category?: string;
   keyword?: string;
+  timeRange?: string;
   forceRefresh?: boolean;
 }
 
 const AMAZON_DOMAIN: Record<string, string> = {
-  IN: "amazon.in", US: "amazon.com", UK: "amazon.co.uk", CA: "amazon.ca",
-  AU: "amazon.com.au", DE: "amazon.de", JP: "amazon.co.jp",
+  IN: "amazon.in", US: "amazon.com", GB: "amazon.co.uk", CA: "amazon.ca",
+  AU: "amazon.com.au", DE: "amazon.de", FR: "amazon.fr", AE: "amazon.ae", SA: "amazon.sa",
 };
 
 const CURRENCY: Record<string, string> = {
-  IN: "INR", US: "USD", UK: "GBP", CA: "CAD", AU: "AUD", DE: "EUR", JP: "JPY",
+  IN: "INR", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", DE: "EUR", FR: "EUR",
+  AE: "AED", SA: "SAR", BD: "BDT", GLOBAL: "USD",
 };
 
 async function runApifyActor(actorId: string, input: unknown, timeoutMs = 90_000) {
@@ -39,25 +41,21 @@ async function runApifyActor(actorId: string, input: unknown, timeoutMs = 90_000
 
 async function fetchAmazon(country: string, category: string | undefined, keyword: string | undefined) {
   const domain = AMAZON_DOMAIN[country] ?? "amazon.com";
-  // Use Amazon Bestsellers or Search actor. Community actor: junglee/amazon-bestsellers
-  // Fallback: use search actor
-  const input = keyword
-    ? {
-        categoryOrProductUrls: [{ url: `https://www.${domain}/s?k=${encodeURIComponent(keyword)}` }],
-        maxItemsPerStartUrl: 20,
-        proxyCountry: "AUTO_SELECT_PROXY_COUNTRY",
-      }
-    : {
-        categoryOrProductUrls: [{ url: `https://www.${domain}/gp/bestsellers/${category ? encodeURIComponent(category) : ""}` }],
-        maxItemsPerStartUrl: 20,
-        proxyCountry: "AUTO_SELECT_PROXY_COUNTRY",
-      };
+  const url = keyword
+    ? `https://www.${domain}/s?k=${encodeURIComponent(keyword)}`
+    : `https://www.${domain}/gp/bestsellers/${category ? encodeURIComponent(category.toLowerCase().replace(/\s+/g, "-")) : ""}`;
+  const input = {
+    categoryOrProductUrls: [{ url }],
+    maxItemsPerStartUrl: 20,
+    proxyCountry: "AUTO_SELECT_PROXY_COUNTRY",
+  };
   try {
     const items = await runApifyActor("junglee~amazon-crawler", input);
-    return (items as any[]).map((it) => ({
+    return (items as any[]).map((it, idx) => ({
       marketplace: "amazon",
       country,
       product_native_id: it.asin ?? it.productAsin ?? null,
+      rank: idx + 1,
       title: it.title ?? it.name ?? "Untitled",
       image_url: it.thumbnailImage ?? it.image ?? (it.images?.[0] ?? null),
       price: parsePrice(it.price?.value ?? it.price),
@@ -75,16 +73,14 @@ async function fetchAmazon(country: string, category: string | undefined, keywor
 
 async function fetchFlipkart(keyword: string | undefined, category: string | undefined) {
   const search = keyword ?? category ?? "trending";
-  const input = {
-    search: [search],
-    maxItems: 20,
-  };
+  const input = { search: [search], maxItems: 20 };
   try {
     const items = await runApifyActor("dtrungtin~flipkart-scraper", input);
-    return (items as any[]).map((it) => ({
+    return (items as any[]).map((it, idx) => ({
       marketplace: "flipkart",
       country: "IN",
       product_native_id: it.id ?? null,
+      rank: idx + 1,
       title: it.title ?? it.name ?? "Untitled",
       image_url: it.image ?? it.images?.[0] ?? null,
       price: parsePrice(it.price ?? it.finalPrice),
@@ -100,6 +96,43 @@ async function fetchFlipkart(keyword: string | undefined, category: string | und
   }
 }
 
+async function fetchGoogleTrends(keywords: string[], country: string, timeRange: string) {
+  if (!keywords.length) return [];
+  const geo = country === "GLOBAL" ? "" : country;
+  const input = {
+    searchTerms: keywords,
+    geo,
+    category: 0,
+    granularTimeResolution: true,
+    timeRange: timeRange || "today 12-m",
+  };
+  try {
+    const items = await runApifyActor("emastra~google-trends-scraper", input, 60_000);
+    // Normalize to { keyword, points: [{date, value}], direction, peak }
+    const series: Record<string, { date: string; value: number }[]> = {};
+    for (const row of items as any[]) {
+      const date = row.date ?? row.time ?? row.formattedTime ?? "";
+      const kw = row.keyword ?? row.term ?? keywords[0];
+      const value = Number(row.value ?? row.interest ?? 0);
+      if (!series[kw]) series[kw] = [];
+      if (date) series[kw].push({ date: String(date).slice(0, 10), value });
+    }
+    return Object.entries(series).map(([keyword, points]) => {
+      const sorted = points.sort((a, b) => a.date.localeCompare(b.date));
+      const peak = Math.max(0, ...sorted.map((p) => p.value));
+      const first = sorted.slice(0, Math.max(1, Math.floor(sorted.length / 3)));
+      const last = sorted.slice(-Math.max(1, Math.floor(sorted.length / 3)));
+      const avg = (arr: any[]) => arr.reduce((s, p) => s + p.value, 0) / (arr.length || 1);
+      const delta = avg(last) - avg(first);
+      const direction: "up" | "down" | "flat" = delta > 5 ? "up" : delta < -5 ? "down" : "flat";
+      return { keyword, points: sorted, direction, peak };
+    });
+  } catch (e) {
+    console.error("Trends fetch failed", e);
+    return [];
+  }
+}
+
 function parsePrice(v: unknown): number | null {
   if (v == null) return null;
   if (typeof v === "number") return v;
@@ -108,11 +141,9 @@ function parsePrice(v: unknown): number | null {
   return isNaN(n) ? null : n;
 }
 
-// simple pseudo trend ratio based on rating * reviews recency (placeholder heuristic)
 function estimateTrendRatio(rating: number | null, reviews: number | null): number {
   const r = rating ?? 0;
   const rc = reviews ?? 0;
-  // 0-500% range
   return Math.round((r / 5) * Math.log10(Math.max(rc, 1) + 1) * 100);
 }
 
@@ -133,8 +164,9 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const trendKeywords = [body.keyword, body.category].filter(Boolean) as string[];
 
-    // Cache lookup — 24h TTL
+    // Cache lookup — 24h TTL (products only; trends always live if requested)
     if (!body.forceRefresh) {
       const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { data: cached } = await supabase
@@ -147,17 +179,21 @@ Deno.serve(async (req) => {
         .order("trend_ratio", { ascending: false })
         .limit(60);
       if (cached && cached.length > 0) {
-        return new Response(JSON.stringify({ products: cached, cached: true }), {
+        const trends = await fetchGoogleTrends(trendKeywords, body.country, body.timeRange ?? "today 12-m");
+        return new Response(JSON.stringify({ products: cached, trends, cached: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
     }
 
-    // Live fetch
+    // Live fetch — parallel
     const tasks: Promise<any[]>[] = [];
     if (body.marketplaces.includes("amazon")) tasks.push(fetchAmazon(body.country, body.category, body.keyword));
     if (body.marketplaces.includes("flipkart") && body.country === "IN") tasks.push(fetchFlipkart(body.keyword, body.category));
-    const results = (await Promise.all(tasks)).flat();
+    const trendsPromise = fetchGoogleTrends(trendKeywords, body.country, body.timeRange ?? "today 12-m");
+
+    const [productLists, trends] = await Promise.all([Promise.all(tasks), trendsPromise]);
+    const results = productLists.flat();
 
     const enriched = results.map((p) => ({
       ...p,
@@ -172,7 +208,6 @@ Deno.serve(async (req) => {
       await supabase.from("trending_products").insert(enriched);
     }
 
-    // Log query
     await supabase.from("product_research_queries").insert({
       workspace_id: body.workspace_id,
       user_id: (await supabase.auth.getUser(req.headers.get("Authorization")?.replace("Bearer ", "") ?? "")).data.user?.id ?? "00000000-0000-0000-0000-000000000000",
@@ -182,7 +217,7 @@ Deno.serve(async (req) => {
 
     enriched.sort((a, b) => (b.trend_ratio ?? 0) - (a.trend_ratio ?? 0));
 
-    return new Response(JSON.stringify({ products: enriched, cached: false }), {
+    return new Response(JSON.stringify({ products: enriched, trends, cached: false }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {
