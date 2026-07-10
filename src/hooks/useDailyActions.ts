@@ -26,6 +26,8 @@ export function useDailyActions(goalId: string | null) {
   const [items, setItems] = useState<DailyActionItem[]>([]);
   const [weekLogs, setWeekLogs] = useState<DailyActionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const seedingRef = useRef(false);
+  const seededKeyRef = useRef<string | null>(null);
 
   const fetch = useCallback(async () => {
     if (!goalId) { setItems([]); setLoading(false); return; }
