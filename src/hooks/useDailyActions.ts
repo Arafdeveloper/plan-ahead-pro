@@ -49,13 +49,34 @@ export function useDailyActions(goalId: string | null) {
 
   const ensureTodayItems = async (plan: { task: string; count: number; estMinutes: number; category: string }[], workspace_id: string) => {
     if (!goalId || !user || items.length > 0 || !plan?.length) return;
-    await supabase.from("daily_action_items").insert(
-      plan.map(a => ({
-        goal_id: goalId, workspace_id, user_id: user.id, date: today(),
-        task_title: a.task, category: a.category, target_count: a.count, est_minutes: a.estMinutes,
-      }))
-    );
-    await fetch();
+    const key = `${goalId}:${today()}`;
+    if (seedingRef.current || seededKeyRef.current === key) return;
+    seedingRef.current = true;
+    try {
+      // Re-check DB to avoid race between mount and other seeders
+      const { data: existing } = await supabase
+        .from("daily_action_items")
+        .select("id")
+        .eq("goal_id", goalId)
+        .eq("date", today())
+        .limit(1);
+      if (existing && existing.length > 0) {
+        seededKeyRef.current = key;
+        await fetch();
+        return;
+      }
+      await supabase.from("daily_action_items").upsert(
+        plan.map(a => ({
+          goal_id: goalId, workspace_id, user_id: user.id, date: today(),
+          task_title: a.task, category: a.category, target_count: a.count, est_minutes: a.estMinutes,
+        })),
+        { onConflict: "goal_id,date,task_title", ignoreDuplicates: true }
+      );
+      seededKeyRef.current = key;
+      await fetch();
+    } finally {
+      seedingRef.current = false;
+    }
   };
 
   const toggleDone = async (item: DailyActionItem) => {
