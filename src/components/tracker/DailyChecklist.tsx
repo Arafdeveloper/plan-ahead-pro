@@ -8,7 +8,7 @@ import { useDailyActions, type DailyActionItem } from "@/hooks/useDailyActions";
 import type { PersonalGoal } from "@/hooks/usePersonalGoals";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useEffect } from "react";
+
 
 const catColors: Record<string, string> = {
   outreach: "#e94560", content: "#7c3aed", branding: "#0891b2",
