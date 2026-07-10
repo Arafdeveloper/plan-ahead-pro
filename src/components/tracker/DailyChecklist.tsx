@@ -121,6 +121,10 @@ function ActionRow({ item, onToggle, onInc, onDec, onLog, onDelete }: {
         <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={() => setOpen(o => !o)}>
           {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </Button>
+        <Button size="icon" variant="ghost" className="h-6 w-6 text-[#e94560]" onClick={onDelete}>
+          <Trash2 className="h-3 w-3" />
+        </Button>
+
       </div>
 
       {open && (
