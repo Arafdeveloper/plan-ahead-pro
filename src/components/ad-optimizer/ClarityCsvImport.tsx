@@ -106,18 +106,18 @@ export function ClarityCsvImport() {
 
   const handleFile = useCallback((file: File) => {
     if (!file.name.match(/\.csv$/i)) { toast.error("Please upload a .csv file"); return; }
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
+    Papa.parse<string[]>(file, {
+      header: false,
+      skipEmptyLines: false,
       complete: (res) => {
-        const rows = (res.data as Record<string, unknown>[]).filter((r) => Object.keys(r).length > 0);
+        const rows = res.data as string[][];
         if (!rows.length) { toast.error("No rows found in CSV"); return; }
         try {
-          const s = summarizeRows(rows);
+          const s = parseClarityDashboard(rows);
           setSummary(s);
           setFileName(file.name);
           setRowCount(rows.length);
-          toast.success(`Loaded ${rows.length} rows from ${file.name}`);
+          toast.success(`Parsed ${file.name}`);
         } catch (e) {
           toast.error("Failed to parse CSV: " + (e as Error).message);
         }
