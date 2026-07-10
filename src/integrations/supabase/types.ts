@@ -541,6 +541,63 @@ export type Database = {
           },
         ]
       }
+      content_calendar_items: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          goal_id: string
+          hook: string | null
+          id: string
+          platform: string | null
+          scheduled_date: string
+          status: string
+          topic: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          goal_id: string
+          hook?: string | null
+          id?: string
+          platform?: string | null
+          scheduled_date: string
+          status?: string
+          topic: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          goal_id?: string
+          hook?: string | null
+          id?: string
+          platform?: string | null
+          scheduled_date?: string
+          status?: string
+          topic?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_calendar_items_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "personal_goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_calendar_items_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_labels: {
         Row: {
           added_at: string
@@ -617,6 +674,69 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "csv_uploads_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_action_items: {
+        Row: {
+          category: string | null
+          completed_count: number
+          created_at: string
+          date: string
+          done: boolean
+          est_minutes: number | null
+          goal_id: string
+          id: string
+          notes: string | null
+          target_count: number
+          task_title: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          category?: string | null
+          completed_count?: number
+          created_at?: string
+          date?: string
+          done?: boolean
+          est_minutes?: number | null
+          goal_id: string
+          id?: string
+          notes?: string | null
+          target_count?: number
+          task_title: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          category?: string | null
+          completed_count?: number
+          created_at?: string
+          date?: string
+          done?: boolean
+          est_minutes?: number | null
+          goal_id?: string
+          id?: string
+          notes?: string | null
+          target_count?: number
+          task_title?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_action_items_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "personal_goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_action_items_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1119,6 +1239,74 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "orders_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      personal_goals: {
+        Row: {
+          ai_plan: Json | null
+          baseline: Json | null
+          created_at: string
+          current_tasks: Json | null
+          current_value: number
+          end_date: string
+          free_hours_per_day: number | null
+          goal_type: string
+          id: string
+          start_date: string
+          status: string
+          target_value: number
+          timeframe: string
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          ai_plan?: Json | null
+          baseline?: Json | null
+          created_at?: string
+          current_tasks?: Json | null
+          current_value?: number
+          end_date: string
+          free_hours_per_day?: number | null
+          goal_type: string
+          id?: string
+          start_date?: string
+          status?: string
+          target_value: number
+          timeframe: string
+          title: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          ai_plan?: Json | null
+          baseline?: Json | null
+          created_at?: string
+          current_tasks?: Json | null
+          current_value?: number
+          end_date?: string
+          free_hours_per_day?: number | null
+          goal_type?: string
+          id?: string
+          start_date?: string
+          status?: string
+          target_value?: number
+          timeframe?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_goals_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"

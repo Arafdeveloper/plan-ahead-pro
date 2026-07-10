@@ -27,6 +27,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import NotFound from "./pages/NotFound";
+import ProgressTracker from "./pages/ProgressTracker";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +57,7 @@ const App = () => (
                 <Route path="social-leads" element={<SocialLeads />} />
                 <Route path="social-media" element={<SocialMedia />} />
                 <Route path="tasks" element={<Tasks />} />
+                <Route path="progress" element={<ProgressTracker />} />
                 <Route path="linkedin-tracker" element={<LinkedinTracker />} />
                 <Route path="cro" element={<AdOptimizer />} />
                 <Route path="competitor-spy" element={<CompetitorSpy />} />
