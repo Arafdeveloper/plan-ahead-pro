@@ -80,5 +80,21 @@ export function useDailyActions(goalId: string | null) {
     if (!error) setItems(prev => prev.map(i => i.id === item.id ? { ...i, ...payload } : i));
   };
 
-  return { items, weekLogs, loading, toggleDone, incrementCount, logActuals, ensureTodayItems, refetch: fetch };
+  const addManualTask = async (workspace_id: string, task: { title: string; estMinutes: number; category?: string; targetCount?: number }) => {
+    if (!goalId || !user) return;
+    const { data, error } = await supabase.from("daily_action_items").insert([{
+      goal_id: goalId, workspace_id, user_id: user.id, date: today(),
+      task_title: task.title, category: task.category ?? "admin",
+      target_count: task.targetCount ?? 1, est_minutes: task.estMinutes,
+    }]).select().single();
+    if (!error && data) setItems(prev => [...prev, data as any]);
+  };
+
+  const deleteItem = async (id: string) => {
+    const { error } = await supabase.from("daily_action_items").delete().eq("id", id);
+    if (!error) setItems(prev => prev.filter(i => i.id !== id));
+  };
+
+  return { items, weekLogs, loading, toggleDone, incrementCount, logActuals, ensureTodayItems, addManualTask, deleteItem, refetch: fetch };
 }
+
