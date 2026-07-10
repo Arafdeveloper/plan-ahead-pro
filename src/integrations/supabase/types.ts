@@ -683,6 +683,7 @@ export type Database = {
       }
       daily_action_items: {
         Row: {
+          actual_minutes: number
           category: string | null
           completed_count: number
           created_at: string
@@ -698,6 +699,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          actual_minutes?: number
           category?: string | null
           completed_count?: number
           created_at?: string
@@ -713,6 +715,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          actual_minutes?: number
           category?: string | null
           completed_count?: number
           created_at?: string

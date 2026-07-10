@@ -13,6 +13,7 @@ export interface DailyActionItem {
   target_count: number;
   completed_count: number;
   est_minutes: number;
+  actual_minutes: number;
   done: boolean;
   notes: string | null;
   created_at: string;
@@ -70,5 +71,14 @@ export function useDailyActions(goalId: string | null) {
     if (!error) setItems(prev => prev.map(i => i.id === item.id ? { ...i, completed_count: next, done } : i));
   };
 
-  return { items, weekLogs, loading, toggleDone, incrementCount, ensureTodayItems, refetch: fetch };
+  const logActuals = async (item: DailyActionItem, updates: { actual_minutes?: number; notes?: string; completed_count?: number }) => {
+    const payload: any = { ...updates };
+    if (updates.completed_count !== undefined) {
+      payload.done = updates.completed_count >= item.target_count;
+    }
+    const { error } = await supabase.from("daily_action_items").update(payload).eq("id", item.id);
+    if (!error) setItems(prev => prev.map(i => i.id === item.id ? { ...i, ...payload } : i));
+  };
+
+  return { items, weekLogs, loading, toggleDone, incrementCount, logActuals, ensureTodayItems, refetch: fetch };
 }
