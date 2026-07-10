@@ -16,7 +16,10 @@ const catColors: Record<string, string> = {
 };
 
 export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
-  const { items, toggleDone, incrementCount, logActuals, ensureTodayItems } = useDailyActions(goal.id);
+  const { items, toggleDone, incrementCount, logActuals, ensureTodayItems, addManualTask, deleteItem } = useDailyActions(goal.id);
+  const [newTitle, setNewTitle] = useState("");
+  const [newMins, setNewMins] = useState("");
+
 
   useEffect(() => {
     if (items.length === 0 && goal.ai_plan?.dailyActions?.length) {
