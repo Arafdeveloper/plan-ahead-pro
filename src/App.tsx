@@ -28,6 +28,7 @@ import ResetPassword from "./pages/ResetPassword";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import NotFound from "./pages/NotFound";
 import ProgressTracker from "./pages/ProgressTracker";
+import ProductResearch from "./pages/ProductResearch";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +60,7 @@ const App = () => (
                 <Route path="tasks" element={<Tasks />} />
                 <Route path="progress" element={<ProgressTracker />} />
                 <Route path="linkedin-tracker" element={<LinkedinTracker />} />
+                <Route path="product-research" element={<ProductResearch />} />
                 <Route path="cro" element={<AdOptimizer />} />
                 <Route path="competitor-spy" element={<CompetitorSpy />} />
                 <Route path="job-search" element={<JobSearch />} />
