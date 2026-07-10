@@ -124,9 +124,18 @@ export function summarize(insights: ClarityInsight[] | null) {
     byDevice: breakdown("Device"),
     byOS: breakdown("OS"),
     byCountry: breakdown("Country"),
+    byBrowser: [] as BreakdownRow[],
+    byReferrer: [] as BreakdownRow[],
     topPages,
     topRageUrls: topUrls("RageClickCount"),
     topDeadUrls: topUrls("DeadClickCount"),
+    pagesPerSession: 0,
+    newUserSessions: 0,
+    returningUserSessions: 0,
+    performance: { score: 0, lcp: "", inp: "", cls: "" },
+    botBreakdown: [] as BreakdownRow[],
+    dateRange: "",
+    projectName: "",
   };
 }
 
