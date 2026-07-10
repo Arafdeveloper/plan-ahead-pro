@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Minus, Flame, Clock, ChevronDown, ChevronUp, Save } from "lucide-react";
+import { Plus, Minus, Flame, Clock, ChevronDown, ChevronUp, Save, Trash2 } from "lucide-react";
 import { useDailyActions, type DailyActionItem } from "@/hooks/useDailyActions";
 import type { PersonalGoal } from "@/hooks/usePersonalGoals";
 import { useEffect, useState } from "react";
