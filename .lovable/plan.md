@@ -1,116 +1,128 @@
-## Ha, bujhechi 👍
+# Product Research Feature — Plan
 
-Tumi chao ekta **Personal Progress Tracker** — jekhane tumi ekta boro goal set korba (monthly / 90-day / 6-month / yearly), AI tomake seta break down kore **daily action steps** dibe (koto mail, koto post, koto video, koto outreach), tumi protidin check korba ki korecho, ar system tomake dekhabe kotota improve korcho ebong goal achieve korte parba kina.
-
-Ekta example: "Monthly 4-5 notun client" → AI daily plan: 10 cold emails, 2 LinkedIn posts, 1 short video, 5 DM outreach — daily tracker, weekly review, AI content calendar.
+Ekta notun **Product Research** module jekhane user Amazon, Flipkart, eBay, Walmart, AliExpress etc. theke trending products dekhte parbe with product link, trend ratio (month/year), and country selector (India default, US/UK/other switchable).
 
 ---
 
-## Feature scope
+## 1. User Flow
 
-**1. Goal Wizard**
-- Goal type: New Clients / Revenue / Followers / Leads / Custom
-- Target value + timeframe (Monthly / 90-day / 6-month / Yearly)
-- Current baseline (existing clients, posts/week, avg hours free/day)
-- Current workload input: "ki ki kaj already korcho + koto time lage" (chip-based list)
-- Free time available per day (slider: 1–8 hrs)
-
-**2. AI Plan Generator (Lovable AI – `openai/gpt-5.5`)**
-- Input: goal + timeframe + baseline + free time + current tasks
-- Output (structured JSON):
-  - `dailyActions[]` — {task, count, estMinutes, category: outreach/content/branding/learning}
-  - `weeklyMilestones[]`
-  - `contentCalendar[]` — 30-day post/video ideas with topic + platform + hook
-  - `feasibilityScore` (0–100) + reasoning ("tomar 2hr/day te 5 client/month realistic na, 3 realistic")
-
-**3. Daily Tracker**
-- Today's checklist auto-generated from `dailyActions`
-- Check off each item → logs to `progress_logs`
-- Streak counter, completion %, time spent
-- End-of-day quick note
-
-**4. Progress Dashboard**
-- Goal progress bar (actual vs required pace)
-- Streak, consistency %, weekly trend chart (Recharts)
-- AI weekly review: "ei week e X% complete, Y te lag korcho, next week Z te focus koro"
-- On-pace / behind / ahead badge
-
-**5. AI Content Planner (bonus tab)**
-- Generate monthly post/video plan from goal
-- Editable, exportable, feeds into daily tasks
+1. Sidebar theke **"Product Research"** page open korbe (`/product-research`)
+2. Filters bar:
+   - **Country** dropdown (IN, US, UK, CA, AU, DE, JP…)
+   - **Marketplace** multi-select (Amazon, Flipkart, eBay, Walmart, AliExpress)
+   - **Timeframe** (7d / 1m / 3m / 6m / 1y)
+   - **Category** (Electronics, Fashion, Home, Beauty…)
+   - **Search keyword** (optional)
+3. **"Find Trending Products"** button click → loading state → results grid
+4. Each product card:
+   - Image, title, price, marketplace badge, country flag
+   - **Trend ratio** (e.g. "+245% ↑ last 30d") with mini sparkline
+   - Rating, review count, estimated monthly sales (if available)
+   - **"View on {marketplace}"** external link button
+   - **"Save to shortlist"** star button
+5. Detail modal on card click: full trend chart (Recharts line), price history, related keywords, competitor products
+6. **Shortlist tab**: saved products for later review
 
 ---
 
-## Database (new tables)
+## 2. Data Sources (Research Approach)
 
+Direct scraping of Amazon/Flipkart is against ToS + heavily bot-protected. Use these instead:
+
+| Source | Purpose | Access |
+|---|---|---|
+| **Apify actors** (already have `APIFY_API_TOKEN` ✅) | Amazon/Flipkart/eBay product scrapers, bestseller lists | Existing secret, ready to use |
+| **Google Trends (unofficial API via SerpAPI or pytrends-like endpoint)** | Trend ratio %, interest over time, geo-scoped | Needs `SERPAPI_KEY` OR Apify Google Trends actor |
+| **Amazon Bestsellers / Movers-and-Shakers** via Apify | Native "trending" signal | Apify |
+| **Flipkart trending** via Apify Flipkart actor | India-specific | Apify |
+
+**Recommendation:** Start with **Apify only** (already connected). Add SerpAPI later for richer Google Trends data if needed.
+
+---
+
+## 3. Architecture
+
+```text
+[User] → ProductResearch.tsx (filters + grid)
+           │
+           ▼
+      useProductResearch hook
+           │
+           ▼
+   supabase.functions.invoke('product-research')
+           │
+           ▼
+   Edge Function: product-research
+           ├─→ Apify: Amazon Bestsellers actor  (per country)
+           ├─→ Apify: Flipkart trending actor   (IN only)
+           ├─→ Apify: eBay/Walmart actors       (optional)
+           ├─→ Apify: Google Trends actor       (for trend ratio)
+           │
+           ├─→ Normalize + merge results
+           ├─→ Compute trend_ratio = (current_period_interest / previous_period_interest - 1) * 100
+           ├─→ Cache in DB (24h TTL per country+marketplace+category)
+           └─→ Return unified product list
 ```
-personal_goals
-  id, workspace_id, user_id, title, goal_type, target_value, current_value,
-  timeframe (monthly|90day|6month|yearly), start_date, end_date,
-  baseline jsonb, free_hours_per_day, current_tasks jsonb,
-  ai_plan jsonb  -- {dailyActions, weeklyMilestones, feasibilityScore, reasoning}
-  status, created_at
 
-daily_action_items
-  id, goal_id, user_id, workspace_id, date,
-  task_title, category, target_count, completed_count, est_minutes,
-  done bool, notes, created_at
-
-content_calendar_items
-  id, goal_id, user_id, workspace_id, scheduled_date,
-  platform, content_type (post|video|email|dm), topic, hook, status
-```
-
-All tables: RLS via `is_workspace_member()`, plus grants for `authenticated` + `service_role`.
+Caching is critical — Apify calls are slow (30–90s) and cost credits. Serve from cache first, refresh in background.
 
 ---
 
-## Edge functions
+## 4. Database (new tables)
 
-- `generate-goal-plan` — takes goal input, calls Lovable AI, returns structured JSON plan + saves to `personal_goals.ai_plan`, seeds `daily_action_items` for today
-- `generate-content-calendar` — generates 30-day content plan for a goal
-- `weekly-review` — analyzes last 7 days of logs, returns AI feedback + adjustments
+- **`product_research_queries`** — user_id, workspace_id, filters JSONB, created_at (search history)
+- **`trending_products`** — cache table:
+  - marketplace, country, category, product_id (marketplace-native), title, image_url, price, currency, product_url, rating, review_count, estimated_sales, trend_ratio, trend_data JSONB (sparkline points), fetched_at
+  - Unique index on (marketplace, country, product_id)
+- **`product_shortlist`** — user_id, workspace_id, trending_product_id (or embedded product snapshot), notes, created_at
 
----
-
-## Files
-
-**New:**
-- `src/pages/ProgressTracker.tsx` — main page with 3 tabs (Today / Goals / Content Plan)
-- `src/components/tracker/GoalWizardModal.tsx` — multi-step goal setup
-- `src/components/tracker/DailyChecklist.tsx`
-- `src/components/tracker/GoalProgressCard.tsx`
-- `src/components/tracker/AiFeasibilityCard.tsx`
-- `src/components/tracker/ContentCalendarView.tsx`
-- `src/components/tracker/WeeklyReviewCard.tsx`
-- `src/hooks/usePersonalGoals.ts`
-- `src/hooks/useDailyActions.ts`
-- `supabase/functions/generate-goal-plan/index.ts`
-- `supabase/functions/generate-content-calendar/index.ts`
-- `supabase/functions/weekly-review/index.ts`
-
-**Edit:**
-- `src/App.tsx` — route `/progress`
-- `src/components/AppSidebar.tsx` — new nav item "Progress Tracker" (Target icon)
+All tables: RLS with `is_workspace_member()`, GRANTs to authenticated + service_role.
 
 ---
 
-## UI direction
+## 5. Edge Function: `product-research`
 
-Match existing dark theme (`#0d0f1a` bg, `#111327` cards, `#7c3aed` accent, `#e9d5ff` headings). Card-based, day/night compatible via existing tokens.
+Input: `{ country, marketplaces[], category, timeframe, keyword?, forceRefresh? }`
 
----
+Steps:
+1. Check `trending_products` cache (fetched_at > now - 24h) — return if hit and `!forceRefresh`
+2. Parallel Apify actor runs per selected marketplace
+3. For each product, run Google Trends actor on product title (batched) to get trend_ratio
+4. Upsert into `trending_products`
+5. Return sorted by trend_ratio desc
 
-## Build order
-
-1. Migration (3 tables + grants + RLS)
-2. `generate-goal-plan` edge function + test
-3. Goal wizard + hook
-4. Daily checklist + tracker
-5. Progress dashboard + weekly review
-6. Content calendar tab
-7. Sidebar + route
+Uses existing `APIFY_API_TOKEN`. No new secrets needed for v1.
 
 ---
 
-Approve korle build shuru kori. Kono adjustment lagbe? (e.g. shudhu monthly goal, ba content calendar bad, ba more platforms)
+## 6. UI Components (new)
+
+- `src/pages/ProductResearch.tsx` — main page
+- `src/components/product-research/FiltersBar.tsx` — country/marketplace/timeframe/category
+- `src/components/product-research/ProductCard.tsx` — trending product card with sparkline
+- `src/components/product-research/ProductDetailModal.tsx` — full trend chart + related
+- `src/components/product-research/ShortlistTab.tsx` — saved products
+- `src/hooks/useProductResearch.ts` — query + cache + shortlist mutations
+
+Sidebar: add "Product Research" entry with `Search` or `TrendingUp` icon.
+
+---
+
+## 7. Phased Rollout
+
+**Phase 1 (MVP)** — Amazon India + US bestsellers via Apify, static category list, trend ratio from Apify Google Trends actor, product cards + external link, shortlist.
+
+**Phase 2** — Add Flipkart (IN), eBay, Walmart. Detail modal with full trend chart + price history.
+
+**Phase 3** — AliExpress, keyword search across marketplaces, AI-powered "why is this trending?" summary via Lovable AI Gateway, export to CSV.
+
+---
+
+## 8. Open Questions (need your input before building)
+
+1. **Marketplaces priority** — Phase 1 e ki shudhu **Amazon (IN + US) + Flipkart (IN)** start korbo, naki eBay/Walmart o chai?
+2. **Trend ratio source** — Apify Google Trends actor (free-ish, slower) diye start korbo, na ki tumi later SerpAPI key add korbe (faster, paid)?
+3. **Categories** — fixed list (Electronics, Fashion, Home, Beauty, Toys, Sports, Books) na ki dynamic per marketplace?
+4. **Shortlist scope** — per-user na per-workspace shared?
+
+Confirm korle Phase 1 build shuru korbo.
