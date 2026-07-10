@@ -87,10 +87,12 @@ export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
 }
 
 
-function ActionRow({ item, onToggle, onInc, onDec, onLog }: {
+function ActionRow({ item, onToggle, onInc, onDec, onLog, onDelete }: {
   item: DailyActionItem; onToggle: () => void; onInc: () => void; onDec: () => void;
   onLog: (u: { actual_minutes?: number; notes?: string; completed_count?: number }) => void;
+  onDelete: () => void;
 }) {
+
   const color = catColors[item.category ?? "admin"] ?? "#7c3aed";
   const [open, setOpen] = useState(false);
   const [mins, setMins] = useState<string>(String(item.actual_minutes || ""));
