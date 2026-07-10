@@ -32,7 +32,8 @@ Deno.serve(async (req) => {
     if (!token) return json({ error: 'No Clarity API token configured' }, 400)
 
     const days = Math.min(Math.max(Number(numOfDays) || 1, 1), 3)
-    const dimensions = ['Browser', 'Device', 'OS']
+    // Clarity accepts max 3 dimensions per call. Device/OS/Country give the most CRO signal.
+    const dimensions = ['Device', 'OS', 'Country']
     const params = new URLSearchParams({ numOfDays: String(days) })
     dimensions.forEach((d, i) => params.append(`dimension${i + 1}`, d))
 
