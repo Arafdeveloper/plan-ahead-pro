@@ -1,128 +1,67 @@
-# Product Research Feature — Plan
+# Product Research Tool — Full Build Plan
 
-Ekta notun **Product Research** module jekhane user Amazon, Flipkart, eBay, Walmart, AliExpress etc. theke trending products dekhte parbe with product link, trend ratio (month/year), and country selector (India default, US/UK/other switchable).
+Expanding the existing `/admin/product-research` page (Phase 1 already ships Amazon + Flipkart cards) into the complete tool you described.
 
----
+## Scope changes vs. what already exists
+- Keep existing edge function `product-research`, extend it.
+- Reuse existing tables `trending_products`, `product_shortlist`, `product_research_queries`. Do NOT create `saved_products` — we already have `product_shortlist` with RLS. (Your spec disables RLS, which we won't do; multi-tenant RLS is a core project rule.)
+- Design tokens only — no hardcoded `#0d0e14` / `#7c6ff7`. We already have a dark theme + purple primary in `index.css`. DM Sans will be added as the page font.
 
-## 1. User Flow
+## Sections & components
 
-1. Sidebar theke **"Product Research"** page open korbe (`/product-research`)
-2. Filters bar:
-   - **Country** dropdown (IN, US, UK, CA, AU, DE, JP…)
-   - **Marketplace** multi-select (Amazon, Flipkart, eBay, Walmart, AliExpress)
-   - **Timeframe** (7d / 1m / 3m / 6m / 1y)
-   - **Category** (Electronics, Fashion, Home, Beauty…)
-   - **Search keyword** (optional)
-3. **"Find Trending Products"** button click → loading state → results grid
-4. Each product card:
-   - Image, title, price, marketplace badge, country flag
-   - **Trend ratio** (e.g. "+245% ↑ last 30d") with mini sparkline
-   - Rating, review count, estimated monthly sales (if available)
-   - **"View on {marketplace}"** external link button
-   - **"Save to shortlist"** star button
-5. Detail modal on card click: full trend chart (Recharts line), price history, related keywords, competitor products
-6. **Shortlist tab**: saved products for later review
+1. **Filters bar** (`FiltersBar.tsx` — extend)
+   - Countries: IN, US, GB, BD, AE, SA, AU, CA, DE, FR, Global
+   - Marketplace chips: Amazon, Flipkart, eBay, Walmart, AliExpress, Daraz (Phase 1 wires Amazon + Flipkart; others show "coming soon" toast)
+   - Categories expanded to the 9 you listed
+   - Time period selector: 7d / 30d / 3m / 1y → passed as `timeRange` to Google Trends
+   - Primary "Research Trends" button
 
----
+2. **Trend summary cards** (`TrendSummaryCards.tsx` — new)
+   - Trending Now, Rising Fast, High Demand, Low Competition — computed from returned products (top by trend_ratio, biggest rating*reviews delta, most reviews, lowest review_count with high rating)
 
-## 2. Data Sources (Research Approach)
+3. **Google Trends chart** (`GoogleTrendsChart.tsx` — new)
+   - Recharts LineChart, multi-keyword (up to 5), color-coded, peak annotation, Trending↑/Declining↓ badge
+   - Data from Apify `emastra/google-trends-scraper` via edge function
 
-Direct scraping of Amazon/Flipkart is against ToS + heavily bot-protected. Use these instead:
+4. **Amazon Bestsellers grid** — reuse `ProductCard`, add rank badge, sparkline (Recharts mini area), opportunity score
 
-| Source | Purpose | Access |
-|---|---|---|
-| **Apify actors** (already have `APIFY_API_TOKEN` ✅) | Amazon/Flipkart/eBay product scrapers, bestseller lists | Existing secret, ready to use |
-| **Google Trends (unofficial API via SerpAPI or pytrends-like endpoint)** | Trend ratio %, interest over time, geo-scoped | Needs `SERPAPI_KEY` OR Apify Google Trends actor |
-| **Amazon Bestsellers / Movers-and-Shakers** via Apify | Native "trending" signal | Apify |
-| **Flipkart trending** via Apify Flipkart actor | India-specific | Apify |
+5. **Flipkart grid** (India only) — same card layout
 
-**Recommendation:** Start with **Apify only** (already connected). Add SerpAPI later for richer Google Trends data if needed.
+6. **Multi-marketplace comparison table** (`MarketplaceCompareTable.tsx` — new) — fuzzy-title match across marketplaces
 
----
+7. **Trend analysis chart** (`TrendAnalysisPanel.tsx` — new) — 12-mo interest, country compare (IN/US/Global), related keywords, seasonality hint, AI 3-mo prediction
 
-## 3. Architecture
+8. **AI Opportunity Analyzer** (`OpportunityPanel.tsx` — new)
+   - Button → calls new edge function `product-opportunities` using **Lovable AI Gateway** (`openai/gpt-5.5`), NOT Claude directly. This matches project standards and needs no new secret.
+   - Returns structured JSON (5 opportunities with demand, competition, margin, best marketplace, audience, price range, seasonality)
 
-```text
-[User] → ProductResearch.tsx (filters + grid)
-           │
-           ▼
-      useProductResearch hook
-           │
-           ▼
-   supabase.functions.invoke('product-research')
-           │
-           ▼
-   Edge Function: product-research
-           ├─→ Apify: Amazon Bestsellers actor  (per country)
-           ├─→ Apify: Flipkart trending actor   (IN only)
-           ├─→ Apify: eBay/Walmart actors       (optional)
-           ├─→ Apify: Google Trends actor       (for trend ratio)
-           │
-           ├─→ Normalize + merge results
-           ├─→ Compute trend_ratio = (current_period_interest / previous_period_interest - 1) * 100
-           ├─→ Cache in DB (24h TTL per country+marketplace+category)
-           └─→ Return unified product list
+9. **Saved Products tab** — extend existing shortlist:
+   - Add `notes`, `tags text[]`, `status` (Researching/Testing/Active/Dropped) to `product_shortlist`
+   - Inline editing on cards
+
+## Edge functions
+
+- `product-research` (extend): add `timeRange`, run Google Trends actor in parallel, return `{ products, trends, cached }`
+- `product-opportunities` (new): takes `{ products, country, category }` → Lovable AI structured output
+
+Apify calls stay server-side (never `VITE_APIFY_TOKEN` in the browser — that leaks the token).
+
+## Database migration
+Single migration adding to existing `product_shortlist`:
+```sql
+ALTER TABLE public.product_shortlist
+  ADD COLUMN IF NOT EXISTS notes text,
+  ADD COLUMN IF NOT EXISTS tags text[] DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS status text DEFAULT 'Researching';
 ```
 
-Caching is critical — Apify calls are slow (30–90s) and cost credits. Serve from cache first, refresh in background.
+## Loading UX
+Progress bar with staged labels: "Scanning Amazon…" → "Fetching Flipkart…" → "Analyzing Google Trends…" driven by the parallel Promise.all in the edge function response.
 
----
+## Deviations from your spec (need your OK)
+1. **No `saved_products` table / no `disable row level security`** — reuse `product_shortlist` with RLS. Disabling RLS on a multi-tenant table would expose every workspace's saves to every user.
+2. **Apify token stays server-side** in the edge function; no `VITE_APIFY_TOKEN`.
+3. **AI = Lovable AI Gateway (gpt-5.5)** instead of a direct Claude key — no new secret needed and matches project defaults. Can switch if you want.
+4. **Marketplaces beyond Amazon/Flipkart** ship as UI chips first, wired to real actors in a follow-up (each needs its own Apify actor + normalizer; doing all 6 in one pass would balloon this).
 
-## 4. Database (new tables)
-
-- **`product_research_queries`** — user_id, workspace_id, filters JSONB, created_at (search history)
-- **`trending_products`** — cache table:
-  - marketplace, country, category, product_id (marketplace-native), title, image_url, price, currency, product_url, rating, review_count, estimated_sales, trend_ratio, trend_data JSONB (sparkline points), fetched_at
-  - Unique index on (marketplace, country, product_id)
-- **`product_shortlist`** — user_id, workspace_id, trending_product_id (or embedded product snapshot), notes, created_at
-
-All tables: RLS with `is_workspace_member()`, GRANTs to authenticated + service_role.
-
----
-
-## 5. Edge Function: `product-research`
-
-Input: `{ country, marketplaces[], category, timeframe, keyword?, forceRefresh? }`
-
-Steps:
-1. Check `trending_products` cache (fetched_at > now - 24h) — return if hit and `!forceRefresh`
-2. Parallel Apify actor runs per selected marketplace
-3. For each product, run Google Trends actor on product title (batched) to get trend_ratio
-4. Upsert into `trending_products`
-5. Return sorted by trend_ratio desc
-
-Uses existing `APIFY_API_TOKEN`. No new secrets needed for v1.
-
----
-
-## 6. UI Components (new)
-
-- `src/pages/ProductResearch.tsx` — main page
-- `src/components/product-research/FiltersBar.tsx` — country/marketplace/timeframe/category
-- `src/components/product-research/ProductCard.tsx` — trending product card with sparkline
-- `src/components/product-research/ProductDetailModal.tsx` — full trend chart + related
-- `src/components/product-research/ShortlistTab.tsx` — saved products
-- `src/hooks/useProductResearch.ts` — query + cache + shortlist mutations
-
-Sidebar: add "Product Research" entry with `Search` or `TrendingUp` icon.
-
----
-
-## 7. Phased Rollout
-
-**Phase 1 (MVP)** — Amazon India + US bestsellers via Apify, static category list, trend ratio from Apify Google Trends actor, product cards + external link, shortlist.
-
-**Phase 2** — Add Flipkart (IN), eBay, Walmart. Detail modal with full trend chart + price history.
-
-**Phase 3** — AliExpress, keyword search across marketplaces, AI-powered "why is this trending?" summary via Lovable AI Gateway, export to CSV.
-
----
-
-## 8. Open Questions (need your input before building)
-
-1. **Marketplaces priority** — Phase 1 e ki shudhu **Amazon (IN + US) + Flipkart (IN)** start korbo, naki eBay/Walmart o chai?
-2. **Trend ratio source** — Apify Google Trends actor (free-ish, slower) diye start korbo, na ki tumi later SerpAPI key add korbe (faster, paid)?
-3. **Categories** — fixed list (Electronics, Fashion, Home, Beauty, Toys, Sports, Books) na ki dynamic per marketplace?
-4. **Shortlist scope** — per-user na per-workspace shared?
-
-Confirm korle Phase 1 build shuru korbo.
+Confirm those 4 and I'll implement.
