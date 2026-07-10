@@ -101,15 +101,15 @@ export function usePersonalGoals() {
     const days = timeframeToDays[input.timeframe] ?? 30;
     const endDate = new Date(); endDate.setDate(endDate.getDate() + days);
 
-    const { data: goal, error } = await supabase.from("personal_goals").insert({
+    const { data: goal, error } = await supabase.from("personal_goals").insert([{
       workspace_id: workspaceId, user_id: user.id,
       title: input.title, goal_type: input.goal_type,
       target_value: input.target_value, timeframe: input.timeframe,
       start_date: new Date().toISOString().slice(0, 10),
       end_date: endDate.toISOString().slice(0, 10),
       baseline: input.baseline, free_hours_per_day: input.free_hours_per_day,
-      current_tasks: input.current_tasks, ai_plan: plan,
-    }).select().single();
+      current_tasks: input.current_tasks as any, ai_plan: plan as any,
+    }]).select().single();
 
     if (error || !goal) {
       toast.error("Failed to save goal", { id: "goalplan" });
