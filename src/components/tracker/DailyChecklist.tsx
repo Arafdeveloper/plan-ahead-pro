@@ -60,25 +60,69 @@ export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
   );
 }
 
-function ActionRow({ item, onToggle, onInc, onDec }: {
+function ActionRow({ item, onToggle, onInc, onDec, onLog }: {
   item: DailyActionItem; onToggle: () => void; onInc: () => void; onDec: () => void;
+  onLog: (u: { actual_minutes?: number; notes?: string; completed_count?: number }) => void;
 }) {
   const color = catColors[item.category ?? "admin"] ?? "#7c3aed";
+  const [open, setOpen] = useState(false);
+  const [mins, setMins] = useState<string>(String(item.actual_minutes || ""));
+  const [done, setDone] = useState<string>(String(item.completed_count || ""));
+  const [notes, setNotes] = useState<string>(item.notes ?? "");
+
   return (
-    <div className={`flex items-center gap-3 p-3 rounded-lg border ${item.done ? "bg-[#0d0f1a]/50 border-[#1e2240] opacity-60" : "bg-[#0d0f1a] border-[#1e2240]"}`}>
-      <Checkbox checked={item.done} onCheckedChange={onToggle} />
-      <div className="flex-1 min-w-0">
-        <div className={`text-sm ${item.done ? "line-through text-[#8b92b8]" : "text-[#c4c9e8]"}`}>{item.task_title}</div>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: `${color}20`, color }}>{item.category}</span>
-          <span className="text-xs text-[#8b92b8]">{item.est_minutes} min</span>
+    <div className={`rounded-lg border ${item.done ? "bg-[#0d0f1a]/50 border-[#1e2240] opacity-80" : "bg-[#0d0f1a] border-[#1e2240]"}`}>
+      <div className="flex items-center gap-3 p-3">
+        <Checkbox checked={item.done} onCheckedChange={onToggle} />
+        <div className="flex-1 min-w-0">
+          <div className={`text-sm ${item.done ? "line-through text-[#8b92b8]" : "text-[#c4c9e8]"}`}>{item.task_title}</div>
+          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: `${color}20`, color }}>{item.category}</span>
+            <span className="text-xs text-[#8b92b8]">Est {item.est_minutes} min</span>
+            {item.actual_minutes > 0 && <span className="text-xs text-[#16a34a]">· Logged {item.actual_minutes} min</span>}
+          </div>
         </div>
+        {item.target_count > 1 && (
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={onDec}><Minus className="h-3 w-3" /></Button>
+            <span className="text-xs text-[#c4c9e8] w-10 text-center">{item.completed_count}/{item.target_count}</span>
+            <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={onInc}><Plus className="h-3 w-3" /></Button>
+          </div>
+        )}
+        <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={() => setOpen(o => !o)}>
+          {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+        </Button>
       </div>
-      {item.target_count > 1 && (
-        <div className="flex items-center gap-1">
-          <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={onDec}><Minus className="h-3 w-3" /></Button>
-          <span className="text-xs text-[#c4c9e8] w-10 text-center">{item.completed_count}/{item.target_count}</span>
-          <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={onInc}><Plus className="h-3 w-3" /></Button>
+
+      {open && (
+        <div className="border-t border-[#1e2240] p-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[10px] uppercase text-[#8b92b8]">Actual minutes spent</label>
+              <Input type="number" min={0} value={mins} onChange={e => setMins(e.target.value)}
+                className="h-8 bg-[#111327] border-[#1e2240] text-[#c4c9e8]" placeholder="0" />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase text-[#8b92b8]">Completed count</label>
+              <Input type="number" min={0} max={item.target_count} value={done} onChange={e => setDone(e.target.value)}
+                className="h-8 bg-[#111327] border-[#1e2240] text-[#c4c9e8]" placeholder="0" />
+            </div>
+          </div>
+          <div>
+            <label className="text-[10px] uppercase text-[#8b92b8]">What did you complete?</label>
+            <Textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
+              className="bg-[#111327] border-[#1e2240] text-[#c4c9e8] text-sm"
+              placeholder="e.g. Sent 8 cold emails to SaaS founders, 2 replies…" />
+          </div>
+          <div className="flex justify-end">
+            <Button size="sm" onClick={() => onLog({
+              actual_minutes: Number(mins) || 0,
+              completed_count: done === "" ? item.completed_count : Math.max(0, Math.min(item.target_count, Number(done))),
+              notes,
+            })} style={{ background: "#7c3aed", color: "#fff" }}>
+              <Save className="h-3 w-3 mr-1" /> Save log
+            </Button>
+          </div>
         </div>
       )}
     </div>
