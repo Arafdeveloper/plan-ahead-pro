@@ -28,6 +28,7 @@ export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
   const doneCount = items.filter(i => i.done).length;
   const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
   const totalMin = items.reduce((s, i) => s + i.est_minutes, 0);
+  const actualMin = items.reduce((s, i) => s + (i.actual_minutes || 0), 0);
 
   return (
     <Card className="bg-[#111327] border-[#1e2240] p-5">
