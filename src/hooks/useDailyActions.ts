@@ -13,6 +13,7 @@ export interface DailyActionItem {
   target_count: number;
   completed_count: number;
   est_minutes: number;
+  actual_minutes: number;
   done: boolean;
   notes: string | null;
   created_at: string;

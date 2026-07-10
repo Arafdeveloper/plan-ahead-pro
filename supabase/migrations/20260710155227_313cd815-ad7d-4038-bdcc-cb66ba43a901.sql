@@ -1,0 +1,1 @@
+ALTER TABLE public.daily_action_items ADD COLUMN IF NOT EXISTS actual_minutes integer NOT NULL DEFAULT 0;
