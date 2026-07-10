@@ -1317,6 +1317,86 @@ export type Database = {
           },
         ]
       }
+      product_research_queries: {
+        Row: {
+          created_at: string
+          filters: Json
+          id: string
+          result_count: number | null
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          filters: Json
+          id?: string
+          result_count?: number | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          filters?: Json
+          id?: string
+          result_count?: number | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_research_queries_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_shortlist: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          snapshot: Json
+          trending_product_id: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          snapshot: Json
+          trending_product_id?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          snapshot?: Json
+          trending_product_id?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_shortlist_trending_product_id_fkey"
+            columns: ["trending_product_id"]
+            isOneToOne: false
+            referencedRelation: "trending_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_shortlist_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -2012,6 +2092,83 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trending_products: {
+        Row: {
+          category: string | null
+          country: string
+          created_at: string
+          currency: string | null
+          estimated_sales: number | null
+          fetched_at: string
+          id: string
+          image_url: string | null
+          marketplace: string
+          price: number | null
+          product_native_id: string | null
+          product_url: string
+          rating: number | null
+          raw: Json | null
+          review_count: number | null
+          title: string
+          trend_data: Json | null
+          trend_ratio: number | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          category?: string | null
+          country: string
+          created_at?: string
+          currency?: string | null
+          estimated_sales?: number | null
+          fetched_at?: string
+          id?: string
+          image_url?: string | null
+          marketplace: string
+          price?: number | null
+          product_native_id?: string | null
+          product_url: string
+          rating?: number | null
+          raw?: Json | null
+          review_count?: number | null
+          title: string
+          trend_data?: Json | null
+          trend_ratio?: number | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          category?: string | null
+          country?: string
+          created_at?: string
+          currency?: string | null
+          estimated_sales?: number | null
+          fetched_at?: string
+          id?: string
+          image_url?: string | null
+          marketplace?: string
+          price?: number | null
+          product_native_id?: string | null
+          product_url?: string
+          rating?: number | null
+          raw?: Json | null
+          review_count?: number | null
+          title?: string
+          trend_data?: Json | null
+          trend_ratio?: number | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trending_products_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
