@@ -1,9 +1,13 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Minus, Flame, Clock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Plus, Minus, Flame, Clock, ChevronDown, ChevronUp, Save } from "lucide-react";
 import { useDailyActions, type DailyActionItem } from "@/hooks/useDailyActions";
 import type { PersonalGoal } from "@/hooks/usePersonalGoals";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useEffect } from "react";
 
 const catColors: Record<string, string> = {
