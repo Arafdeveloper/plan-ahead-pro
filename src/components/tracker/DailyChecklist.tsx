@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Minus, Flame, Clock, ChevronDown, ChevronUp, Save } from "lucide-react";
+import { Plus, Minus, Flame, Clock, ChevronDown, ChevronUp, Save, Trash2 } from "lucide-react";
 import { useDailyActions, type DailyActionItem } from "@/hooks/useDailyActions";
 import type { PersonalGoal } from "@/hooks/usePersonalGoals";
 import { useEffect, useState } from "react";
@@ -16,7 +16,10 @@ const catColors: Record<string, string> = {
 };
 
 export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
-  const { items, toggleDone, incrementCount, logActuals, ensureTodayItems } = useDailyActions(goal.id);
+  const { items, toggleDone, incrementCount, logActuals, ensureTodayItems, addManualTask, deleteItem } = useDailyActions(goal.id);
+  const [newTitle, setNewTitle] = useState("");
+  const [newMins, setNewMins] = useState("");
+
 
   useEffect(() => {
     if (items.length === 0 && goal.ai_plan?.dailyActions?.length) {
@@ -50,20 +53,46 @@ export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
         {items.map(item => (
           <ActionRow key={item.id} item={item} onToggle={() => toggleDone(item)}
             onInc={() => incrementCount(item, 1)} onDec={() => incrementCount(item, -1)}
+            onDelete={() => deleteItem(item.id)}
             onLog={(u) => logActuals(item, u).then(() => toast.success("Logged"))} />
         ))}
         {items.length === 0 && (
-          <p className="text-sm text-[#8b92b8] text-center py-6">No actions for today. Generate a plan first.</p>
+          <p className="text-sm text-[#8b92b8] text-center py-6">No actions for today yet. Add one below.</p>
         )}
+      </div>
+
+      <div className="mt-4 pt-4 border-t border-[#1e2240] flex gap-2 items-end">
+        <div className="flex-1">
+          <label className="text-[10px] uppercase text-[#8b92b8]">Add manual task</label>
+          <Input value={newTitle} onChange={e => setNewTitle(e.target.value)}
+            placeholder="e.g. Send 10 cold DMs"
+            className="h-8 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" />
+        </div>
+        <div className="w-24">
+          <label className="text-[10px] uppercase text-[#8b92b8]">Minutes</label>
+          <Input type="number" min={0} value={newMins} onChange={e => setNewMins(e.target.value)}
+            placeholder="15" className="h-8 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" />
+        </div>
+        <Button size="sm" style={{ background: "#7c3aed", color: "#fff" }}
+          onClick={async () => {
+            if (!newTitle.trim()) { toast.error("Task title required"); return; }
+            await addManualTask(goal.workspace_id, { title: newTitle.trim(), estMinutes: Number(newMins) || 15 });
+            setNewTitle(""); setNewMins(""); toast.success("Task added");
+          }}>
+          <Plus className="h-3 w-3 mr-1" /> Add
+        </Button>
       </div>
     </Card>
   );
 }
 
-function ActionRow({ item, onToggle, onInc, onDec, onLog }: {
+
+function ActionRow({ item, onToggle, onInc, onDec, onLog, onDelete }: {
   item: DailyActionItem; onToggle: () => void; onInc: () => void; onDec: () => void;
   onLog: (u: { actual_minutes?: number; notes?: string; completed_count?: number }) => void;
+  onDelete: () => void;
 }) {
+
   const color = catColors[item.category ?? "admin"] ?? "#7c3aed";
   const [open, setOpen] = useState(false);
   const [mins, setMins] = useState<string>(String(item.actual_minutes || ""));
@@ -92,6 +121,10 @@ function ActionRow({ item, onToggle, onInc, onDec, onLog }: {
         <Button size="icon" variant="ghost" className="h-6 w-6 text-[#8b92b8]" onClick={() => setOpen(o => !o)}>
           {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </Button>
+        <Button size="icon" variant="ghost" className="h-6 w-6 text-[#e94560]" onClick={onDelete}>
+          <Trash2 className="h-3 w-3" />
+        </Button>
+
       </div>
 
       {open && (
