@@ -49,7 +49,8 @@ export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
       <div className="space-y-2">
         {items.map(item => (
           <ActionRow key={item.id} item={item} onToggle={() => toggleDone(item)}
-            onInc={() => incrementCount(item, 1)} onDec={() => incrementCount(item, -1)} />
+            onInc={() => incrementCount(item, 1)} onDec={() => incrementCount(item, -1)}
+            onLog={(u) => logActuals(item, u).then(() => toast.success("Logged"))} />
         ))}
         {items.length === 0 && (
           <p className="text-sm text-[#8b92b8] text-center py-6">No actions for today. Generate a plan first.</p>
