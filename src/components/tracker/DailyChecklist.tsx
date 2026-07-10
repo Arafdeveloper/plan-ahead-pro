@@ -38,7 +38,7 @@ export function DailyChecklist({ goal }: { goal: PersonalGoal }) {
             <Flame className="h-4 w-4 text-[#f97316]" /> Today's Actions
           </h3>
           <p className="text-xs text-[#8b92b8] mt-1">
-            {doneCount}/{items.length} done · {pct}% · <Clock className="inline h-3 w-3" /> ~{totalMin} min
+            {doneCount}/{items.length} done · {pct}% · <Clock className="inline h-3 w-3" /> {actualMin}/{totalMin} min logged
           </p>
         </div>
         <div className="w-24 h-2 rounded-full bg-[#0d0f1a] overflow-hidden">
