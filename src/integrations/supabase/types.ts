@@ -1358,6 +1358,8 @@ export type Database = {
           id: string
           notes: string | null
           snapshot: Json
+          status: string | null
+          tags: string[] | null
           trending_product_id: string | null
           user_id: string
           workspace_id: string
@@ -1367,6 +1369,8 @@ export type Database = {
           id?: string
           notes?: string | null
           snapshot: Json
+          status?: string | null
+          tags?: string[] | null
           trending_product_id?: string | null
           user_id: string
           workspace_id: string
@@ -1376,6 +1380,8 @@ export type Database = {
           id?: string
           notes?: string | null
           snapshot?: Json
+          status?: string | null
+          tags?: string[] | null
           trending_product_id?: string | null
           user_id?: string
           workspace_id?: string
