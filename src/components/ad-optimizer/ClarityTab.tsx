@@ -11,6 +11,7 @@ import {
 import { useClarityProjectId } from "@/hooks/useClarityProjectId";
 import { useClarityMetrics, summarize, type BreakdownRow, type UrlRow } from "@/hooks/useClarityMetrics";
 import { ClarityDiagnose } from "./ClarityDiagnose";
+import { ClarityCsvImport } from "./ClarityCsvImport";
 import { toast } from "sonner";
 
 export function ClarityTab() {
@@ -105,6 +106,8 @@ export function ClarityTab() {
           )}
         </CardContent>
       </Card>
+
+      <ClarityCsvImport />
 
       {apiToken && (
         <Card>
