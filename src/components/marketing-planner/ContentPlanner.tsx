@@ -70,7 +70,7 @@ export function ContentPlanner({ businessData, language = "en" }: { businessData
     setLoadingCal(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-month-plan", {
-        body: { businessData, platforms: ["facebook", "instagram", "linkedin"] },
+        body: { businessData, platforms: ["facebook", "instagram", "linkedin"], language },
       });
       if (error) throw error;
       setCalendar(data?.days ?? []);
