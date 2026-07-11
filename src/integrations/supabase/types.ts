@@ -1193,6 +1193,59 @@ export type Database = {
           },
         ]
       }
+      marketing_plans: {
+        Row: {
+          budget_allocation: Json | null
+          business_data: Json | null
+          channel_recommendations: Json | null
+          created_at: string
+          expected_roas: number | null
+          id: string
+          name: string
+          status: string
+          total_budget: number | null
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          budget_allocation?: Json | null
+          business_data?: Json | null
+          channel_recommendations?: Json | null
+          created_at?: string
+          expected_roas?: number | null
+          id?: string
+          name?: string
+          status?: string
+          total_budget?: number | null
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          budget_allocation?: Json | null
+          business_data?: Json | null
+          channel_recommendations?: Json | null
+          created_at?: string
+          expected_roas?: number | null
+          id?: string
+          name?: string
+          status?: string
+          total_budget?: number | null
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_plans_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           ad_spend: number
