@@ -244,6 +244,7 @@ export type Database = {
       checklist_progress: {
         Row: {
           channel: string
+          client_id: string | null
           completed_at: string | null
           created_at: string
           id: string
@@ -255,6 +256,7 @@ export type Database = {
         }
         Insert: {
           channel: string
+          client_id?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -266,6 +268,7 @@ export type Database = {
         }
         Update: {
           channel?: string
+          client_id?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -276,6 +279,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "checklist_progress_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "checklist_progress_workspace_id_fkey"
             columns: ["workspace_id"]
