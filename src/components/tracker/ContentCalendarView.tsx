@@ -31,29 +31,29 @@ export function ContentCalendarView({ goal }: { goal: PersonalGoal }) {
   }, [goal.id]);
 
   return (
-    <Card className="bg-[#111327] border-[#1e2240] p-5">
+    <Card className="bg-card border-border p-5">
       <div className="flex items-center gap-2 mb-4">
-        <CalIcon className="h-4 w-4 text-[#7c3aed]" />
-        <h3 className="text-[#e9d5ff] font-semibold">30-Day Content Plan</h3>
-        <span className="text-xs text-[#8b92b8]">({items.length} ideas)</span>
+        <CalIcon className="h-4 w-4 text-primary" />
+        <h3 className="text-foreground font-semibold">30-Day Content Plan</h3>
+        <span className="text-xs text-muted-foreground">({items.length} ideas)</span>
       </div>
       <div className="space-y-2 max-h-[480px] overflow-y-auto pr-2">
         {items.map(it => {
-          const color = platformColor[it.platform] ?? "#7c3aed";
+          const color = platformColor[it.platform] ?? "hsl(var(--primary))";
           return (
-            <div key={it.id} className="p-3 rounded-lg bg-[#0d0f1a] border border-[#1e2240]">
+            <div key={it.id} className="p-3 rounded-lg bg-background border border-border">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] px-1.5 py-0.5 rounded uppercase font-medium"
                   style={{ background: `${color}20`, color }}>{it.platform}</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded uppercase text-[#8b92b8] border border-[#1e2240]">{it.content_type}</span>
-                <span className="text-xs text-[#8b92b8] ml-auto">{new Date(it.scheduled_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded uppercase text-muted-foreground border border-border">{it.content_type}</span>
+                <span className="text-xs text-muted-foreground ml-auto">{new Date(it.scheduled_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
               </div>
-              <div className="text-sm text-[#c4c9e8] font-medium">{it.topic}</div>
-              {it.hook && <div className="text-xs text-[#8b92b8] mt-1 italic">"{it.hook}"</div>}
+              <div className="text-sm text-foreground font-medium">{it.topic}</div>
+              {it.hook && <div className="text-xs text-muted-foreground mt-1 italic">"{it.hook}"</div>}
             </div>
           );
         })}
-        {items.length === 0 && <p className="text-sm text-[#8b92b8] text-center py-6">No content ideas yet.</p>}
+        {items.length === 0 && <p className="text-sm text-muted-foreground text-center py-6">No content ideas yet.</p>}
       </div>
     </Card>
   );
