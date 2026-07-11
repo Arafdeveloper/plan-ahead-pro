@@ -31,6 +31,8 @@ export default function MarketingPlanner() {
           <TabsTrigger value="analyzer">1. Business Analyzer</TabsTrigger>
           <TabsTrigger value="channels">2. Channel Recommender</TabsTrigger>
           <TabsTrigger value="budget">3. Budget Allocator</TabsTrigger>
+          <TabsTrigger value="content">4. Content Planner</TabsTrigger>
+          <TabsTrigger value="checklist">5. Marketing Checklist</TabsTrigger>
         </TabsList>
 
         <TabsContent value="analyzer" className="mt-4 space-y-6">
