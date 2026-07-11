@@ -14,7 +14,7 @@ import { MARKETING_CHECKLIST, slug } from "@/lib/marketing-checklist";
 
 type Filter = "all" | "incomplete" | "complete";
 
-export function MarketingChecklist() {
+export function MarketingChecklist({ clientId }: { clientId: string | null }) {
   const { workspaceId } = useWorkspaceId();
   const { user } = useAuth();
   const [progress, setProgress] = useState<Record<string, boolean>>({});
@@ -23,41 +23,45 @@ export function MarketingChecklist() {
   const [celebrated, setCelebrated] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!workspaceId) return;
+    setProgress({});
+    setCelebrated(new Set());
+    if (!workspaceId || !clientId) return;
     (async () => {
       const { data } = await supabase
         .from("checklist_progress")
         .select("channel, item_key, is_completed")
-        .eq("workspace_id", workspaceId);
+        .eq("workspace_id", workspaceId)
+        .eq("client_id", clientId);
       const map: Record<string, boolean> = {};
       (data ?? []).forEach((r: any) => { map[`${r.channel}:${r.item_key}`] = !!r.is_completed; });
       setProgress(map);
     })();
-  }, [workspaceId]);
+  }, [workspaceId, clientId]);
 
   const toggle = async (channel: string, item: string, next: boolean) => {
-    if (!workspaceId) return;
+    if (!workspaceId || !clientId) return;
     const key = `${channel}:${slug(item)}`;
     setProgress(p => ({ ...p, [key]: next }));
     const { error } = await supabase.from("checklist_progress").upsert({
       workspace_id: workspaceId,
+      client_id: clientId,
       user_id: user?.id ?? null,
       channel,
       item_key: slug(item),
       is_completed: next,
       completed_at: next ? new Date().toISOString() : null,
-    }, { onConflict: "workspace_id,channel,item_key" });
+    }, { onConflict: "workspace_id,client_id,channel,item_key" });
     if (error) { toast.error(error.message); setProgress(p => ({ ...p, [key]: !next })); }
   };
 
   const markSectionComplete = async (section: typeof MARKETING_CHECKLIST[number]) => {
-    if (!workspaceId) return;
+    if (!workspaceId || !clientId) return;
     const rows = section.items.map(item => ({
-      workspace_id: workspaceId, user_id: user?.id ?? null,
+      workspace_id: workspaceId, client_id: clientId, user_id: user?.id ?? null,
       channel: section.key, item_key: slug(item),
       is_completed: true, completed_at: new Date().toISOString(),
     }));
-    const { error } = await supabase.from("checklist_progress").upsert(rows, { onConflict: "workspace_id,channel,item_key" });
+    const { error } = await supabase.from("checklist_progress").upsert(rows, { onConflict: "workspace_id,client_id,channel,item_key" });
     if (error) return toast.error(error.message);
     setProgress(p => {
       const next = { ...p };

@@ -244,7 +244,7 @@ export type Database = {
       checklist_progress: {
         Row: {
           channel: string
-          client_id: string | null
+          client_id: string
           completed_at: string | null
           created_at: string
           id: string
@@ -256,7 +256,7 @@ export type Database = {
         }
         Insert: {
           channel: string
-          client_id?: string | null
+          client_id: string
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -268,7 +268,7 @@ export type Database = {
         }
         Update: {
           channel?: string
-          client_id?: string | null
+          client_id?: string
           completed_at?: string | null
           created_at?: string
           id?: string
