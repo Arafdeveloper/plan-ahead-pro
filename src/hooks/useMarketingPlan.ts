@@ -78,18 +78,18 @@ export function useMarketingPlan(clientId: string | null, language: "en" | "bn" 
     setLoadingAnalysis(true);
     setBusinessData(data);
     try {
-      const { data: res, error } = await supabase.functions.invoke("analyze-business", { body: { businessData: data } });
+      const { data: res, error } = await supabase.functions.invoke("analyze-business", { body: { businessData: data, language } });
       if (error) throw error;
       setAnalysis(res?.analysis ?? null);
     } catch (e: any) {
       toast.error(e.message || "Analysis failed");
     } finally { setLoadingAnalysis(false); }
-  }, []);
+  }, [language]);
 
   const recommendChannels = useCallback(async () => {
     setLoadingChannels(true);
     try {
-      const { data: res, error } = await supabase.functions.invoke("recommend-channels", { body: { businessData } });
+      const { data: res, error } = await supabase.functions.invoke("recommend-channels", { body: { businessData, language } });
       if (error) throw error;
       const list = (res?.channels ?? []).sort((a: any, b: any) => a.priority - b.priority);
       setChannels(list);
