@@ -16,6 +16,7 @@ import {
   Share2,
   TrendingUp,
   Sparkles,
+  Rocket,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -48,6 +49,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
   { titleKey: "dashboard", url: "/admin/competitor-spy", icon: Eye, label: "Ad Spy" },
   { titleKey: "dashboard", url: "/admin/job-search", icon: Briefcase, label: "Job Search" },
   { titleKey: "dashboard", url: "/admin/product-research", icon: Sparkles, label: "Product Research" },
+  { titleKey: "dashboard", url: "/admin/marketing-planner", icon: Target, label: "Marketing Planner" },
   { titleKey: "dashboard", url: "/admin/proposals", icon: FileSignature, label: "Proposals" },
   { titleKey: "aiInsights", url: "/admin/insights", icon: Lightbulb },
   { titleKey: "team", url: "/admin/leads", icon: Users },
