@@ -4,28 +4,75 @@ import { useWorkspaceId } from "@/hooks/useWorkspaceId";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-const DRAFT_KEY = "adliq_mp_draft";
+const DRAFT_PREFIX = "adliq_mp_draft_";
 
 export type BusinessData = Record<string, any>;
 
-export function useMarketingPlan() {
+export function useMarketingPlan(clientId: string | null) {
   const { user } = useAuth();
   const { workspaceId } = useWorkspaceId();
 
-  const [businessData, setBusinessData] = useState<BusinessData>(() => {
-    try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}"); } catch { return {}; }
-  });
+  const draftKey = `${DRAFT_PREFIX}${clientId ?? "none"}`;
+
+  const [businessData, setBusinessData] = useState<BusinessData>({});
   const [analysis, setAnalysis] = useState<any>(null);
   const [channels, setChannels] = useState<any[]>([]);
   const [allocation, setAllocation] = useState<any>(null);
+  const [planId, setPlanId] = useState<string | null>(null);
 
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
   const [loadingChannels, setLoadingChannels] = useState(false);
   const [loadingAllocation, setLoadingAllocation] = useState(false);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+
+  // Load per-client state: DB plan first, then localStorage draft fallback
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setPlanId(null);
+      setAnalysis(null);
+      setChannels([]);
+      setAllocation(null);
+
+      if (!clientId || !workspaceId) {
+        try {
+          const draft = JSON.parse(localStorage.getItem(draftKey) || "{}");
+          if (alive) setBusinessData(draft);
+        } catch { if (alive) setBusinessData({}); }
+        return;
+      }
+
+      setLoadingPlan(true);
+      const { data } = await supabase
+        .from("marketing_plans")
+        .select("*")
+        .eq("client_id", clientId)
+        .eq("workspace_id", workspaceId)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!alive) return;
+
+      if (data) {
+        setPlanId(data.id);
+        setBusinessData((data.business_data as any) || {});
+        const cr: any = data.channel_recommendations;
+        setChannels(Array.isArray(cr?.channels) ? cr.channels : []);
+        setAllocation(data.budget_allocation ?? null);
+      } else {
+        try {
+          const draft = JSON.parse(localStorage.getItem(draftKey) || "{}");
+          setBusinessData(draft);
+        } catch { setBusinessData({}); }
+      }
+      setLoadingPlan(false);
+    })();
+    return () => { alive = false; };
+  }, [clientId, workspaceId, draftKey]);
 
   useEffect(() => {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(businessData));
-  }, [businessData]);
+    localStorage.setItem(draftKey, JSON.stringify(businessData));
+  }, [businessData, draftKey]);
 
   const analyzeBusiness = useCallback(async (data: BusinessData) => {
     setLoadingAnalysis(true);
@@ -70,9 +117,11 @@ export function useMarketingPlan() {
 
   const savePlan = useCallback(async (name = "Untitled Plan") => {
     if (!workspaceId || !user) { toast.error("Workspace not ready"); return; }
-    const { error } = await supabase.from("marketing_plans").insert({
+    if (!clientId) { toast.error("Select a client first"); return; }
+    const payload = {
       workspace_id: workspaceId,
       user_id: user.id,
+      client_id: clientId,
       name,
       business_data: businessData,
       channel_recommendations: { channels },
@@ -80,15 +129,22 @@ export function useMarketingPlan() {
       total_budget: Number(businessData.monthlyBudget) || 0,
       expected_roas: Number((allocation?.overallROAS || "0").toString().replace(/[^\d.]/g, "")) || 0,
       status: "draft",
-    });
-    if (error) toast.error(error.message);
-    else toast.success("Plan saved");
-  }, [workspaceId, user, businessData, channels, allocation]);
+    };
+    if (planId) {
+      const { error } = await supabase.from("marketing_plans").update(payload).eq("id", planId);
+      if (error) return toast.error(error.message);
+    } else {
+      const { data, error } = await supabase.from("marketing_plans").insert(payload).select("id").single();
+      if (error) return toast.error(error.message);
+      setPlanId(data.id);
+    }
+    toast.success("Plan saved");
+  }, [workspaceId, user, clientId, planId, businessData, channels, allocation]);
 
   return {
     businessData, setBusinessData,
     analysis, channels, allocation,
-    loadingAnalysis, loadingChannels, loadingAllocation,
+    loadingAnalysis, loadingChannels, loadingAllocation, loadingPlan,
     analyzeBusiness, recommendChannels, allocateBudget, savePlan,
   };
 }
