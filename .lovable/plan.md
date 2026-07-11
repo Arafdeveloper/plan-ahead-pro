@@ -1,67 +1,72 @@
-# Product Research Tool — Full Build Plan
+# Marketing Strategy Planner
 
-Expanding the existing `/admin/product-research` page (Phase 1 already ships Amazon + Flipkart cards) into the complete tool you described.
+New page at `/admin/marketing-planner` with 3 tabs powered by Lovable AI Gateway (openai/gpt-5.5, structured output). Follows project standards — RLS on, semantic design tokens, no hardcoded colors.
 
-## Scope changes vs. what already exists
-- Keep existing edge function `product-research`, extend it.
-- Reuse existing tables `trending_products`, `product_shortlist`, `product_research_queries`. Do NOT create `saved_products` — we already have `product_shortlist` with RLS. (Your spec disables RLS, which we won't do; multi-tenant RLS is a core project rule.)
-- Design tokens only — no hardcoded `#0d0e14` / `#7c6ff7`. We already have a dark theme + purple primary in `index.css`. DM Sans will be added as the page font.
+## Deviations from spec (need OK)
 
-## Sections & components
+1. **Route:** `/admin/marketing-planner` (all app routes live under `/admin`), not `/marketing-planner`.
+2. **AI provider:** Lovable AI Gateway (`openai/gpt-5.5`) via edge functions — not a direct Claude key. Matches project standard, no new secret.
+3. **RLS stays ON** on `marketing_plans`, scoped by `workspace_id` + `is_workspace_member()`. Disabling RLS would leak every workspace's plans across tenants.
+4. **Design tokens only** — dark bg / purple accents come from existing `index.css` tokens, not hardcoded `#0d0e14` / `#7c6ff7`. Day/Night mode keeps working. DM Sans added as page-level font class.
+5. **Export PDF / Share link** deferred to a follow-up (each is its own edge function + storage work). Save Plan ships now.
 
-1. **Filters bar** (`FiltersBar.tsx` — extend)
-   - Countries: IN, US, GB, BD, AE, SA, AU, CA, DE, FR, Global
-   - Marketplace chips: Amazon, Flipkart, eBay, Walmart, AliExpress, Daraz (Phase 1 wires Amazon + Flipkart; others show "coming soon" toast)
-   - Categories expanded to the 9 you listed
-   - Time period selector: 7d / 30d / 3m / 1y → passed as `timeRange` to Google Trends
-   - Primary "Research Trends" button
+## Sidebar
+Add "Marketing Planner" entry with `Target` icon in `AppSidebar.tsx`.
 
-2. **Trend summary cards** (`TrendSummaryCards.tsx` — new)
-   - Trending Now, Rising Fast, High Demand, Low Competition — computed from returned products (top by trend_ratio, biggest rating*reviews delta, most reviews, lowest review_count with high rating)
+## Database (one migration)
+```
+marketing_plans (
+  id, workspace_id, user_id, name,
+  business_data jsonb, channel_recommendations jsonb,
+  budget_allocation jsonb, total_budget numeric,
+  expected_roas numeric, status text default 'draft',
+  created_at, updated_at
+)
+```
+Grants + RLS: workspace-member SELECT/INSERT/UPDATE/DELETE via `is_workspace_member(workspace_id)`.
 
-3. **Google Trends chart** (`GoogleTrendsChart.tsx` — new)
-   - Recharts LineChart, multi-keyword (up to 5), color-coded, peak annotation, Trending↑/Declining↓ badge
-   - Data from Apify `emastra/google-trends-scraper` via edge function
+## Edge functions (Lovable AI Gateway, structured output)
 
-4. **Amazon Bestsellers grid** — reuse `ProductCard`, add rank badge, sparkline (Recharts mini area), opportunity score
+- `analyze-business` — input: business form → returns businessScore, maturity, strengths, weaknesses, quick wins, audience insight, 6-month outlook.
+- `recommend-channels` — input: business data → returns ranked channels (all 15 listed) with fitScore, ROAS, difficulty, pros/cons, quickStartTip.
+- `allocate-budget` — input: budget + goal + risk + selected channels → returns allocations, expected return, phaseStrategy, KPIs.
 
-5. **Flipkart grid** (India only) — same card layout
+All three: `openai/gpt-5.5`, `structuredOutputs: true`, workspace-auth check, CORS.
 
-6. **Multi-marketplace comparison table** (`MarketplaceCompareTable.tsx` — new) — fuzzy-title match across marketplaces
+## Frontend structure
 
-7. **Trend analysis chart** (`TrendAnalysisPanel.tsx` — new) — 12-mo interest, country compare (IN/US/Global), related keywords, seasonality hint, AI 3-mo prediction
-
-8. **AI Opportunity Analyzer** (`OpportunityPanel.tsx` — new)
-   - Button → calls new edge function `product-opportunities` using **Lovable AI Gateway** (`openai/gpt-5.5`), NOT Claude directly. This matches project standards and needs no new secret.
-   - Returns structured JSON (5 opportunities with demand, competition, margin, best marketplace, audience, price range, seasonality)
-
-9. **Saved Products tab** — extend existing shortlist:
-   - Add `notes`, `tags text[]`, `status` (Researching/Testing/Active/Dropped) to `product_shortlist`
-   - Inline editing on cards
-
-## Edge functions
-
-- `product-research` (extend): add `timeRange`, run Google Trends actor in parallel, return `{ products, trends, cached }`
-- `product-opportunities` (new): takes `{ products, country, category }` → Lovable AI structured output
-
-Apify calls stay server-side (never `VITE_APIFY_TOKEN` in the browser — that leaks the token).
-
-## Database migration
-Single migration adding to existing `product_shortlist`:
-```sql
-ALTER TABLE public.product_shortlist
-  ADD COLUMN IF NOT EXISTS notes text,
-  ADD COLUMN IF NOT EXISTS tags text[] DEFAULT '{}',
-  ADD COLUMN IF NOT EXISTS status text DEFAULT 'Researching';
+```
+src/pages/MarketingPlanner.tsx           tab shell + localStorage persistence
+src/hooks/useMarketingPlan.ts            state: businessData / channels / allocation / save
+src/components/marketing-planner/
+  BusinessAnalyzerWizard.tsx             4-step wizard + progress bar
+  steps/Step1BusinessInfo.tsx
+  steps/Step2Audience.tsx
+  steps/Step3Product.tsx
+  steps/Step4Goals.tsx
+  AnalysisResults.tsx                    score ring, maturity, strengths/weaknesses/wins cards
+  ChannelRecommender.tsx                 filter/sort + ranked cards, top-3 highlighted
+  ChannelCard.tsx
+  BudgetAllocator.tsx                    input panel + results
+  BudgetDonutChart.tsx                   Recharts donut
+  RoiProjectionChart.tsx                 Recharts bar (investment vs return)
+  AllocationCard.tsx                     per-channel card w/ slider rebalance
+  PhaseTimeline.tsx                      3 phase cards
+  SummaryBox.tsx
 ```
 
-## Loading UX
-Progress bar with staged labels: "Scanning Amazon…" → "Fetching Flipkart…" → "Analyzing Google Trends…" driven by the parallel Promise.all in the edge function response.
+- Wizard state auto-saves to `localStorage` (`adliq_mp_draft`).
+- Skeleton loaders during AI calls with staged message.
+- Error state with Retry button.
+- Rebalance slider: adjusting one channel proportionally rescales the others; "Recalculate" re-runs `allocate-budget`.
+- Save Plan → upsert into `marketing_plans`.
 
-## Deviations from your spec (need your OK)
-1. **No `saved_products` table / no `disable row level security`** — reuse `product_shortlist` with RLS. Disabling RLS on a multi-tenant table would expose every workspace's saves to every user.
-2. **Apify token stays server-side** in the edge function; no `VITE_APIFY_TOKEN`.
-3. **AI = Lovable AI Gateway (gpt-5.5)** instead of a direct Claude key — no new secret needed and matches project defaults. Can switch if you want.
-4. **Marketplaces beyond Amazon/Flipkart** ship as UI chips first, wired to real actors in a follow-up (each needs its own Apify actor + normalizer; doing all 6 in one pass would balloon this).
+## Design notes
+- Font: `font-[DM_Sans]` on the page root (Google Font added in `index.html`).
+- Colors via tokens (`bg-background`, `bg-card`, `text-primary`, `border-border`, `text-destructive`, `text-success`, etc.).
+- Circular score = Recharts RadialBar in primary color.
 
-Confirm those 4 and I'll implement.
+## Out of scope this pass
+Export PDF, Share Link, phase-2 iteration on AI prompts.
+
+Confirm the 5 deviations and I'll implement in one pass.
