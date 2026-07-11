@@ -23,8 +23,9 @@ export default function MarketingPlanner() {
   const { workspaceId } = useWorkspaceId();
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState<string | null>(() => localStorage.getItem(LAST_CLIENT_KEY));
+  const [language, setLanguage] = useState<"en" | "bn">(() => (localStorage.getItem(LANG_KEY) as "en" | "bn") || "en");
 
-  const mp = useMarketingPlan(clientId);
+  const mp = useMarketingPlan(clientId, language);
   const [tab, setTab] = useState("analyzer");
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
 
