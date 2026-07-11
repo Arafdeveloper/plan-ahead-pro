@@ -133,11 +133,11 @@ export default function MarketingPlanner() {
           </TabsContent>
 
           <TabsContent value="content" className="mt-4">
-            <ContentPlanner businessData={mp.businessData} />
+            <ContentPlanner key={clientId} businessData={mp.businessData} />
           </TabsContent>
 
           <TabsContent value="checklist" className="mt-4">
-            <MarketingChecklist />
+            <MarketingChecklist key={clientId} clientId={clientId} />
           </TabsContent>
         </Tabs>
       )}
