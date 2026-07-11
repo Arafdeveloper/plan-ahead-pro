@@ -22,32 +22,32 @@ export default function ProgressTracker() {
   const active = goals.find(g => g.id === activeId) ?? null;
 
   return (
-    <div className="min-h-screen bg-[#0d0f1a] text-[#c4c9e8] p-6">
+    <div className="min-h-screen bg-background text-foreground p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[#e9d5ff] flex items-center gap-2">
-              <TargetIcon className="h-6 w-6 text-[#7c3aed]" /> Personal Progress Tracker
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <TargetIcon className="h-6 w-6 text-primary" /> Personal Progress Tracker
             </h1>
-            <p className="text-sm text-[#8b92b8] mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Set a goal, get an AI-generated daily action plan, and track your progress.
             </p>
           </div>
-          <Button onClick={() => setWizardOpen(true)} style={{ background: "#7c3aed", color: "#fff", boxShadow: "0 2px 8px rgba(124,58,237,0.3)" }}>
+          <Button onClick={() => setWizardOpen(true)} className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-md">
             <Plus className="h-4 w-4 mr-1" /> New Goal
           </Button>
         </div>
 
-        {loading && <p className="text-[#8b92b8]">Loading…</p>}
+        {loading && <p className="text-muted-foreground">Loading…</p>}
 
         {!loading && goals.length === 0 && (
-          <div className="border border-dashed border-[#1e2240] rounded-xl p-12 text-center bg-[#111327]/50">
-            <TargetIcon className="h-12 w-12 text-[#7c3aed]/50 mx-auto mb-3" />
-            <h3 className="text-lg font-medium text-[#e9d5ff]">No goals yet</h3>
-            <p className="text-sm text-[#8b92b8] mt-1 mb-4">
+          <div className="border border-dashed border-border rounded-xl p-12 text-center bg-card/50">
+            <TargetIcon className="h-12 w-12 text-primary/50 mx-auto mb-3" />
+            <h3 className="text-lg font-medium text-foreground">No goals yet</h3>
+            <p className="text-sm text-muted-foreground mt-1 mb-4">
               Create your first goal — e.g. "5 new clients this month" — and let AI break it into daily actions.
             </p>
-            <Button onClick={() => setWizardOpen(true)} style={{ background: "#7c3aed", color: "#fff" }}>
+            <Button onClick={() => setWizardOpen(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
               <Plus className="h-4 w-4 mr-1" /> Create your first goal
             </Button>
           </div>
@@ -56,7 +56,7 @@ export default function ProgressTracker() {
         {goals.length > 0 && (
           <div className="grid grid-cols-12 gap-6">
             <div className="col-span-12 md:col-span-3 space-y-3">
-              <div className="text-xs uppercase text-[#8b92b8] mb-2">Your Goals</div>
+              <div className="text-xs uppercase text-muted-foreground mb-2">Your Goals</div>
               {goals.map(g => (
                 <GoalProgressCard key={g.id} goal={g} active={g.id === activeId}
                   onClick={() => setActiveId(g.id)}
@@ -67,7 +67,7 @@ export default function ProgressTracker() {
             <div className="col-span-12 md:col-span-9">
               {active && (
                 <Tabs defaultValue="today">
-                  <TabsList className="bg-[#111327] border border-[#1e2240]">
+                  <TabsList className="bg-card border border-border">
                     <TabsTrigger value="today">Today</TabsTrigger>
                     <TabsTrigger value="plan">AI Plan</TabsTrigger>
                     <TabsTrigger value="content">Content Calendar</TabsTrigger>
@@ -81,7 +81,7 @@ export default function ProgressTracker() {
                   <TabsContent value="plan" className="mt-4 space-y-4">
                     {active.ai_plan
                       ? <AiFeasibilityCard plan={active.ai_plan} />
-                      : <p className="text-sm text-[#8b92b8]">No AI plan yet.</p>}
+                      : <p className="text-sm text-muted-foreground">No AI plan yet.</p>}
                   </TabsContent>
 
                   <TabsContent value="content" className="mt-4">
