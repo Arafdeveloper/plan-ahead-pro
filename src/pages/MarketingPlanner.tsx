@@ -11,7 +11,9 @@ import { MarketingChecklist } from "@/components/marketing-planner/MarketingChec
 import { useMarketingPlan } from "@/hooks/useMarketingPlan";
 import { useWorkspaceId } from "@/hooks/useWorkspaceId";
 import { supabase } from "@/integrations/supabase/client";
-import { Target, Users } from "lucide-react";
+import { Target, Users, Languages } from "lucide-react";
+
+const LANG_KEY = "adliq_mp_lang";
 
 type Client = { id: string; name: string; color: string | null };
 
