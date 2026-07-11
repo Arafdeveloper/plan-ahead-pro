@@ -1242,6 +1242,7 @@ export type Database = {
           budget_allocation: Json | null
           business_data: Json | null
           channel_recommendations: Json | null
+          client_id: string | null
           created_at: string
           expected_roas: number | null
           id: string
@@ -1256,6 +1257,7 @@ export type Database = {
           budget_allocation?: Json | null
           business_data?: Json | null
           channel_recommendations?: Json | null
+          client_id?: string | null
           created_at?: string
           expected_roas?: number | null
           id?: string
@@ -1270,6 +1272,7 @@ export type Database = {
           budget_allocation?: Json | null
           business_data?: Json | null
           channel_recommendations?: Json | null
+          client_id?: string | null
           created_at?: string
           expected_roas?: number | null
           id?: string
@@ -1281,6 +1284,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "marketing_plans_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "marketing_plans_workspace_id_fkey"
             columns: ["workspace_id"]

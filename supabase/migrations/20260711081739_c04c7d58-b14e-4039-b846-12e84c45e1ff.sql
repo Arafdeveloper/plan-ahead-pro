@@ -1,0 +1,2 @@
+ALTER TABLE public.marketing_plans ADD COLUMN IF NOT EXISTS client_id uuid REFERENCES public.clients(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS idx_marketing_plans_client_id ON public.marketing_plans(client_id);
