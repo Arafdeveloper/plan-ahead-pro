@@ -50,6 +50,8 @@ export default function MarketingPlanner() {
     setSelectedChannels([]);
   }, [clientId]);
 
+  useEffect(() => { localStorage.setItem(LANG_KEY, language); }, [language]);
+
   const toggleSelect = (name: string) =>
     setSelectedChannels(s => s.includes(name) ? s.filter(x => x !== name) : [...s, name]);
 
