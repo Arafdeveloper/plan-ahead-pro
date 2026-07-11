@@ -4,6 +4,8 @@ import { BusinessAnalyzerWizard } from "@/components/marketing-planner/BusinessA
 import { AnalysisResults } from "@/components/marketing-planner/AnalysisResults";
 import { ChannelRecommender } from "@/components/marketing-planner/ChannelRecommender";
 import { BudgetAllocator } from "@/components/marketing-planner/BudgetAllocator";
+import { ContentPlanner } from "@/components/marketing-planner/ContentPlanner";
+import { MarketingChecklist } from "@/components/marketing-planner/MarketingChecklist";
 import { useMarketingPlan } from "@/hooks/useMarketingPlan";
 import { Target } from "lucide-react";
 
@@ -29,6 +31,8 @@ export default function MarketingPlanner() {
           <TabsTrigger value="analyzer">1. Business Analyzer</TabsTrigger>
           <TabsTrigger value="channels">2. Channel Recommender</TabsTrigger>
           <TabsTrigger value="budget">3. Budget Allocator</TabsTrigger>
+          <TabsTrigger value="content">4. Content Planner</TabsTrigger>
+          <TabsTrigger value="checklist">5. Marketing Checklist</TabsTrigger>
         </TabsList>
 
         <TabsContent value="analyzer" className="mt-4 space-y-6">
@@ -59,6 +63,14 @@ export default function MarketingPlanner() {
             onAllocate={mp.allocateBudget}
             onSave={() => mp.savePlan(mp.businessData.businessName || "Untitled Plan")}
           />
+        </TabsContent>
+
+        <TabsContent value="content" className="mt-4">
+          <ContentPlanner businessData={mp.businessData} />
+        </TabsContent>
+
+        <TabsContent value="checklist" className="mt-4">
+          <MarketingChecklist />
         </TabsContent>
       </Tabs>
     </div>
