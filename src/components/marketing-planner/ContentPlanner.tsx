@@ -19,7 +19,7 @@ function copy(text: string) {
   toast.success("Copied");
 }
 
-export function ContentPlanner({ businessData }: { businessData: any }) {
+export function ContentPlanner({ businessData, language = "en" }: { businessData: any; language?: "en" | "bn" }) {
   // Offer Generator
   const [offerInput, setOfferInput] = useState({
     product: businessData?.productName || businessData?.businessName || "",
