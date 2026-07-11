@@ -59,7 +59,7 @@ export function ContentPlanner({ businessData, language = "en" }: { businessData
     setLoadingAd(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-ad-content", {
-        body: { ...adInput, audience: businessData?.targetAudience },
+        body: { ...adInput, audience: businessData?.targetAudience, language },
       });
       if (error) throw error;
       setAdContent(data);
