@@ -113,7 +113,7 @@ export function useMarketingPlan(clientId: string | null, language: "en" | "bn" 
     } catch (e: any) {
       toast.error(e.message || "Budget allocation failed");
     } finally { setLoadingAllocation(false); }
-  }, [businessData, channels]);
+  }, [businessData, channels, language]);
 
   const savePlan = useCallback(async (name = "Untitled Plan") => {
     if (!workspaceId || !user) { toast.error("Workspace not ready"); return; }
