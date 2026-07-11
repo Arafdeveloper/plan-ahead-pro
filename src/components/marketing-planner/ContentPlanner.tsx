@@ -48,7 +48,7 @@ export function ContentPlanner({ businessData, language = "en" }: { businessData
     if (!offerInput.product) return toast.error("Enter a product/service");
     setLoadingOffers(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-offers", { body: offerInput });
+      const { data, error } = await supabase.functions.invoke("generate-offers", { body: { ...offerInput, language } });
       if (error) throw error;
       setOffers(data?.offers ?? []);
     } catch (e: any) { toast.error(e.message); } finally { setLoadingOffers(false); }
