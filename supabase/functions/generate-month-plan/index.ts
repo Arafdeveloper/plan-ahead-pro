@@ -6,9 +6,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     if (!LOVABLE_API_KEY) throw new Error("Missing LOVABLE_API_KEY");
-    const { businessData, platforms } = await req.json();
+    const { businessData, platforms, language = "en" } = await req.json();
+    const langNote = language === "bn"
+      ? "IMPORTANT: All string values (topic, hook) MUST be in natural Bengali (Bangla script). Keep enums (platform, contentType, mix) in English."
+      : "Write all string values in clear English.";
 
-    const system = `You are a social media strategist. Return STRICT JSON only.`;
+    const system = `You are a social media strategist. Return STRICT JSON only. ${langNote}`;
     const prompt = `Create a 30-day content calendar. Mix: 70% Value / 20% Promo / 10% Personal.
 Platforms: ${(platforms ?? ["facebook", "instagram", "linkedin"]).join(", ")}
 Business: ${JSON.stringify(businessData ?? {})}

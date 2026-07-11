@@ -6,9 +6,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     if (!LOVABLE_API_KEY) throw new Error("Missing LOVABLE_API_KEY");
-    const { platform, contentType, topic, tone, audience } = await req.json();
+    const { platform, contentType, topic, tone, audience, language = "en" } = await req.json();
+    const langNote = language === "bn"
+      ? "IMPORTANT: All string values (primaryText, headline, description, cta, hook, variation copies, emojiSuggestions) MUST be in natural Bengali (Bangla script). Hashtags may stay Romanized or in Bangla as appropriate. Keep variation `angle` labels in English."
+      : "Write all string values in clear English.";
 
-    const system = `You are an expert ad copywriter. Return STRICT JSON only.`;
+    const system = `You are an expert ad copywriter. Return STRICT JSON only. ${langNote}`;
     const prompt = `Write ${contentType} ad copy for ${platform}.
 Product/Topic: ${topic}
 Tone: ${tone}
