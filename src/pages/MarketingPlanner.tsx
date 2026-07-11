@@ -11,7 +11,9 @@ import { MarketingChecklist } from "@/components/marketing-planner/MarketingChec
 import { useMarketingPlan } from "@/hooks/useMarketingPlan";
 import { useWorkspaceId } from "@/hooks/useWorkspaceId";
 import { supabase } from "@/integrations/supabase/client";
-import { Target, Users } from "lucide-react";
+import { Target, Users, Languages } from "lucide-react";
+
+const LANG_KEY = "adliq_mp_lang";
 
 type Client = { id: string; name: string; color: string | null };
 
@@ -21,8 +23,9 @@ export default function MarketingPlanner() {
   const { workspaceId } = useWorkspaceId();
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState<string | null>(() => localStorage.getItem(LAST_CLIENT_KEY));
+  const [language, setLanguage] = useState<"en" | "bn">(() => (localStorage.getItem(LANG_KEY) as "en" | "bn") || "en");
 
-  const mp = useMarketingPlan(clientId);
+  const mp = useMarketingPlan(clientId, language);
   const [tab, setTab] = useState("analyzer");
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
 
@@ -46,6 +49,8 @@ export default function MarketingPlanner() {
     if (clientId) localStorage.setItem(LAST_CLIENT_KEY, clientId);
     setSelectedChannels([]);
   }, [clientId]);
+
+  useEffect(() => { localStorage.setItem(LANG_KEY, language); }, [language]);
 
   const toggleSelect = (name: string) =>
     setSelectedChannels(s => s.includes(name) ? s.filter(x => x !== name) : [...s, name]);
@@ -81,10 +86,20 @@ export default function MarketingPlanner() {
           </SelectContent>
         </Select>
         {activeClient && (
-          <span className="text-xs text-muted-foreground ml-auto">
+          <span className="text-xs text-muted-foreground ml-auto hidden md:inline">
             Editing plan for <span className="text-foreground font-medium">{activeClient.name}</span>
           </span>
         )}
+        <div className="flex items-center gap-2 ml-auto md:ml-2">
+          <Languages className="h-4 w-4 text-muted-foreground" />
+          <Select value={language} onValueChange={(v) => setLanguage(v as "en" | "bn")}>
+            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en">English</SelectItem>
+              <SelectItem value="bn">বাংলা (Bangla)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </Card>
 
       {!clientId ? (
@@ -133,7 +148,7 @@ export default function MarketingPlanner() {
           </TabsContent>
 
           <TabsContent value="content" className="mt-4">
-            <ContentPlanner key={clientId} businessData={mp.businessData} />
+            <ContentPlanner key={clientId} businessData={mp.businessData} language={language} />
           </TabsContent>
 
           <TabsContent value="checklist" className="mt-4">

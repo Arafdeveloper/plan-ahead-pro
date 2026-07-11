@@ -19,7 +19,7 @@ function copy(text: string) {
   toast.success("Copied");
 }
 
-export function ContentPlanner({ businessData }: { businessData: any }) {
+export function ContentPlanner({ businessData, language = "en" }: { businessData: any; language?: "en" | "bn" }) {
   // Offer Generator
   const [offerInput, setOfferInput] = useState({
     product: businessData?.productName || businessData?.businessName || "",
@@ -48,7 +48,7 @@ export function ContentPlanner({ businessData }: { businessData: any }) {
     if (!offerInput.product) return toast.error("Enter a product/service");
     setLoadingOffers(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-offers", { body: offerInput });
+      const { data, error } = await supabase.functions.invoke("generate-offers", { body: { ...offerInput, language } });
       if (error) throw error;
       setOffers(data?.offers ?? []);
     } catch (e: any) { toast.error(e.message); } finally { setLoadingOffers(false); }
@@ -59,7 +59,7 @@ export function ContentPlanner({ businessData }: { businessData: any }) {
     setLoadingAd(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-ad-content", {
-        body: { ...adInput, audience: businessData?.targetAudience },
+        body: { ...adInput, audience: businessData?.targetAudience, language },
       });
       if (error) throw error;
       setAdContent(data);
@@ -70,7 +70,7 @@ export function ContentPlanner({ businessData }: { businessData: any }) {
     setLoadingCal(true);
     try {
       const { data, error } = await supabase.functions.invoke("generate-month-plan", {
-        body: { businessData, platforms: ["facebook", "instagram", "linkedin"] },
+        body: { businessData, platforms: ["facebook", "instagram", "linkedin"], language },
       });
       if (error) throw error;
       setCalendar(data?.days ?? []);

@@ -6,9 +6,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     if (!LOVABLE_API_KEY) throw new Error("Missing LOVABLE_API_KEY");
-    const { product, audience, price, benefit } = await req.json();
+    const { product, audience, price, benefit, language = "en" } = await req.json();
+    const langNote = language === "bn"
+      ? "IMPORTANT: All string values (headline, structure, hook, cta, bestFor) MUST be in natural Bengali (Bangla script). Keep enums (type, conversionPotential) in English."
+      : "Write all string values in clear English.";
 
-    const system = `You are a world-class direct response copywriter (Hormozi + Cialdini). Return STRICT JSON only.`;
+    const system = `You are a world-class direct response copywriter (Hormozi + Cialdini). Return STRICT JSON only. ${langNote}`;
     const prompt = `Create 5 irresistible offer structures.
 Product: ${product}
 Audience: ${audience}

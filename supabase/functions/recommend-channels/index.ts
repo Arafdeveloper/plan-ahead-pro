@@ -6,9 +6,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     if (!LOVABLE_API_KEY) throw new Error("Missing LOVABLE_API_KEY");
-    const { businessData } = await req.json();
+    const { businessData, language = "en" } = await req.json();
+    const langNote = language === "bn"
+      ? "IMPORTANT: All string values (reasoning, expectedROAS, timeToResults, bestFor, contentType, keyMetrics, pros, cons, quickStartTip) MUST be written in natural Bengali (Bangla script). Keep channel `name`, `icon` values, and enums (Easy/Medium/Hard) in English."
+      : "Write all string values in clear English.";
 
-    const system = `You are an expert media buyer and channel strategist. Rank marketing channels for this business by priority. Return STRICT JSON only.`;
+    const system = `You are an expert media buyer and channel strategist. Rank marketing channels for this business by priority. Return STRICT JSON only. ${langNote}`;
 
     const prompt = `Business: ${JSON.stringify(businessData)}
 
