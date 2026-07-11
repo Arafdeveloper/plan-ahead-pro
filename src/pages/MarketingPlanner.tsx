@@ -4,6 +4,8 @@ import { BusinessAnalyzerWizard } from "@/components/marketing-planner/BusinessA
 import { AnalysisResults } from "@/components/marketing-planner/AnalysisResults";
 import { ChannelRecommender } from "@/components/marketing-planner/ChannelRecommender";
 import { BudgetAllocator } from "@/components/marketing-planner/BudgetAllocator";
+import { ContentPlanner } from "@/components/marketing-planner/ContentPlanner";
+import { MarketingChecklist } from "@/components/marketing-planner/MarketingChecklist";
 import { useMarketingPlan } from "@/hooks/useMarketingPlan";
 import { Target } from "lucide-react";
 
