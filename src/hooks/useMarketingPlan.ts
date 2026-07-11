@@ -96,7 +96,7 @@ export function useMarketingPlan(clientId: string | null, language: "en" | "bn" 
     } catch (e: any) {
       toast.error(e.message || "Channel recommendation failed");
     } finally { setLoadingChannels(false); }
-  }, [businessData]);
+  }, [businessData, language]);
 
   const allocateBudget = useCallback(async (input: { budget: number; goal: string; risk: string; selected: string[] }) => {
     setLoadingAllocation(true);
@@ -105,7 +105,7 @@ export function useMarketingPlan(clientId: string | null, language: "en" | "bn" 
       const { data: res, error } = await supabase.functions.invoke("allocate-budget", {
         body: {
           budget: input.budget, goal: input.goal, risk: input.risk,
-          businessType: businessData.businessType, channels: input.selected, roasData,
+          businessType: businessData.businessType, channels: input.selected, roasData, language,
         },
       });
       if (error) throw error;
