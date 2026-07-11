@@ -86,10 +86,20 @@ export default function MarketingPlanner() {
           </SelectContent>
         </Select>
         {activeClient && (
-          <span className="text-xs text-muted-foreground ml-auto">
+          <span className="text-xs text-muted-foreground ml-auto hidden md:inline">
             Editing plan for <span className="text-foreground font-medium">{activeClient.name}</span>
           </span>
         )}
+        <div className="flex items-center gap-2 ml-auto md:ml-2">
+          <Languages className="h-4 w-4 text-muted-foreground" />
+          <Select value={language} onValueChange={(v) => setLanguage(v as "en" | "bn")}>
+            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en">English</SelectItem>
+              <SelectItem value="bn">বাংলা (Bangla)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </Card>
 
       {!clientId ? (
