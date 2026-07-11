@@ -64,6 +64,14 @@ export default function MarketingPlanner() {
             onSave={() => mp.savePlan(mp.businessData.businessName || "Untitled Plan")}
           />
         </TabsContent>
+
+        <TabsContent value="content" className="mt-4">
+          <ContentPlanner businessData={mp.businessData} />
+        </TabsContent>
+
+        <TabsContent value="checklist" className="mt-4">
+          <MarketingChecklist />
+        </TabsContent>
       </Tabs>
     </div>
   );
