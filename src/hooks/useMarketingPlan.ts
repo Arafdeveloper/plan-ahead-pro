@@ -8,7 +8,7 @@ const DRAFT_PREFIX = "adliq_mp_draft_";
 
 export type BusinessData = Record<string, any>;
 
-export function useMarketingPlan(clientId: string | null) {
+export function useMarketingPlan(clientId: string | null, language: "en" | "bn" = "en") {
   const { user } = useAuth();
   const { workspaceId } = useWorkspaceId();
 
