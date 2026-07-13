@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     let timezone = null;
     try {
       const q = 'SELECT customer.descriptive_name, customer.currency_code, customer.time_zone FROM customer';
-      const qRes = await fetch(`https://googleads.googleapis.com/v17/customers/${customerId}/googleAds:search`, {
+      const qRes = await fetch(`https://googleads.googleapis.com/v20/customers/${customerId}/googleAds:search`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${tokens.access_token}`,
