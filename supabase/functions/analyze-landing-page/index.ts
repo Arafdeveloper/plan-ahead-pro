@@ -130,6 +130,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const url: string = body?.url ?? '';
     const workspace_id: string = body?.workspace_id ?? '';
+    const language: 'en' | 'bn' = body?.language === 'bn' ? 'bn' : 'en';
     if (!/^https?:\/\/.+/i.test(url) || !workspace_id) {
       return new Response(JSON.stringify({ error: 'Invalid url or workspace_id' }), {
         status: 400,
@@ -187,7 +188,7 @@ Return ONLY JSON with this exact shape:
       body: JSON.stringify({
         model: 'google/gemini-3-flash-preview',
         messages: [
-          { role: 'system', content: 'You are a CRO expert. Always respond with valid minified JSON only, no markdown.' },
+          { role: 'system', content: `You are a CRO expert. Always respond with valid minified JSON only, no markdown. ${language === 'bn' ? 'IMPORTANT: All human-readable string values (verdict, headline_clarity, issues, suggestions, lcp_verdict, cls_verdict, biggest_bottleneck, title, why, fix, quick_wins, primary_cta_text) MUST be written in natural Bengali (Bangla script). Keep enum values ("critical", "warning") and numeric/boolean fields in English.' : 'Write all string values in clear English.'}` },
           { role: 'user', content: prompt },
         ],
         response_format: { type: 'json_object' },
