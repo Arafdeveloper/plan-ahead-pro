@@ -130,6 +130,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const url: string = body?.url ?? '';
     const workspace_id: string = body?.workspace_id ?? '';
+    const language: 'en' | 'bn' = body?.language === 'bn' ? 'bn' : 'en';
     if (!/^https?:\/\/.+/i.test(url) || !workspace_id) {
       return new Response(JSON.stringify({ error: 'Invalid url or workspace_id' }), {
         status: 400,
