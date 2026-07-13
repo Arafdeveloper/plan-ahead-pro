@@ -2,9 +2,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Gauge, AlertTriangle, CheckCircle, Zap, MousePointerClick, History, FileDown, FileText } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Gauge, AlertTriangle, CheckCircle, Zap, MousePointerClick, History, FileDown, FileText, Languages } from "lucide-react";
 import { useLandingPageAnalyzer, type LandingAudit } from "@/hooks/useLandingPageAnalyzer";
 import { cn } from "@/lib/utils";
+
+const LP_LANG_KEY = "adliq_lp_lang";
 
 function downloadCSV(audit: LandingAudit) {
   const r = audit.report;
