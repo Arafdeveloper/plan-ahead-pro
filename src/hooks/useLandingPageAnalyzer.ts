@@ -95,7 +95,7 @@ export function useLandingPageAnalyzer() {
       setAnalyzing(true);
       try {
         const { data, error } = await supabase.functions.invoke("analyze-landing-page", {
-          body: { url, workspace_id: workspaceId },
+          body: { url, workspace_id: workspaceId, language },
         });
         // Edge function may return a non-2xx status but still include a JSON body with `error`
         const errMsg = (error as { message?: string } | null)?.message;
