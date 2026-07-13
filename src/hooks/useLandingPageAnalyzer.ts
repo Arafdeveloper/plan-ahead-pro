@@ -83,7 +83,7 @@ export function useLandingPageAnalyzer() {
   }, []);
 
   const analyze = useCallback(
-    async (url: string) => {
+    async (url: string, language: "en" | "bn" = "en") => {
       if (!workspaceId) {
         toast.error("Workspace not ready");
         return;
