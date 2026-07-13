@@ -221,6 +221,14 @@ function MetricBar({
 export function LandingPageTab() {
   const { analyze, analyzing, current, setCurrent, history } = useLandingPageAnalyzer();
   const [url, setUrl] = useState("");
+  const [language, setLanguage] = useState<"en" | "bn">(
+    () => (localStorage.getItem(LP_LANG_KEY) as "en" | "bn") || "en",
+  );
+
+  const handleAnalyze = () => {
+    localStorage.setItem(LP_LANG_KEY, language);
+    analyze(url, language);
+  };
 
   const audit: LandingAudit | null = current ?? history[0] ?? null;
 
@@ -236,9 +244,19 @@ export function LandingPageTab() {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               disabled={analyzing}
-              onKeyDown={(e) => e.key === "Enter" && !analyzing && analyze(url)}
+              onKeyDown={(e) => e.key === "Enter" && !analyzing && handleAnalyze()}
             />
-            <Button onClick={() => analyze(url)} disabled={analyzing || !url}>
+            <Select value={language} onValueChange={(v) => setLanguage(v as "en" | "bn")}>
+              <SelectTrigger className="w-full sm:w-40">
+                <Languages className="h-4 w-4 mr-1.5" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="en">English</SelectItem>
+                <SelectItem value="bn">বাংলা (Bangla)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button onClick={handleAnalyze} disabled={analyzing || !url}>
               {analyzing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Gauge className="mr-1.5 h-4 w-4" />}
               {analyzing ? "Analyzing…" : "Analyze"}
             </Button>
@@ -250,6 +268,7 @@ export function LandingPageTab() {
           )}
         </CardContent>
       </Card>
+
 
       {history.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
