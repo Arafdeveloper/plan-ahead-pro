@@ -47,18 +47,23 @@ Deno.serve(async (req) => {
       }),
     });
     const tokens = await tokenRes.json();
-    if (!tokens.refresh_token) throw new Error(tokens.error_description || 'no_refresh_token');
+    console.log('token exchange:', { has_refresh: !!tokens.refresh_token, error: tokens.error, desc: tokens.error_description });
+    if (!tokens.refresh_token) throw new Error(tokens.error_description || tokens.error || 'no_refresh_token');
 
     // List accessible customers
-    const custRes = await fetch('https://googleads.googleapis.com/v17/customers:listAccessibleCustomers', {
+    const custRes = await fetch('https://googleads.googleapis.com/v20/customers:listAccessibleCustomers', {
       headers: {
         Authorization: `Bearer ${tokens.access_token}`,
         'developer-token': DEV_TOKEN,
       },
     });
     const custJson = await custRes.json();
+    console.log('listAccessibleCustomers status:', custRes.status, 'body:', JSON.stringify(custJson).slice(0, 500));
     const resourceNames: string[] = custJson.resourceNames || [];
-    if (resourceNames.length === 0) throw new Error('no_google_ads_accounts');
+    if (resourceNames.length === 0) {
+      const apiErr = custJson.error?.message || custJson.error?.status || 'no_google_ads_accounts';
+      throw new Error(apiErr);
+    }
     const customerId = resourceNames[0].split('/')[1];
 
     // Fetch customer details
