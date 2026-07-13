@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     };
     if (conn.login_customer_id) headers['login-customer-id'] = conn.login_customer_id;
 
-    const res = await fetch(`https://googleads.googleapis.com/v17/customers/${conn.customer_id}/googleAds:search`, {
+    const res = await fetch(`https://googleads.googleapis.com/v20/customers/${conn.customer_id}/googleAds:search`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ query: gaql, pageSize: 10000 }),
