@@ -176,7 +176,25 @@ function exportCsv(audits: CampaignAudit[]) {
 export default function AdsAuditor() {
   const { audits, total, loading, hasData, refetch } = useCampaignAudit();
   const { sync, syncing, connected } = useMetaSync(refetch);
+  const workspaceId = useWorkspaceId();
   const [selectedId, setSelectedId] = useState<string>("__all__");
+  const [toggling, setToggling] = useState(false);
+
+  const setCampaignStatus = async (status: "ACTIVE" | "PAUSED") => {
+    if (!workspaceId || selectedId === "__all__") return;
+    setToggling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
+        body: { workspace_id: workspaceId, campaign_id: selectedId, status },
+      });
+      if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
+      toast.success(status === "PAUSED" ? "Campaign paused on Meta" : "Campaign activated on Meta");
+    } catch (e) {
+      toast.error(`Failed: ${(e as Error).message}`);
+    } finally {
+      setToggling(false);
+    }
+  };
 
   const selected = useMemo(() => {
     if (selectedId === "__all__") return total;
