@@ -599,6 +599,22 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
     setDetailSignal(signal);
   };
 
+  const reorderColumnKey = (src: string, targetKey: string, side: "left" | "right") => {
+    const keys = [...columnKeys];
+    const srcIdx = keys.indexOf(src);
+    if (srcIdx < 0) return;
+    keys.splice(srcIdx, 1);
+    if (targetKey === "__end__") {
+      keys.push(src);
+    } else {
+      const tIdx = keys.indexOf(targetKey);
+      if (tIdx < 0) { keys.push(src); }
+      else keys.splice(side === "left" ? tIdx : tIdx + 1, 0, src);
+    }
+    applyColumns(keys);
+  };
+
+
   const selectBreakdown = async (opt: BreakdownOption | null) => {
     setBreakdown(opt);
     setBreakdownRows([]);
