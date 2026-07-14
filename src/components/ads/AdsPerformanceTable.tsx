@@ -922,6 +922,9 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                           />
                         </div>
                       </td>
+                      <td className="sticky z-10 bg-card px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}>
+                        <HealthScoreCell row={row} />
+                      </td>
                       {stickyColumns.map((col, i) => {
                         const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                         const metric = COLUMN_TO_METRIC[col.key];
