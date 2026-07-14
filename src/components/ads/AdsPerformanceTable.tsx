@@ -1000,6 +1000,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               <tfoot>
                 <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
                   <td className="sticky left-0 z-10 bg-muted/30 px-3 py-2.5 border-r border-border"></td>
+                  <td className="sticky z-10 bg-muted/30 px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}></td>
                   {stickyColumns.map((col, i) => {
                     const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                     return (
