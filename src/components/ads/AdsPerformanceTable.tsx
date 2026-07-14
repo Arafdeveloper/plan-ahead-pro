@@ -775,7 +775,10 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const columns = columnKeys.map(k => getColumnDef(k)).filter(Boolean) as AdColumnDef[];
   const stickyColumns = columns.filter(c => c.sticky);
   const scrollColumns = columns.filter(c => !c.sticky);
-  const tableMinWidth = PINNED_BASE_WIDTH + columns.reduce((sum, col) => sum + (col.width || 120), 0);
+  const tableMinWidth = PINNED_BASE_WIDTH
+    + stickyColumns.reduce((sum, col) => sum + (col.width || 120), 0)
+    + scrollColumns.reduce((sum, col) => sum + getWidth(col), 0)
+    + 24; // end-zone drop target
 
   const toggleSort = (key: string) => {
     if (sortKey === key) setSortAsc(!sortAsc);
