@@ -1,4 +1,4 @@
-import { useState, useMemo, Fragment } from "react";
+import { useState, useMemo, useEffect, useRef, Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { useColumnPresets } from "@/hooks/useColumnPresets";
 import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
