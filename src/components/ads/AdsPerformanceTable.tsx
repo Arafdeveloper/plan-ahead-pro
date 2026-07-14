@@ -34,6 +34,7 @@ import { computeSignal, SIGNAL_COLORS, type SignalLevel } from "@/lib/ad-signals
 import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule, type RuleMatch } from "@/lib/rule-engine";
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
+import { HealthScoreCell } from "./HealthScoreCell";
 import { useCustomMetrics } from "@/hooks/useCustomMetrics";
 import { supabase } from "@/integrations/supabase/client";
 import { useDateRange } from "@/contexts/DateRangeContext";
@@ -797,8 +798,15 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     className="h-3.5 w-3.5"
                   />
                 </th>
+                <th
+                  className="sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border"
+                  style={{ left: 40, width: 70 }}
+                  title="Overall campaign health score (0–100). Click any score for the sub-score breakdown."
+                >
+                  Score
+                </th>
                 {stickyColumns.map((col, i) => {
-                  const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                  const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                   return (
                     <th
                       key={col.key}
@@ -854,8 +862,11 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         {chevron}
                       </div>
                     </td>
+                    <td className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border" style={{ left: 40, width: 70 }}>
+                      <HealthScoreCell row={synth} />
+                    </td>
                     {stickyColumns.map((col, i) => {
-                      const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                       return (
                         <td
                           key={col.key}
@@ -911,8 +922,11 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                           />
                         </div>
                       </td>
+                      <td className="sticky z-10 bg-card px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}>
+                        <HealthScoreCell row={row} />
+                      </td>
                       {stickyColumns.map((col, i) => {
-                        const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                        const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                         const metric = COLUMN_TO_METRIC[col.key];
                         const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
@@ -976,7 +990,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               })}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length + 1} className="px-4 py-8 text-center text-muted-foreground text-sm">
+                  <td colSpan={columns.length + 2} className="px-4 py-8 text-center text-muted-foreground text-sm">
                     No campaign data available. Sync your Meta Ads to see performance.
                   </td>
                 </tr>
@@ -986,8 +1000,9 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               <tfoot>
                 <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
                   <td className="sticky left-0 z-10 bg-muted/30 px-3 py-2.5 border-r border-border"></td>
+                  <td className="sticky z-10 bg-muted/30 px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}></td>
                   {stickyColumns.map((col, i) => {
-                    const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                    const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                     return (
                       <td key={col.key} className="sticky z-10 bg-muted/30 px-3 py-2.5 border-r border-border" style={{ left: leftOffset }}>
                         {col.key === 'campaign_name' ? `${sorted.length} campaigns` : ''}
