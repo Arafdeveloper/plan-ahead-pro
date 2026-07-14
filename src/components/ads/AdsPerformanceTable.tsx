@@ -1,4 +1,4 @@
-import { useState, useMemo, Fragment } from "react";
+import { useState, useMemo, useEffect, useRef, Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { useColumnPresets } from "@/hooks/useColumnPresets";
 import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
@@ -492,10 +492,128 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [campaignFilter, setCampaignFilter] = useState<{ id: string; name: string } | null>(null);
   const [adsetFilter, setAdsetFilter] = useState<{ id: string; name: string } | null>(null);
 
+  // Column resize + reorder state
+  const widthsStorageKey = workspaceId ? `adliq.colw.${workspaceId}` : null;
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ key: string; side: "left" | "right" } | null>(null);
+  const resizeRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    if (!widthsStorageKey) return;
+    try {
+      const raw = localStorage.getItem(widthsStorageKey);
+      if (raw) setColumnWidths(JSON.parse(raw));
+    } catch {}
+  }, [widthsStorageKey]);
+
+  const persistWidths = (next: Record<string, number>) => {
+    setColumnWidths(next);
+    if (widthsStorageKey) {
+      try { localStorage.setItem(widthsStorageKey, JSON.stringify(next)); } catch {}
+    }
+  };
+
+  const getWidth = (col: AdColumnDef) => columnWidths[col.key] ?? col.width ?? 120;
+
+  const onResizeMouseDown = (col: AdColumnDef, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizeRef.current = { key: col.key, startX: e.clientX, startWidth: getWidth(col) };
+    const onMove = (ev: MouseEvent) => {
+      const r = resizeRef.current;
+      if (!r) return;
+      const delta = ev.clientX - r.startX;
+      const w = Math.max(60, Math.min(600, r.startWidth + delta));
+      setColumnWidths(prev => ({ ...prev, [r.key]: w }));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      const r = resizeRef.current;
+      resizeRef.current = null;
+      if (r && widthsStorageKey) {
+        setColumnWidths(prev => {
+          try { localStorage.setItem(widthsStorageKey, JSON.stringify(prev)); } catch {}
+          return prev;
+        });
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  const onResizeDoubleClick = (col: AdColumnDef) => {
+    const next = { ...columnWidths };
+    delete next[col.key];
+    persistWidths(next);
+  };
+
+  const onHeaderDragStart = (col: AdColumnDef, e: React.DragEvent) => {
+    setDragKey(col.key);
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", col.key); } catch {}
+  };
+
+  const onHeaderDragOver = (col: AdColumnDef, e: React.DragEvent) => {
+    if (!dragKey || dragKey === col.key) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const side = e.clientX < rect.left + rect.width / 2 ? "left" : "right";
+    setDropTarget(prev => (prev?.key === col.key && prev.side === side ? prev : { key: col.key, side }));
+  };
+
+  const onHeaderDragEnd = () => {
+    setDragKey(null);
+    setDropTarget(null);
+  };
+
+  const onHeaderDrop = (col: AdColumnDef, e: React.DragEvent) => {
+    e.preventDefault();
+    const src = dragKey;
+    const target = dropTarget?.key === col.key ? dropTarget : null;
+    onHeaderDragEnd();
+    if (!src || src === col.key || !target) return;
+    reorderColumnKey(src, target.key, target.side);
+  };
+
+  const onEndZoneDragOver = (e: React.DragEvent) => {
+    if (!dragKey) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDropTarget({ key: "__end__", side: "right" });
+  };
+
+  const onEndZoneDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const src = dragKey;
+    onHeaderDragEnd();
+    if (!src) return;
+    reorderColumnKey(src, "__end__", "right");
+  };
+
+
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
   };
+
+  const reorderColumnKey = (src: string, targetKey: string, side: "left" | "right") => {
+    const keys = [...columnKeys];
+    const srcIdx = keys.indexOf(src);
+    if (srcIdx < 0) return;
+    keys.splice(srcIdx, 1);
+    if (targetKey === "__end__") {
+      keys.push(src);
+    } else {
+      const tIdx = keys.indexOf(targetKey);
+      if (tIdx < 0) { keys.push(src); }
+      else keys.splice(side === "left" ? tIdx : tIdx + 1, 0, src);
+    }
+    applyColumns(keys);
+  };
+
 
   const selectBreakdown = async (opt: BreakdownOption | null) => {
     setBreakdown(opt);
@@ -657,7 +775,10 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const columns = columnKeys.map(k => getColumnDef(k)).filter(Boolean) as AdColumnDef[];
   const stickyColumns = columns.filter(c => c.sticky);
   const scrollColumns = columns.filter(c => !c.sticky);
-  const tableMinWidth = PINNED_BASE_WIDTH + columns.reduce((sum, col) => sum + (col.width || 120), 0);
+  const tableMinWidth = PINNED_BASE_WIDTH
+    + stickyColumns.reduce((sum, col) => sum + (col.width || 120), 0)
+    + scrollColumns.reduce((sum, col) => sum + getWidth(col), 0)
+    + 24; // end-zone drop target
 
   const toggleSort = (key: string) => {
     if (sortKey === key) setSortAsc(!sortAsc);
@@ -878,19 +999,53 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     </th>
                   );
                 })}
-                {scrollColumns.map(col => (
+                {scrollColumns.map(col => {
+                  const w = getWidth(col);
+                  const isDropL = dropTarget?.key === col.key && dropTarget.side === "left";
+                  const isDropR = dropTarget?.key === col.key && dropTarget.side === "right";
+                  const isDragging = dragKey === col.key;
+                  return (
                   <th
                     key={col.key}
+                    draggable
+                    onDragStart={(e) => onHeaderDragStart(col, e)}
+                    onDragOver={(e) => onHeaderDragOver(col, e)}
+                    onDrop={(e) => onHeaderDrop(col, e)}
+                    onDragEnd={onHeaderDragEnd}
                     onClick={() => toggleSort(col.key)}
-                    className="sticky top-0 z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0"
-                    style={{ minWidth: col.width || 120 }}
+                    className={cn(
+                      "relative sticky top-0 z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0 select-none",
+                      isDragging && "opacity-50",
+                    )}
+                    style={{ width: w, minWidth: w }}
                   >
                     <span className="inline-flex items-center gap-1">
                       {col.label}
                       <ArrowUpDown className="h-3 w-3" />
                     </span>
+                    {isDropL && <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary pointer-events-none" />}
+                    {isDropR && <span className="absolute right-0 top-0 bottom-0 w-0.5 bg-primary pointer-events-none" />}
+                    <span
+                      onMouseDown={(e) => onResizeMouseDown(col, e)}
+                      onDoubleClick={() => onResizeDoubleClick(col)}
+                      onClick={(e) => e.stopPropagation()}
+                      onDragStart={(e) => e.preventDefault()}
+                      className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/60 active:bg-primary z-30"
+                      title="Drag to resize · double-click to reset"
+                    />
                   </th>
-                ))}
+                  );
+                })}
+                <th
+                  onDragOver={onEndZoneDragOver}
+                  onDrop={onEndZoneDrop}
+                  className={cn(
+                    "sticky top-0 z-20 bg-muted",
+                    dropTarget?.key === "__end__" && "border-l-2 border-primary",
+                  )}
+                  style={{ width: 24, minWidth: 24 }}
+                />
+
               </tr>
             </thead>
             <tbody>
@@ -941,11 +1096,16 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         </td>
                       );
                     })}
-                    {scrollColumns.map(col => (
-                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ minWidth: col.width || 120 }}>
+                    {scrollColumns.map(col => {
+                      const w = getWidth(col);
+                      return (
+                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ width: w, minWidth: w }}>
                         {renderCell(col, synth)}
                       </td>
-                    ))}
+                      );
+                    })}
+                    <td style={{ width: 24, minWidth: 24 }} />
+
                   </tr>
                 );
 
@@ -997,12 +1157,15 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const metric = COLUMN_TO_METRIC[col.key];
                         const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
+                        const w = getWidth(col);
                         return (
-                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ minWidth: col.width || 120 }} title={cellMatch?.tooltip}>
+                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ width: w, minWidth: w }} title={cellMatch?.tooltip}>
                             {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
                       })}
+                      <td style={{ width: 24, minWidth: 24 }} />
+
                     </tr>
 
                     {/* Breakdown rows (when a breakdown is selected) */}
@@ -1047,7 +1210,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               })}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length + 2} className="px-4 py-8 text-center text-muted-foreground text-sm">
+                  <td colSpan={columns.length + 3} className="px-4 py-8 text-center text-muted-foreground text-sm">
                     No campaign data available. Sync your Meta Ads to see performance.
                   </td>
                 </tr>
@@ -1067,8 +1230,10 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       </td>
                     );
                   })}
-                  {scrollColumns.map(col => (
-                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0" style={{ minWidth: col.width || 120 }}>
+                  {scrollColumns.map(col => {
+                    const w = getWidth(col);
+                    return (
+                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0" style={{ width: w, minWidth: w }}>
                       {col.key === 'spend' ? formatCurrency(summaryRow.spend) :
                        col.key === 'impressions' ? formatNumber(summaryRow.impressions) :
                        col.key === 'clicks' ? formatNumber(summaryRow.clicks) :
@@ -1076,7 +1241,10 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                        col.key === 'ctr' ? (summaryRow.impressions > 0 ? ((summaryRow.clicks / summaryRow.impressions) * 100).toFixed(2) + '%' : '—') :
                        ''}
                     </td>
-                  ))}
+                    );
+                  })}
+                  <td style={{ width: 24, minWidth: 24 }} />
+
                 </tr>
               </tfoot>
             )}
