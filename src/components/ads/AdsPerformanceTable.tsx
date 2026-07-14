@@ -35,6 +35,7 @@ import { evaluateRules, evaluateRuleForMetric, COLUMN_TO_METRIC, type SignalRule
 import { ColumnCustomizerSidebar } from "./ColumnCustomizerSidebar";
 import { SignalDetailPanel } from "./SignalDetailPanel";
 import { HealthScoreCell } from "./HealthScoreCell";
+import { computeCreativeMetrics, scoreToStars, scoreColor } from "@/lib/creative-score";
 import { useCustomMetrics } from "@/hooks/useCustomMetrics";
 import { supabase } from "@/integrations/supabase/client";
 import { useDateRange } from "@/contexts/DateRangeContext";
