@@ -283,6 +283,49 @@ function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSi
       const linkClicks = getAction(mr, 'link_click') || row.clicks;
       return lpv && linkClicks ? formatPercent((lpv / linkClicks) * 100) : "—";
     }
+    case 'hook_rate': {
+      const cm = computeCreativeMetrics(row);
+      return cm.hook_rate == null ? "—" : formatPercent(cm.hook_rate);
+    }
+    case 'hold_rate': {
+      const cm = computeCreativeMetrics(row);
+      return cm.hold_rate == null ? "—" : formatPercent(cm.hold_rate);
+    }
+    case 'purchase_rate_lpv': {
+      const cm = computeCreativeMetrics(row);
+      return cm.purchase_rate_lpv == null ? "—" : formatPercent(cm.purchase_rate_lpv);
+    }
+    case 'creative_score': {
+      const cm = computeCreativeMetrics(row);
+      if (cm.creative_score == null) return <span className="text-muted-foreground">—</span>;
+      const col = scoreColor(cm.creative_score);
+      const stars = "★".repeat(cm.stars) + "☆".repeat(5 - cm.stars);
+      return (
+        <TooltipProvider delayDuration={100}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className={cn(
+                "inline-flex flex-col items-center justify-center rounded-md border px-2 py-1 cursor-help min-w-[64px]",
+                col.bg, col.border, col.text,
+              )}>
+                <span className="text-sm font-semibold tabular-nums leading-none">{cm.creative_score}<span className="text-[10px] opacity-70">/100</span></span>
+                <span className="text-[10px] leading-none mt-0.5 tracking-tighter">{stars}</span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="text-xs">
+              <div className="font-semibold mb-1">Creative Score {cm.creative_score}/100 &nbsp;{stars}</div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                <span>Hook Rate</span><span className="text-right tabular-nums">{cm.hook_rate == null ? "—" : cm.hook_rate.toFixed(1) + "%"}</span>
+                <span>Hold Rate</span><span className="text-right tabular-nums">{cm.hold_rate == null ? "—" : cm.hold_rate.toFixed(1) + "%"}</span>
+                <span>CTR (link)</span><span className="text-right tabular-nums">{cm.ctr_link == null ? "—" : cm.ctr_link.toFixed(2) + "%"}</span>
+                <span>LPV Rate</span><span className="text-right tabular-nums">{cm.lpv_rate == null ? "—" : cm.lpv_rate.toFixed(1) + "%"}</span>
+                <span>Purchase / LPV</span><span className="text-right tabular-nums">{cm.purchase_rate_lpv == null ? "—" : cm.purchase_rate_lpv.toFixed(2) + "%"}</span>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
     default:
       break;
   }
