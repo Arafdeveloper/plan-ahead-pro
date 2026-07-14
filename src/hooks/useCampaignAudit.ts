@@ -1,0 +1,87 @@
+import { useEffect, useState, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useDateRange } from "@/contexts/DateRangeContext";
+import { format, differenceInDays, subDays } from "date-fns";
+import {
+  buildCampaignAudits,
+  buildTotalAudit,
+  type CampaignAudit,
+  type RawMetaRow,
+} from "@/lib/campaign-audit";
+
+export interface CampaignAuditData {
+  audits: CampaignAudit[];
+  total: CampaignAudit | null;
+  loading: boolean;
+  hasData: boolean;
+  refetch: () => void;
+}
+
+export function useCampaignAudit(): CampaignAuditData {
+  const { from, to } = useDateRange();
+  const [audits, setAudits] = useState<CampaignAudit[]>([]);
+  const [total, setTotal] = useState<CampaignAudit | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hasData, setHasData] = useState(false);
+  const [tick, setTick] = useState(0);
+
+  const refetch = useCallback(() => setTick(t => t + 1), []);
+
+  const fromStr = format(from, "yyyy-MM-dd");
+  const toStr = format(to, "yyyy-MM-dd");
+  const days = Math.max(1, differenceInDays(to, from) + 1);
+  const prevFrom = format(subDays(from, days), "yyyy-MM-dd");
+  const prevTo = format(subDays(to, days), "yyyy-MM-dd");
+
+  useEffect(() => {
+    let cancelled = false;
+    async function run() {
+      setLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setLoading(false); return; }
+
+      const { data: members } = await supabase
+        .from("workspace_members")
+        .select("workspace_id")
+        .eq("user_id", user.id)
+        .limit(1);
+      const wsId = members?.[0]?.workspace_id;
+      if (!wsId) { setLoading(false); return; }
+
+      const [currRes, prevRes] = await Promise.all([
+        supabase
+          .from("ad_metrics")
+          .select("*")
+          .eq("workspace_id", wsId)
+          .eq("level", "campaign")
+          .gte("date", fromStr)
+          .lte("date", toStr)
+          .limit(2000),
+        supabase
+          .from("ad_metrics")
+          .select("*")
+          .eq("workspace_id", wsId)
+          .eq("level", "campaign")
+          .gte("date", prevFrom)
+          .lte("date", prevTo)
+          .limit(2000),
+      ]);
+
+      if (cancelled) return;
+      const currRows = (currRes.data ?? []) as unknown as RawMetaRow[];
+      const prevRows = (prevRes.data ?? []) as unknown as RawMetaRow[];
+
+      const built = buildCampaignAudits(currRows, prevRows);
+      const totalA = buildTotalAudit(currRows, prevRows);
+
+      setAudits(built);
+      setTotal(totalA);
+      setHasData(built.length > 0);
+      setLoading(false);
+    }
+    run();
+    return () => { cancelled = true; };
+  }, [fromStr, toStr, prevFrom, prevTo, tick]);
+
+  return { audits, total, loading, hasData, refetch };
+}
