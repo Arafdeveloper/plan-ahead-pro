@@ -50,6 +50,10 @@ interface AdsPerformanceTableProps {
   signalRules?: SignalRule[];
 }
 
+const SELECT_COLUMN_WIDTH = 40;
+const SCORE_COLUMN_WIDTH = 70;
+const PINNED_BASE_WIDTH = SELECT_COLUMN_WIDTH + SCORE_COLUMN_WIDTH;
+
 function formatCurrency(v: number): string {
   if (!v && v !== 0) return "—";
   return "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -653,6 +657,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const columns = columnKeys.map(k => getColumnDef(k)).filter(Boolean) as AdColumnDef[];
   const stickyColumns = columns.filter(c => c.sticky);
   const scrollColumns = columns.filter(c => !c.sticky);
+  const tableMinWidth = PINNED_BASE_WIDTH + columns.reduce((sum, col) => sum + (col.width || 120), 0);
 
   const toggleSort = (key: string) => {
     if (sortKey === key) setSortAsc(!sortAsc);
@@ -834,12 +839,12 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-border bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="max-h-[calc(100vh-18rem)] min-h-[220px] overflow-auto overscroll-contain">
+          <table className="min-w-full text-sm" style={{ minWidth: tableMinWidth }}>
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className="sticky left-0 z-20 bg-muted px-3 py-2.5 w-10 border-r border-border">
+                <th className="sticky left-0 top-0 z-30 bg-muted px-3 py-2.5 border-r border-border" style={{ width: SELECT_COLUMN_WIDTH, minWidth: SELECT_COLUMN_WIDTH }}>
                   <Checkbox
                     checked={sorted.length > 0 && selectedRows.size === sorted.length}
                     onCheckedChange={toggleAll}
@@ -847,23 +852,24 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                   />
                 </th>
                 <th
-                  className="sticky z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border"
-                  style={{ left: 40, width: 70 }}
+                  className="sticky top-0 z-30 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border"
+                  style={{ left: SELECT_COLUMN_WIDTH, width: SCORE_COLUMN_WIDTH, minWidth: SCORE_COLUMN_WIDTH }}
                   title="Overall campaign health score (0–100). Click any score for the sub-score breakdown."
                 >
                   Score
                 </th>
                 {stickyColumns.map((col, i) => {
-                  const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                  const colWidth = col.width || 120;
+                  const leftOffset = PINNED_BASE_WIDTH + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                   return (
                     <th
                       key={col.key}
                       onClick={() => col.format !== 'toggle' && toggleSort(col.key)}
                       className={cn(
-                        "sticky z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border",
+                        "sticky top-0 z-30 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border",
                         col.format !== 'toggle' && "cursor-pointer hover:text-foreground"
                       )}
-                      style={{ left: leftOffset, width: col.width || 120 }}
+                      style={{ left: leftOffset, width: colWidth, minWidth: colWidth }}
                     >
                       <span className="inline-flex items-center gap-1">
                         {col.label}
@@ -876,7 +882,8 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                   <th
                     key={col.key}
                     onClick={() => toggleSort(col.key)}
-                    className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0"
+                    className="sticky top-0 z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0"
+                    style={{ minWidth: col.width || 120 }}
                   >
                     <span className="inline-flex items-center gap-1">
                       {col.label}
@@ -905,21 +912,22 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                   chevron?: React.ReactNode,
                 ) => (
                   <tr key={key} className="bg-muted/20 text-xs border-b border-border/50">
-                    <td className="sticky left-0 z-10 bg-muted px-3 py-2 border-r border-border">
+                    <td className="sticky left-0 z-10 bg-muted px-3 py-2 border-r border-border" style={{ width: SELECT_COLUMN_WIDTH, minWidth: SELECT_COLUMN_WIDTH }}>
                       <div className="flex items-center gap-1" style={{ paddingLeft: depth * 12 }}>
                         {chevron}
                       </div>
                     </td>
-                    <td className="sticky z-10 bg-muted px-3 py-2 border-r border-border" style={{ left: 40, width: 70 }}>
+                    <td className="sticky z-10 bg-muted px-3 py-2 border-r border-border" style={{ left: SELECT_COLUMN_WIDTH, width: SCORE_COLUMN_WIDTH, minWidth: SCORE_COLUMN_WIDTH }}>
                       <HealthScoreCell row={synth} />
                     </td>
                     {stickyColumns.map((col, i) => {
-                      const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                      const colWidth = col.width || 120;
+                      const leftOffset = PINNED_BASE_WIDTH + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                       return (
                         <td
                           key={col.key}
                           className="sticky z-10 bg-muted px-3 py-2 border-r border-border text-muted-foreground"
-                          style={{ left: leftOffset }}
+                          style={{ left: leftOffset, width: colWidth, minWidth: colWidth }}
                         >
                           {col.key === 'campaign_name' ? (
                             <div className="flex items-center gap-2" style={{ paddingLeft: depth * 10 }}>
@@ -934,7 +942,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       );
                     })}
                     {scrollColumns.map(col => (
-                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground">
+                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ minWidth: col.width || 120 }}>
                         {renderCell(col, synth)}
                       </td>
                     ))}
@@ -952,7 +960,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         borderLeft: signal.level !== "none" ? `3px solid ${borderColor}` : undefined,
                       }}
                     >
-                      <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border">
+                      <td className="sticky left-0 z-10 bg-card px-3 py-2.5 border-r border-border" style={{ width: SELECT_COLUMN_WIDTH, minWidth: SELECT_COLUMN_WIDTH }}>
                         <div className="flex items-center gap-1">
                           {canExpand ? (
                             <button
@@ -970,16 +978,17 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                           />
                         </div>
                       </td>
-                      <td className="sticky z-10 bg-card px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}>
+                      <td className="sticky z-10 bg-card px-3 py-2.5 border-r border-border" style={{ left: SELECT_COLUMN_WIDTH, width: SCORE_COLUMN_WIDTH, minWidth: SCORE_COLUMN_WIDTH }}>
                         <HealthScoreCell row={row} />
                       </td>
                       {stickyColumns.map((col, i) => {
-                        const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                        const colWidth = col.width || 120;
+                        const leftOffset = PINNED_BASE_WIDTH + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                         const metric = COLUMN_TO_METRIC[col.key];
                         const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                         return (
-                          <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset }} title={cellMatch?.tooltip}>
+                          <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset, width: colWidth, minWidth: colWidth }} title={cellMatch?.tooltip}>
                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
@@ -989,7 +998,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
                         return (
-                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} title={cellMatch?.tooltip}>
+                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ minWidth: col.width || 120 }} title={cellMatch?.tooltip}>
                             {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
@@ -1047,18 +1056,19 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
             {summaryRow && sorted.length > 0 && (
               <tfoot>
                 <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
-                  <td className="sticky left-0 z-10 bg-muted px-3 py-2.5 border-r border-border"></td>
-                  <td className="sticky z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}></td>
+                  <td className="sticky left-0 z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ width: SELECT_COLUMN_WIDTH, minWidth: SELECT_COLUMN_WIDTH }}></td>
+                  <td className="sticky z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ left: SELECT_COLUMN_WIDTH, width: SCORE_COLUMN_WIDTH, minWidth: SCORE_COLUMN_WIDTH }}></td>
                   {stickyColumns.map((col, i) => {
-                    const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
+                    const colWidth = col.width || 120;
+                    const leftOffset = PINNED_BASE_WIDTH + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                     return (
-                      <td key={col.key} className="sticky z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ left: leftOffset }}>
+                      <td key={col.key} className="sticky z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ left: leftOffset, width: colWidth, minWidth: colWidth }}>
                         {col.key === 'campaign_name' ? `${sorted.length} campaigns` : ''}
                       </td>
                     );
                   })}
                   {scrollColumns.map(col => (
-                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0">
+                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0" style={{ minWidth: col.width || 120 }}>
                       {col.key === 'spend' ? formatCurrency(summaryRow.spend) :
                        col.key === 'impressions' ? formatNumber(summaryRow.impressions) :
                        col.key === 'clicks' ? formatNumber(summaryRow.clicks) :
