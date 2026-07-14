@@ -839,7 +839,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className="sticky left-0 z-20 bg-muted/30 px-3 py-2.5 w-10 border-r border-border">
+                <th className="sticky left-0 z-20 bg-muted px-3 py-2.5 w-10 border-r border-border">
                   <Checkbox
                     checked={sorted.length > 0 && selectedRows.size === sorted.length}
                     onCheckedChange={toggleAll}
@@ -847,7 +847,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                   />
                 </th>
                 <th
-                  className="sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border"
+                  className="sticky z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border"
                   style={{ left: 40, width: 70 }}
                   title="Overall campaign health score (0–100). Click any score for the sub-score breakdown."
                 >
@@ -860,7 +860,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       key={col.key}
                       onClick={() => col.format !== 'toggle' && toggleSort(col.key)}
                       className={cn(
-                        "sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border",
+                        "sticky z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border",
                         col.format !== 'toggle' && "cursor-pointer hover:text-foreground"
                       )}
                       style={{ left: leftOffset, width: col.width || 120 }}
@@ -905,12 +905,12 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                   chevron?: React.ReactNode,
                 ) => (
                   <tr key={key} className="bg-muted/20 text-xs border-b border-border/50">
-                    <td className="sticky left-0 z-10 bg-muted/20 px-3 py-2 border-r border-border">
+                    <td className="sticky left-0 z-10 bg-muted px-3 py-2 border-r border-border">
                       <div className="flex items-center gap-1" style={{ paddingLeft: depth * 12 }}>
                         {chevron}
                       </div>
                     </td>
-                    <td className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border" style={{ left: 40, width: 70 }}>
+                    <td className="sticky z-10 bg-muted px-3 py-2 border-r border-border" style={{ left: 40, width: 70 }}>
                       <HealthScoreCell row={synth} />
                     </td>
                     {stickyColumns.map((col, i) => {
@@ -918,7 +918,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       return (
                         <td
                           key={col.key}
-                          className="sticky z-10 bg-muted/20 px-3 py-2 border-r border-border text-muted-foreground"
+                          className="sticky z-10 bg-muted px-3 py-2 border-r border-border text-muted-foreground"
                           style={{ left: leftOffset }}
                         >
                           {col.key === 'campaign_name' ? (
@@ -1047,12 +1047,12 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
             {summaryRow && sorted.length > 0 && (
               <tfoot>
                 <tr className="border-t-2 border-border bg-muted/30 font-medium text-xs">
-                  <td className="sticky left-0 z-10 bg-muted/30 px-3 py-2.5 border-r border-border"></td>
-                  <td className="sticky z-10 bg-muted/30 px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}></td>
+                  <td className="sticky left-0 z-10 bg-muted px-3 py-2.5 border-r border-border"></td>
+                  <td className="sticky z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ left: 40, width: 70 }}></td>
                   {stickyColumns.map((col, i) => {
                     const leftOffset = 110 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                     return (
-                      <td key={col.key} className="sticky z-10 bg-muted/30 px-3 py-2.5 border-r border-border" style={{ left: leftOffset }}>
+                      <td key={col.key} className="sticky z-10 bg-muted px-3 py-2.5 border-r border-border" style={{ left: leftOffset }}>
                         {col.key === 'campaign_name' ? `${sorted.length} campaigns` : ''}
                       </td>
                     );
