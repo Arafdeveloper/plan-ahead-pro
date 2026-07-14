@@ -1157,12 +1157,15 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const metric = COLUMN_TO_METRIC[col.key];
                         const cellMatch = metric && cellColorRules.length ? evaluateRuleForMetric(row, cellColorRules, metric) : null;
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "";
+                        const w = getWidth(col);
                         return (
-                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ minWidth: col.width || 120 }} title={cellMatch?.tooltip}>
+                          <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ width: w, minWidth: w }} title={cellMatch?.tooltip}>
                             {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
                           </td>
                         );
                       })}
+                      <td style={{ width: 24, minWidth: 24 }} />
+
                     </tr>
 
                     {/* Breakdown rows (when a breakdown is selected) */}
