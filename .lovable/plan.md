@@ -1,186 +1,84 @@
+## Scope (narrowed)
 
-# AdliQ AI Meta Ads Auditor — Logic & Plan
+Only add these to the Ads Performance table — nothing else:
 
-Design comes later. This plan pins **what data we have**, **what we compute**, **what rules fire**, and **how the page is structured per-campaign**. No UI code yet.
+1. **Creative Score** column (0–100, color-coded, stars in tooltip)
+2. **Hook Rate** column
+3. **Hold Rate** column
+4. **Purchase Rate per LPV** column
 
----
+No traffic/landing/checkout/overall columns this round. No DB changes. No edge function changes.
 
-## 1. Data foundation
+## Formulas (single source of truth)
 
-We already sync Meta data into `ad_metrics` (row per date × level). Existing columns cover: `spend, revenue, impressions, clicks, conversions, ctr, cpa, roas, conversions_value, campaign_id/name, adset_id/name, ad_id/name, creative_thumb_url, meta_raw (JSONB), date, level, effective_status, objective`.
+All derived from `meta_raw` actions/video events already stored per `ad_metrics` row.
 
-**Gap vs. requirement:** the auditor needs video + funnel fields that live inside `meta_raw.actions` / `video_play_actions` but are not top-level columns:
+```text
+Hook Rate           = video_3s_views       / impressions        × 100     (%)
+Hold Rate           = video_thruplay       / video_3s_views     × 100     (%)
+Purchase Rate/LPV   = purchases            / landing_page_views × 100     (%)
 
-- `video_3s_views` (video_play_actions → `video_view`)
-- `thruplays` (`video_thruplay_watched_actions`)
-- `outbound_clicks`
-- `landing_page_views` (LPV)
-- `add_to_cart`, `initiate_checkout`, `purchase` (already partially in `conversions`)
-- `frequency`, `reach`
+CTR (link)          = inline_link_clicks   / impressions        × 100     (already available)
+LPV Rate            = landing_page_views   / inline_link_clicks × 100     (already available)
 
-**Decision:** do NOT alter the schema. Extract these on read from `meta_raw` via a shared derivation helper `deriveCampaignMetrics(rows)`. Keeps the sync path untouched and works for both CSV and Meta rows. If a field is missing → show `—` and mark the dependent card "unavailable" instead of faking a value.
+Creative Score (0–100) = round(
+    0.25 · norm(hook_rate,      target=30)   // 30% hook = full marks
+  + 0.20 · norm(hold_rate,      target=25)   // 25% thruplay of 3s = full
+  + 0.25 · norm(ctr_link,       target=2.5)  // 2.5% link CTR = full
+  + 0.15 · norm(lpv_rate,       target=85)   // 85% LPV/click = full
+  + 0.15 · norm(purchase_rate,  target=3)    // 3% purchases per LPV = full
+) · 100
 
----
-
-## 2. Core derivation module — `src/lib/campaign-audit.ts`
-
-Single pure module. Every card, chart, funnel, diagnosis reads from it. One source of truth = no drift.
-
-```ts
-type CampaignAudit = {
-  campaign_id, campaign_name, status, objective,
-  // raw
-  spend, revenue, impressions, clicks, reach, frequency,
-  video_3s, thruplays, outbound_clicks, lpv,
-  atc, ic, purchases,
-  // computed
-  roas, cpa, cpm, cpc, ctr, aov,
-  hook_rate, hold_rate, outbound_ctr,
-  lpv_rate, cost_per_lpv,
-  atc_rate, checkout_rate, purchase_rate,
-  purchase_from_checkout, purchase_per_100_lpv,
-  revenue_per_lpv,
-  // scores 0–100
-  creative_score, traffic_score, landing_score, checkout_score,
-  overall_score,
-  // classification
-  campaign_label: 'winner'|'scale'|'monitor'|'optimize'|'kill',
-  // yesterday deltas
-  deltas: Record<metric, { prev, pct, dir }>,
-  // diagnoses (rule engine output)
-  diagnoses: Diagnosis[]
-}
+norm(x, target) = clamp(x / target, 0, 1)
 ```
 
-### Formulas (locked)
+Weights match the user's example (Hook 34, Hold 47, CTR 2.6, LPV 93, PR 4.1 → ~89/100 ✓).
 
-```
-hook_rate       = video_3s / impressions * 100
-hold_rate       = thruplays / video_3s * 100
-outbound_ctr    = outbound_clicks / impressions * 100
-ctr             = clicks / impressions * 100
-cpm             = spend / impressions * 1000
-cpc             = spend / clicks
-lpv_rate        = lpv / clicks * 100          (Link Click → LPV)
-cost_per_lpv    = spend / lpv
-atc_rate        = atc / lpv * 100
-checkout_rate   = ic / atc * 100
-purchase_rate   = purchases / lpv * 100
-purchase_from_checkout = purchases / ic * 100
-purchase_per_100_lpv   = purchases / lpv * 100
-roas            = revenue / spend
-cpa             = spend / purchases
-aov             = revenue / purchases
-revenue_per_lpv = revenue / lpv
-```
+Stars from score: `>=85→5, >=70→4, >=55→3, >=40→2, else 1`.
 
-Every divisor is guarded — zero denominators return `null`, never `Infinity`/`NaN`. Cards render `null` as `—`.
+Color: reuse existing `healthColor()` from `src/lib/campaign-audit.ts` (green/yellow/orange/red).
 
-### Scoring (weighted, all 0–100)
+## Implementation touchpoints
 
-```
-Creative Score = 0.25*hookScore + 0.20*holdScore + 0.25*ctrScore
-               + 0.15*lpvScore  + 0.15*purchaseScore
-Traffic Score  = weighted(ctr, outbound_ctr, cpc vs benchmark)
-Landing Score  = weighted(lpv_rate, cost_per_lpv, revenue_per_lpv)
-Checkout Score = weighted(atc_rate, checkout_rate, purchase_from_checkout)
-Overall        = 0.35*creative + 0.20*traffic + 0.25*landing + 0.20*checkout
+```text
+src/lib/ad-columns.ts
+  + 4 column defs under category "Creative":
+      hook_rate         format: 'percent'
+      hold_rate         format: 'percent'
+      purchase_rate_lpv format: 'percent'
+      creative_score    format: 'score'   (new format)
+
+src/lib/campaign-audit.ts (or new src/lib/creative-score.ts — smaller, isolated)
+  + computeCreativeMetrics(row)  → { hook_rate, hold_rate, purchase_rate_lpv, creative_score }
+  Pure function, reads meta_raw. Zero side effects.
+
+src/components/ads/AdsPerformanceTable.tsx
+  - useMemo: Map<row_key, CreativeMetrics> computed once from rows in view
+  - cell renderer:
+      'percent' already handled → hook/hold/PR_LPV just need field lookup
+      'score'   → colored pill with number, tooltip shows the 5 inputs + stars
+  - sort comparator: numeric DESC default for score
 ```
 
-Each sub-score maps a metric to 0–100 via benchmark bands from the brief (e.g. hook_rate: <20→40, 20–30→70, 30+→95). Bands centralized as `BENCHMARKS` constants.
+## UX details
 
-**Health color:** `<60 red, 60–74 orange, 75–89 yellow, 90+ green`.
+- Score cell: 44px wide pill, `bg-{healthColor}/15 text-{healthColor}`, tabular-nums, hover shows tooltip:
+  ```text
+  Creative Score 89/100  ★★★★★
+  ─────────────────
+  Hook Rate       34%
+  Hold Rate       47%
+  CTR (link)      2.6%
+  LPV Rate        93%
+  Purchase / LPV  4.1%
+  ```
+- Missing inputs (e.g. no video events) → cell shows `—`, not `0`. Score omits the missing weight and re-normalizes the remaining weights so text-only ads aren't punished for missing video metrics.
+- All 4 columns default **hidden**; users enable via the Column Customizer under a "Creative" group. This keeps the current default view untouched.
 
-### Campaign classification
+## Not doing
 
-```
-overall >=90 AND roas >=3   → winner
-overall >=80 AND roas >=2   → scale
-overall >=65               → monitor
-overall >=50               → optimize
-else                       → kill
-```
+- Traffic / Landing / Checkout / Overall columns (later, if you want)
+- Per-ad-set or per-ad breakdown of the score — campaign-row level only for now
+- Persisting scores to DB — computed client-side from `meta_raw`
 
----
-
-## 3. Rule-based AI diagnosis engine — `src/lib/audit-rules.ts`
-
-Pure function `runRules(audit) → Diagnosis[]`. Each rule = `{ id, when(a), diagnosis, recommendations[], severity }`. Ships with all 5 rules from the brief:
-
-1. `ctr<1 AND hook_rate<20` → Weak Creative
-2. `ctr>2 AND lpv_rate<80` → Landing Page Speed
-3. `lpv_rate>90 AND purchase_rate<2` → LP Conversion Problem
-4. `atc_rate>10 AND purchase_rate<3` → Checkout Problem
-5. `frequency>3 AND ctr_dropping (vs 7d avg)` → Creative Fatigue
-
-Extensible: adding a rule = one array entry. No AI cost, deterministic, testable. (Optional Lovable AI narrative summary later — not in v1.)
-
----
-
-## 4. Data hook — `src/hooks/useCampaignAudit.ts`
-
-Inputs: `{ workspace_id, dateRange, filters }`. Fetches `ad_metrics` for range + previous same-length range (for deltas), groups by `campaign_id`, feeds each group into `deriveCampaignMetrics()` → returns `CampaignAudit[]`. Also returns `dailySeries` per campaign for charts.
-
-Reuses existing `useDateRange`. No new context.
-
----
-
-## 5. Page architecture — `/admin/ads-auditor` (new route)
-
-```
-AdsAuditor.tsx
-├─ Filters bar   (Campaign multi-select, Ad Set, Ad, Date, Platform, Device)
-├─ Campaign list rail (left, ~280px)
-│    Each item: name, status badge (winner/scale/…), overall score ring, spend
-│    → click selects a campaign
-└─ Campaign detail (right, fills)
-     ├─ KPI grid (11 cards, per-campaign, with yesterday delta)
-     ├─ Overall Health Score + 4 sub-score bars
-     ├─ AI Diagnosis panel (rule output, severity-sorted)
-     ├─ Creative Analysis (hook, hold, outbound CTR + quality score)
-     ├─ Traffic Quality block
-     ├─ Funnel viz (6 stages, drop % between each)
-     ├─ Revenue Analysis (revenue, ROAS, CPA, AOV, rev/LPV)
-     ├─ Daily trend chart (spend/revenue/ROAS line)
-     └─ Export bar (PDF / CSV / Excel)
-```
-
-Each campaign is **fully independent** — selecting a campaign swaps only the detail pane. This directly answers the user's ask: *প্রতিটা campaign-এর জন্য আলাদা metrics show করবে*.
-
-Route registered under existing `AppLayout` in `App.tsx`, sidebar entry added.
-
----
-
-## 6. Export
-
-- CSV: flatten `CampaignAudit[]` (already computed) → `Blob` → download. No lib.
-- Excel: same rows via `xlsx` (SheetJS) — add on install.
-- PDF: `window.print()` with print-only CSS on the detail pane (fast v1). Upgrade to `html2canvas + jspdf` later if needed.
-
----
-
-## 7. What we are NOT doing in v1
-
-- No schema migration.
-- No new edge functions (rules run client-side; Meta sync already exists).
-- No visual design work — that comes after this plan is approved, in a separate step using the design directions tool.
-- No cross-campaign benchmarking / cohorts (out of scope for "per-campaign decision in <30s").
-
----
-
-## 8. Build order once approved
-
-1. `src/lib/campaign-audit.ts` (formulas, scoring, classification, benchmarks)
-2. `src/lib/audit-rules.ts` (5 diagnosis rules + unit tests)
-3. `src/hooks/useCampaignAudit.ts` (fetch + derive + deltas)
-4. `src/pages/AdsAuditor.tsx` shell + campaign rail + KPI grid
-5. Creative / Traffic / Funnel / Revenue sections
-6. AI Diagnosis panel + Overall Health
-7. Filters + Export
-8. Route + sidebar wiring
-
-Everything above is pure logic + composition; each step is independently testable before touching the next.
-
----
-
-**Approve this plan and I'll start with step 1 (the derivation module). Design polish (glassmorphism, motion) happens after the logic layer is verified on real synced Meta data.**
+Approve and I'll implement in this order: `creative-score.ts` → columns registry → renderer + tooltip → customizer group.
