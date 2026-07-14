@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: string }[] = [
   { titleKey: "dashboard", url: "/admin", icon: LayoutDashboard },
   { titleKey: "ads", url: "/admin/ads", icon: BarChart3 },
+  { titleKey: "dashboard", url: "/admin/auditor", icon: Sparkles, label: "Ads Auditor" },
   { titleKey: "socialLeads", url: "/admin/social-leads", icon: MessageSquare },
   { titleKey: "dashboard", url: "/admin/social-media", icon: Share2, label: "Social Media" },
   { titleKey: "tasks", url: "/admin/tasks", icon: ListTodo },

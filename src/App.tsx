@@ -30,6 +30,7 @@ import NotFound from "./pages/NotFound";
 import ProgressTracker from "./pages/ProgressTracker";
 import ProductResearch from "./pages/ProductResearch";
 import MarketingPlanner from "./pages/MarketingPlanner";
+import AdsAuditor from "./pages/AdsAuditor";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="/admin" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                 <Route index element={<Index />} />
                 <Route path="ads" element={<AdsPerformance />} />
+                <Route path="auditor" element={<AdsAuditor />} />
                 <Route path="social-leads" element={<SocialLeads />} />
                 <Route path="social-media" element={<SocialMedia />} />
                 <Route path="tasks" element={<Tasks />} />
