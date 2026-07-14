@@ -24,6 +24,7 @@ export interface AdColumnDef {
     | 'time'
     | 'datetime'
     | 'duration_secs'
+    | 'score'
     | 'custom';
   actionType?: string;     // for action / action_value / cost_per_action
   metaRawKey?: string;     // key inside meta_raw
