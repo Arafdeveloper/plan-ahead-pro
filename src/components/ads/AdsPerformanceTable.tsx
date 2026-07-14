@@ -1230,8 +1230,10 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       </td>
                     );
                   })}
-                  {scrollColumns.map(col => (
-                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0" style={{ minWidth: col.width || 120 }}>
+                  {scrollColumns.map(col => {
+                    const w = getWidth(col);
+                    return (
+                    <td key={col.key} className="px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0" style={{ width: w, minWidth: w }}>
                       {col.key === 'spend' ? formatCurrency(summaryRow.spend) :
                        col.key === 'impressions' ? formatNumber(summaryRow.impressions) :
                        col.key === 'clicks' ? formatNumber(summaryRow.clicks) :
@@ -1239,7 +1241,10 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                        col.key === 'ctr' ? (summaryRow.impressions > 0 ? ((summaryRow.clicks / summaryRow.impressions) * 100).toFixed(2) + '%' : '—') :
                        ''}
                     </td>
-                  ))}
+                    );
+                  })}
+                  <td style={{ width: 24, minWidth: 24 }} />
+
                 </tr>
               </tfoot>
             )}
