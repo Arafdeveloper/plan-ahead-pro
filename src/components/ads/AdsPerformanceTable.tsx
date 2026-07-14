@@ -441,7 +441,10 @@ function getCellNumericValue(col: AdColumnDef, row: any): number {
     case 'cost_per_result': {
       const pc = getPrimaryConversion(mr, row.objective);
       return pc.count > 0 ? row.spend / pc.count : 0;
-    }
+    case 'creative_score': return computeCreativeMetrics(row).creative_score ?? 0;
+    case 'hook_rate': return computeCreativeMetrics(row).hook_rate ?? 0;
+    case 'hold_rate': return computeCreativeMetrics(row).hold_rate ?? 0;
+    case 'purchase_rate_lpv': return computeCreativeMetrics(row).purchase_rate_lpv ?? 0;
     default:
       break;
   }
