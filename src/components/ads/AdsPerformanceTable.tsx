@@ -492,6 +492,108 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
   const [campaignFilter, setCampaignFilter] = useState<{ id: string; name: string } | null>(null);
   const [adsetFilter, setAdsetFilter] = useState<{ id: string; name: string } | null>(null);
 
+  // Column resize + reorder state
+  const widthsStorageKey = workspaceId ? `adliq.colw.${workspaceId}` : null;
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ key: string; side: "left" | "right" } | null>(null);
+  const resizeRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    if (!widthsStorageKey) return;
+    try {
+      const raw = localStorage.getItem(widthsStorageKey);
+      if (raw) setColumnWidths(JSON.parse(raw));
+    } catch {}
+  }, [widthsStorageKey]);
+
+  const persistWidths = (next: Record<string, number>) => {
+    setColumnWidths(next);
+    if (widthsStorageKey) {
+      try { localStorage.setItem(widthsStorageKey, JSON.stringify(next)); } catch {}
+    }
+  };
+
+  const getWidth = (col: AdColumnDef) => columnWidths[col.key] ?? col.width ?? 120;
+
+  const onResizeMouseDown = (col: AdColumnDef, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizeRef.current = { key: col.key, startX: e.clientX, startWidth: getWidth(col) };
+    const onMove = (ev: MouseEvent) => {
+      const r = resizeRef.current;
+      if (!r) return;
+      const delta = ev.clientX - r.startX;
+      const w = Math.max(60, Math.min(600, r.startWidth + delta));
+      setColumnWidths(prev => ({ ...prev, [r.key]: w }));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      const r = resizeRef.current;
+      resizeRef.current = null;
+      if (r && widthsStorageKey) {
+        setColumnWidths(prev => {
+          try { localStorage.setItem(widthsStorageKey, JSON.stringify(prev)); } catch {}
+          return prev;
+        });
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  const onResizeDoubleClick = (col: AdColumnDef) => {
+    const next = { ...columnWidths };
+    delete next[col.key];
+    persistWidths(next);
+  };
+
+  const onHeaderDragStart = (col: AdColumnDef, e: React.DragEvent) => {
+    setDragKey(col.key);
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", col.key); } catch {}
+  };
+
+  const onHeaderDragOver = (col: AdColumnDef, e: React.DragEvent) => {
+    if (!dragKey || dragKey === col.key) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const side = e.clientX < rect.left + rect.width / 2 ? "left" : "right";
+    setDropTarget(prev => (prev?.key === col.key && prev.side === side ? prev : { key: col.key, side }));
+  };
+
+  const onHeaderDragEnd = () => {
+    setDragKey(null);
+    setDropTarget(null);
+  };
+
+  const onHeaderDrop = (col: AdColumnDef, e: React.DragEvent) => {
+    e.preventDefault();
+    const src = dragKey;
+    const target = dropTarget?.key === col.key ? dropTarget : null;
+    onHeaderDragEnd();
+    if (!src || src === col.key || !target) return;
+    reorderColumnKey(src, target.key, target.side);
+  };
+
+  const onEndZoneDragOver = (e: React.DragEvent) => {
+    if (!dragKey) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDropTarget({ key: "__end__", side: "right" });
+  };
+
+  const onEndZoneDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const src = dragKey;
+    onHeaderDragEnd();
+    if (!src) return;
+    reorderColumnKey(src, "__end__", "right");
+  };
+
+
   const handleSignalClick = (row: any, signal: any) => {
     setDetailRow(row);
     setDetailSignal(signal);
