@@ -1096,11 +1096,16 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         </td>
                       );
                     })}
-                    {scrollColumns.map(col => (
-                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ minWidth: col.width || 120 }}>
+                    {scrollColumns.map(col => {
+                      const w = getWidth(col);
+                      return (
+                      <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ width: w, minWidth: w }}>
                         {renderCell(col, synth)}
                       </td>
-                    ))}
+                      );
+                    })}
+                    <td style={{ width: 24, minWidth: 24 }} />
+
                   </tr>
                 );
 
