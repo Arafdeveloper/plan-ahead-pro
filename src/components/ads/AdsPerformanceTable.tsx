@@ -1210,7 +1210,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
               })}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length + 2} className="px-4 py-8 text-center text-muted-foreground text-sm">
+                  <td colSpan={columns.length + 3} className="px-4 py-8 text-center text-muted-foreground text-sm">
                     No campaign data available. Sync your Meta Ads to see performance.
                   </td>
                 </tr>
