@@ -798,6 +798,13 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     className="h-3.5 w-3.5"
                   />
                 </th>
+                <th
+                  className="sticky z-20 bg-muted/30 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap border-r border-border"
+                  style={{ left: 40, width: 70 }}
+                  title="Overall campaign health score (0–100). Click any score for the sub-score breakdown."
+                >
+                  Score
+                </th>
                 {stickyColumns.map((col, i) => {
                   const leftOffset = 40 + stickyColumns.slice(0, i).reduce((sum, c) => sum + (c.width || 120), 0);
                   return (
