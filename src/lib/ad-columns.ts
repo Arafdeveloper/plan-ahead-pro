@@ -24,6 +24,7 @@ export interface AdColumnDef {
     | 'time'
     | 'datetime'
     | 'duration_secs'
+    | 'score'
     | 'custom';
   actionType?: string;     // for action / action_value / cost_per_action
   metaRawKey?: string;     // key inside meta_raw
@@ -149,6 +150,13 @@ export const ALL_COLUMNS: AdColumnDef[] = [
   { key: 'video_p100', label: 'Video Plays at 100%', category: 'Video Engagement', subcategory: 'Watch %', format: 'number', metaRawKey: 'video_p100_watched_actions' },
   { key: 'video_avg_time', label: 'Video Avg. Play Time', category: 'Video Engagement', subcategory: 'Watch %', format: 'duration_secs', metaRawKey: 'video_avg_time_watched_actions' },
 
+  // -------------------------------------------------------------- Creative
+  { key: 'creative_score', label: 'Creative Score', category: 'Creative', subcategory: 'Score', format: 'score', width: 110 },
+  { key: 'hook_rate', label: 'Hook Rate (3s / Impr.)', category: 'Creative', subcategory: 'Video', format: 'percent' },
+  { key: 'hold_rate', label: 'Hold Rate (ThruPlay / 3s)', category: 'Creative', subcategory: 'Video', format: 'percent' },
+  { key: 'purchase_rate_lpv', label: 'Purchase Rate / LPV', category: 'Creative', subcategory: 'Funnel', format: 'percent' },
+
+
   // -------------------------------------------------------------- Awareness
   { key: 'aw_reach', label: 'Reach', category: 'Awareness', subcategory: 'Reach & Frequency', format: 'number', metaRawKey: 'reach' },
   { key: 'aw_impressions', label: 'Impressions', category: 'Awareness', subcategory: 'Reach & Frequency', format: 'number', rowKey: 'impressions' },
@@ -231,7 +239,7 @@ export function getCategories(): string[] {
 
 // Ordered category list to match Meta's sidebar.
 export const CATEGORY_ORDER = [
-  'Performance', 'Clicks', 'Engagement', 'Video Engagement',
+  'Creative', 'Performance', 'Clicks', 'Engagement', 'Video Engagement',
   'Awareness', 'Conversions', 'Settings',
 ];
 
