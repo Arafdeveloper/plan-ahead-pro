@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useCampaignAudit } from "@/hooks/useCampaignAudit";
+import { useWorkspaceId } from "@/hooks/useWorkspaceId";
+import { supabase } from "@/integrations/supabase/client";
+import { PauseCircle, PlayCircle } from "lucide-react";
 import { useMetaSync } from "@/hooks/useMetaSync";
 import { runAuditRules } from "@/lib/audit-rules";
 import { formatMetric, healthColor, labelMeta, type CampaignAudit } from "@/lib/campaign-audit";
@@ -173,7 +176,25 @@ function exportCsv(audits: CampaignAudit[]) {
 export default function AdsAuditor() {
   const { audits, total, loading, hasData, refetch } = useCampaignAudit();
   const { sync, syncing, connected } = useMetaSync(refetch);
+  const workspaceId = useWorkspaceId();
   const [selectedId, setSelectedId] = useState<string>("__all__");
+  const [toggling, setToggling] = useState(false);
+
+  const setCampaignStatus = async (status: "ACTIVE" | "PAUSED") => {
+    if (!workspaceId || selectedId === "__all__") return;
+    setToggling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
+        body: { workspace_id: workspaceId, campaign_id: selectedId, status },
+      });
+      if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
+      toast.success(status === "PAUSED" ? "Campaign paused on Meta" : "Campaign activated on Meta");
+    } catch (e) {
+      toast.error(`Failed: ${(e as Error).message}`);
+    } finally {
+      setToggling(false);
+    }
+  };
 
   const selected = useMemo(() => {
     if (selectedId === "__all__") return total;
@@ -274,7 +295,19 @@ export default function AdsAuditor() {
             {/* Detail */}
             <div className="flex flex-col gap-4 min-w-0">
               {/* Health + Scores */}
-              <Section title={`${selected.campaign_name} — Health Overview`}>
+              <Section
+                title={`${selected.campaign_name} — Health Overview`}
+                right={selectedId !== "__all__" && connected ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
+                      <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("ACTIVE")}>
+                      <PlayCircle className="mr-1.5 h-3.5 w-3.5" /> Activate
+                    </Button>
+                  </div>
+                ) : undefined}
+              >
                 <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_1fr] gap-6 items-center">
                   <div className="flex items-center gap-4">
                     <ScoreRing score={selected.overall_score} />
