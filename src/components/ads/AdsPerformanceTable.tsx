@@ -999,19 +999,53 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                     </th>
                   );
                 })}
-                {scrollColumns.map(col => (
+                {scrollColumns.map(col => {
+                  const w = getWidth(col);
+                  const isDropL = dropTarget?.key === col.key && dropTarget.side === "left";
+                  const isDropR = dropTarget?.key === col.key && dropTarget.side === "right";
+                  const isDragging = dragKey === col.key;
+                  return (
                   <th
                     key={col.key}
+                    draggable
+                    onDragStart={(e) => onHeaderDragStart(col, e)}
+                    onDragOver={(e) => onHeaderDragOver(col, e)}
+                    onDrop={(e) => onHeaderDrop(col, e)}
+                    onDragEnd={onHeaderDragEnd}
                     onClick={() => toggleSort(col.key)}
-                    className="sticky top-0 z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0"
-                    style={{ minWidth: col.width || 120 }}
+                    className={cn(
+                      "relative sticky top-0 z-20 bg-muted px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap cursor-pointer hover:text-foreground border-r border-border last:border-r-0 select-none",
+                      isDragging && "opacity-50",
+                    )}
+                    style={{ width: w, minWidth: w }}
                   >
                     <span className="inline-flex items-center gap-1">
                       {col.label}
                       <ArrowUpDown className="h-3 w-3" />
                     </span>
+                    {isDropL && <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary pointer-events-none" />}
+                    {isDropR && <span className="absolute right-0 top-0 bottom-0 w-0.5 bg-primary pointer-events-none" />}
+                    <span
+                      onMouseDown={(e) => onResizeMouseDown(col, e)}
+                      onDoubleClick={() => onResizeDoubleClick(col)}
+                      onClick={(e) => e.stopPropagation()}
+                      onDragStart={(e) => e.preventDefault()}
+                      className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/60 active:bg-primary z-30"
+                      title="Drag to resize · double-click to reset"
+                    />
                   </th>
-                ))}
+                  );
+                })}
+                <th
+                  onDragOver={onEndZoneDragOver}
+                  onDrop={onEndZoneDrop}
+                  className={cn(
+                    "sticky top-0 z-20 bg-muted",
+                    dropTarget?.key === "__end__" && "border-l-2 border-primary",
+                  )}
+                  style={{ width: 24, minWidth: 24 }}
+                />
+
               </tr>
             </thead>
             <tbody>
