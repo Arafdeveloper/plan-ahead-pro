@@ -239,7 +239,7 @@ export function getCategories(): string[] {
 
 // Ordered category list to match Meta's sidebar.
 export const CATEGORY_ORDER = [
-  'Performance', 'Clicks', 'Engagement', 'Video Engagement',
+  'Creative', 'Performance', 'Clicks', 'Engagement', 'Video Engagement',
   'Awareness', 'Conversions', 'Settings',
 ];
 
