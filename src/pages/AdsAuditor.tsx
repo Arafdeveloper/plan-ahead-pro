@@ -295,7 +295,19 @@ export default function AdsAuditor() {
             {/* Detail */}
             <div className="flex flex-col gap-4 min-w-0">
               {/* Health + Scores */}
-              <Section title={`${selected.campaign_name} — Health Overview`}>
+              <Section
+                title={`${selected.campaign_name} — Health Overview`}
+                right={selectedId !== "__all__" && connected ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
+                      <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("ACTIVE")}>
+                      <PlayCircle className="mr-1.5 h-3.5 w-3.5" /> Activate
+                    </Button>
+                  </div>
+                ) : undefined}
+              >
                 <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_1fr] gap-6 items-center">
                   <div className="flex items-center gap-4">
                     <ScoreRing score={selected.overall_score} />
