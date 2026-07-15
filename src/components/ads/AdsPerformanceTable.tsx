@@ -38,6 +38,7 @@ import { HealthScoreCell } from "./HealthScoreCell";
 import { computeCreativeMetrics, scoreToStars, scoreColor } from "@/lib/creative-score";
 import { useCustomMetrics } from "@/hooks/useCustomMetrics";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useDateRange } from "@/contexts/DateRangeContext";
 import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
@@ -211,12 +212,52 @@ function SignalBadgeInline({ row, signalRules, onClick }: { row: any; signalRule
   );
 }
 
-function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void, onNameClick?: (row: any) => void): React.ReactNode {
+function AdStatusToggle({ row, workspaceId }: { row: any; workspaceId: string | null }) {
+  const initial = row.effective_status === 'ACTIVE';
+  const [checked, setChecked] = useState(initial);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => { setChecked(row.effective_status === 'ACTIVE'); }, [row.effective_status]);
+
+  const onToggle = async (next: boolean) => {
+    if (!workspaceId) { toast.error("No workspace"); return; }
+    const id = row.campaign_id || row.adset_id || row.ad_id;
+    if (!id) { toast.error("Missing ad object id"); return; }
+    const prev = checked;
+    setChecked(next);
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
+        body: { workspace_id: workspaceId, campaign_id: id, status: next ? "ACTIVE" : "PAUSED" },
+      });
+      if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
+      row.effective_status = next ? "ACTIVE" : "PAUSED";
+      toast.success(next ? "Turned on" : "Paused");
+    } catch (e: any) {
+      setChecked(prev);
+      toast.error("Failed: " + (e?.message || "unknown"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Switch
+      checked={checked}
+      disabled={loading}
+      onCheckedChange={onToggle}
+      onClick={(e) => e.stopPropagation()}
+      className="data-[state=checked]:bg-primary"
+    />
+  );
+}
+
+function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void, onNameClick?: (row: any) => void, workspaceId?: string | null): React.ReactNode {
   const mr = row.meta_raw || {};
 
   switch (col.key) {
     case 'toggle':
-      return <Switch checked={row.effective_status === 'ACTIVE'} className="data-[state=checked]:bg-primary" />;
+      return <AdStatusToggle row={row} workspaceId={workspaceId ?? null} />;
     case 'campaign_name':
       return (
         <div className="flex items-center gap-2 max-w-[260px]">
@@ -1092,7 +1133,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                               <span className="truncate" title={synth.campaign_name}>↳ {synth.campaign_name}</span>
                             </div>
                           ) : col.key === 'toggle' ? null
-                            : renderCell(col, synth)}
+                            : renderCell(col, synth, undefined, undefined, undefined, workspaceId)}
                         </td>
                       );
                     })}
@@ -1100,7 +1141,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       const w = getWidth(col);
                       return (
                       <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ width: w, minWidth: w }}>
-                        {renderCell(col, synth)}
+                        {renderCell(col, synth, undefined, undefined, undefined, workspaceId)}
                       </td>
                       );
                     })}
@@ -1149,7 +1190,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                         return (
                           <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset, width: colWidth, minWidth: colWidth }} title={cellMatch?.tooltip}>
-                           {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
+                           {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined, workspaceId)}
                           </td>
                         );
                       })}
@@ -1160,7 +1201,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const w = getWidth(col);
                         return (
                           <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ width: w, minWidth: w }} title={cellMatch?.tooltip}>
-                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
+                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined, workspaceId)}
                           </td>
                         );
                       })}
