@@ -212,12 +212,52 @@ function SignalBadgeInline({ row, signalRules, onClick }: { row: any; signalRule
   );
 }
 
-function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void, onNameClick?: (row: any) => void): React.ReactNode {
+function AdStatusToggle({ row, workspaceId }: { row: any; workspaceId: string | null }) {
+  const initial = row.effective_status === 'ACTIVE';
+  const [checked, setChecked] = useState(initial);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => { setChecked(row.effective_status === 'ACTIVE'); }, [row.effective_status]);
+
+  const onToggle = async (next: boolean) => {
+    if (!workspaceId) { toast.error("No workspace"); return; }
+    const id = row.campaign_id || row.adset_id || row.ad_id;
+    if (!id) { toast.error("Missing ad object id"); return; }
+    const prev = checked;
+    setChecked(next);
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
+        body: { workspace_id: workspaceId, campaign_id: id, status: next ? "ACTIVE" : "PAUSED" },
+      });
+      if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
+      row.effective_status = next ? "ACTIVE" : "PAUSED";
+      toast.success(next ? "Turned on" : "Paused");
+    } catch (e: any) {
+      setChecked(prev);
+      toast.error("Failed: " + (e?.message || "unknown"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Switch
+      checked={checked}
+      disabled={loading}
+      onCheckedChange={onToggle}
+      onClick={(e) => e.stopPropagation()}
+      className="data-[state=checked]:bg-primary"
+    />
+  );
+}
+
+function renderCell(col: AdColumnDef, row: any, signalRules?: SignalRule[], onSignalClick?: (row: any, signal: any) => void, onNameClick?: (row: any) => void, workspaceId?: string | null): React.ReactNode {
   const mr = row.meta_raw || {};
 
   switch (col.key) {
     case 'toggle':
-      return <Switch checked={row.effective_status === 'ACTIVE'} className="data-[state=checked]:bg-primary" />;
+      return <AdStatusToggle row={row} workspaceId={workspaceId ?? null} />;
     case 'campaign_name':
       return (
         <div className="flex items-center gap-2 max-w-[260px]">
