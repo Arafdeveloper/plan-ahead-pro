@@ -301,46 +301,38 @@ Deno.serve(async (req) => {
 
     const rows = (insightsData.data || []).map((r: any) => mapRow(r, 'campaign'))
 
-    // Fetch ad-set level insights (slim fields, chunked windows, paginated)
+    // Fetch adset + ad insights in parallel windows
     const adsetWindows = buildWindows(since, until, 3)
     const adsetRows: any[] = []
-    for (const w of adsetWindows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'adset', 100)
-      while (nextUrl) {
-        const page: any = await fetchWithRetry(nextUrl, `adset ${w.since}..${w.until}`)
-        if (page.error) { console.warn('adset error', page.error); break }
-        adsetRows.push(...(page.data || []))
-        nextUrl = page.paging?.next || null
-      }
-    }
-
-    // Fetch ad level insights — 3-day windows and limit=50 to keep payload under Meta cap
     const adWindows = buildWindows(since, until, 3)
     const adRows: any[] = []
-    for (const w of adWindows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'ad', 50)
-      while (nextUrl) {
-        const page: any = await fetchWithRetry(nextUrl, `ad ${w.since}..${w.until}`)
-        if (page.error) { console.warn('ad error', page.error); break }
-        adRows.push(...(page.data || []))
-        nextUrl = page.paging?.next || null
-      }
-    }
 
-    // Fetch creative thumbnails for ads
+    await Promise.all([
+      runPool(adsetWindows, 4, async (w) => {
+        const err = await fetchWindowPages(w, 'adset', 100, adsetRows, 'adset')
+        if (err) console.warn('adset error', err)
+      }),
+      runPool(adWindows, 4, async (w) => {
+        const err = await fetchWindowPages(w, 'ad', 50, adRows, 'ad')
+        if (err) console.warn('ad error', err)
+      }),
+    ])
+
+    // Fetch creative thumbnails for ads in parallel batches
     const adIds = Array.from(new Set(adRows.map((r: any) => r.ad_id).filter(Boolean)))
     const thumbMap: Record<string, string> = {}
-    for (let i = 0; i < adIds.length; i += 50) {
-      const batch = adIds.slice(i, i + 50)
+    const thumbBatches: string[][] = []
+    for (let i = 0; i < adIds.length; i += 50) thumbBatches.push(adIds.slice(i, i + 50))
+    await runPool(thumbBatches, 4, async (batch) => {
       const url = `https://graph.facebook.com/v21.0/?ids=${batch.join(',')}` +
         `&fields=id,creative{thumbnail_url}&access_token=${connection.access_token}`
       const res: any = await fetchWithRetry(url, 'ad-thumbs')
-      if (res.error) continue
+      if (res.error) return
       for (const id of batch) {
         const c = res[id]
         if (c?.creative?.thumbnail_url) thumbMap[id] = c.creative.thumbnail_url
       }
-    }
+    })
 
     const adsetMapped = adsetRows.map((r: any) => mapRow(r, 'adset'))
     const adMapped = adRows.map((r: any) => ({
