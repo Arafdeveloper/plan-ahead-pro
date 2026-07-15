@@ -38,6 +38,7 @@ import { HealthScoreCell } from "./HealthScoreCell";
 import { computeCreativeMetrics, scoreToStars, scoreColor } from "@/lib/creative-score";
 import { useCustomMetrics } from "@/hooks/useCustomMetrics";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useDateRange } from "@/contexts/DateRangeContext";
 import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
