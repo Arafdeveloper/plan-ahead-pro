@@ -177,20 +177,44 @@ Deno.serve(async (req) => {
       return { error: lastErr }
     }
 
-    // Paginate insights per window, then merge
+    // Run N async tasks with limited concurrency (avoid Meta rate limits).
+    const runPool = async <T,>(items: T[], limit: number, worker: (item: T) => Promise<void>) => {
+      let idx = 0
+      const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (idx < items.length) {
+          const i = idx++
+          await worker(items[i])
+        }
+      })
+      await Promise.all(runners)
+    }
+
+    const fetchWindowPages = async (
+      w: { since: string; until: string },
+      level: 'campaign' | 'adset' | 'ad',
+      limit: number,
+      sink: any[],
+      label: string,
+    ): Promise<any | null> => {
+      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, level, limit)
+      while (nextUrl) {
+        const page: any = await fetchWithRetry(nextUrl, `${label} ${w.since}..${w.until}`)
+        if (page.error) return page.error
+        sink.push(...(page.data || []))
+        nextUrl = page.paging?.next || null
+      }
+      return null
+    }
+
+    // Paginate insights per window in parallel, then merge
     const insightsRows: any[] = []
     let insightsErr: any = null
     const windows = buildWindows(since, until, 7)
-    for (const w of windows) {
-      let nextUrl: string | null = buildInsightsUrl(w.since, w.until, 'campaign')
-      while (nextUrl) {
-        const page: any = await fetchWithRetry(nextUrl, `insights ${w.since}..${w.until}`)
-        if (page.error) { insightsErr = page.error; break }
-        insightsRows.push(...(page.data || []))
-        nextUrl = page.paging?.next || null
-      }
-      if (insightsErr) break
-    }
+    await runPool(windows, 4, async (w) => {
+      if (insightsErr) return
+      const err = await fetchWindowPages(w, 'campaign', 200, insightsRows, 'insights')
+      if (err) insightsErr = err
+    })
     const insightsData = insightsErr ? { error: insightsErr } : { data: insightsRows }
 
 
