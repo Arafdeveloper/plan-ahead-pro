@@ -1133,7 +1133,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                               <span className="truncate" title={synth.campaign_name}>↳ {synth.campaign_name}</span>
                             </div>
                           ) : col.key === 'toggle' ? null
-                            : renderCell(col, synth)}
+                            : renderCell(col, synth, undefined, undefined, undefined, workspaceId)}
                         </td>
                       );
                     })}
@@ -1141,7 +1141,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                       const w = getWidth(col);
                       return (
                       <td key={col.key} className="px-3 py-2 whitespace-nowrap border-r border-border last:border-r-0 text-muted-foreground" style={{ width: w, minWidth: w }}>
-                        {renderCell(col, synth)}
+                        {renderCell(col, synth, undefined, undefined, undefined, workspaceId)}
                       </td>
                       );
                     })}
@@ -1190,7 +1190,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const cellBg = cellMatch ? cellBgClass(cellMatch.signal) : "bg-card";
                         return (
                           <td key={col.key} className={cn("sticky z-10 px-3 py-2.5 border-r border-border", cellBg)} style={{ left: leftOffset, width: colWidth, minWidth: colWidth }} title={cellMatch?.tooltip}>
-                           {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
+                           {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined, workspaceId)}
                           </td>
                         );
                       })}
@@ -1201,7 +1201,7 @@ export function AdsPerformanceTable({ data, workspaceId, signalFilter = "all", s
                         const w = getWidth(col);
                         return (
                           <td key={col.key} className={cn("px-3 py-2.5 whitespace-nowrap border-r border-border last:border-r-0", cellBg)} style={{ width: w, minWidth: w }} title={cellMatch?.tooltip}>
-                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined)}
+                            {renderCell(col, row, badgeRules, handleSignalClick, viewLevel !== "ad" ? handleNameClick : undefined, workspaceId)}
                           </td>
                         );
                       })}
