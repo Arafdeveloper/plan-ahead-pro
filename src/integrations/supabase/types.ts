@@ -241,6 +241,42 @@ export type Database = {
           },
         ]
       }
+      attendance: {
+        Row: {
+          check_in: string | null
+          check_out: string | null
+          created_at: string
+          date: string
+          id: string
+          member_id: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          check_in?: string | null
+          check_out?: string | null
+          created_at?: string
+          date?: string
+          id?: string
+          member_id: string
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          check_in?: string | null
+          check_out?: string | null
+          created_at?: string
+          date?: string
+          id?: string
+          member_id?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       checklist_progress: {
         Row: {
           channel: string
@@ -1002,6 +1038,30 @@ export type Database = {
           },
         ]
       }
+      holidays: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          name: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       insights: {
         Row: {
           action_taken: boolean
@@ -1181,6 +1241,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      leave_requests: {
+        Row: {
+          approved_by: string | null
+          created_at: string
+          end_date: string
+          id: string
+          leave_type: string
+          member_id: string
+          reason: string | null
+          start_date: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          approved_by?: string | null
+          created_at?: string
+          end_date: string
+          id?: string
+          leave_type?: string
+          member_id: string
+          reason?: string | null
+          start_date: string
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          approved_by?: string | null
+          created_at?: string
+          end_date?: string
+          id?: string
+          leave_type?: string
+          member_id?: string
+          reason?: string | null
+          start_date?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
       }
       linkedin_leads: {
         Row: {
@@ -1365,6 +1467,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      performance_metrics: {
+        Row: {
+          avg_response_minutes: number
+          calculated_at: string
+          client_rating: number
+          hours_logged: number
+          id: string
+          member_id: string
+          performance_score: number
+          period_end: string
+          period_start: string
+          tasks_completed: number
+          tasks_on_time: number
+          workspace_id: string
+        }
+        Insert: {
+          avg_response_minutes?: number
+          calculated_at?: string
+          client_rating?: number
+          hours_logged?: number
+          id?: string
+          member_id: string
+          performance_score?: number
+          period_end: string
+          period_start: string
+          tasks_completed?: number
+          tasks_on_time?: number
+          workspace_id: string
+        }
+        Update: {
+          avg_response_minutes?: number
+          calculated_at?: string
+          client_rating?: number
+          hours_logged?: number
+          id?: string
+          member_id?: string
+          performance_score?: number
+          period_end?: string
+          period_start?: string
+          tasks_completed?: number
+          tasks_on_time?: number
+          workspace_id?: string
+        }
+        Relationships: []
       }
       personal_goals: {
         Row: {
@@ -2160,6 +2307,88 @@ export type Database = {
         }
         Relationships: []
       }
+      task_activity: {
+        Row: {
+          action: string
+          actor_name: string | null
+          created_at: string
+          from_value: string | null
+          id: string
+          member_id: string | null
+          task_id: string
+          to_value: string | null
+          workspace_id: string
+        }
+        Insert: {
+          action: string
+          actor_name?: string | null
+          created_at?: string
+          from_value?: string | null
+          id?: string
+          member_id?: string | null
+          task_id: string
+          to_value?: string | null
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor_name?: string | null
+          created_at?: string
+          from_value?: string | null
+          id?: string
+          member_id?: string | null
+          task_id?: string
+          to_value?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_activity_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "team_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_comments: {
+        Row: {
+          author_name: string | null
+          comment: string
+          created_at: string
+          id: string
+          member_id: string | null
+          task_id: string
+          workspace_id: string
+        }
+        Insert: {
+          author_name?: string | null
+          comment: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          task_id: string
+          workspace_id: string
+        }
+        Update: {
+          author_name?: string | null
+          comment?: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          task_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "team_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assigned_to: string | null
@@ -2218,6 +2447,168 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      team_members: {
+        Row: {
+          assigned_clients: string[]
+          avatar_url: string | null
+          created_at: string
+          department: string | null
+          email: string
+          full_name: string
+          id: string
+          invited_user_id: string | null
+          is_active: boolean
+          joined_at: string
+          permissions: string[]
+          role: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          assigned_clients?: string[]
+          avatar_url?: string | null
+          created_at?: string
+          department?: string | null
+          email: string
+          full_name: string
+          id?: string
+          invited_user_id?: string | null
+          is_active?: boolean
+          joined_at?: string
+          permissions?: string[]
+          role?: string
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          assigned_clients?: string[]
+          avatar_url?: string | null
+          created_at?: string
+          department?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          invited_user_id?: string | null
+          is_active?: boolean
+          joined_at?: string
+          permissions?: string[]
+          role?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      team_tasks: {
+        Row: {
+          assignee_ids: string[]
+          attachments: Json
+          checklist: Json
+          client_id: string | null
+          client_rating: number | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          position: number
+          priority: string
+          status: string
+          title: string
+          type: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          assignee_ids?: string[]
+          attachments?: Json
+          checklist?: Json
+          client_id?: string | null
+          client_rating?: number | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          position?: number
+          priority?: string
+          status?: string
+          title: string
+          type?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          assignee_ids?: string[]
+          attachments?: Json
+          checklist?: Json
+          client_id?: string | null
+          client_rating?: number | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          position?: number
+          priority?: string
+          status?: string
+          title?: string
+          type?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      time_entries: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          duration_minutes: number | null
+          end_time: string | null
+          id: string
+          is_billable: boolean
+          member_id: string | null
+          notes: string | null
+          start_time: string
+          task_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          duration_minutes?: number | null
+          end_time?: string | null
+          id?: string
+          is_billable?: boolean
+          member_id?: string | null
+          notes?: string | null
+          start_time?: string
+          task_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          duration_minutes?: number | null
+          end_time?: string | null
+          id?: string
+          is_billable?: boolean
+          member_id?: string | null
+          notes?: string | null
+          start_time?: string
+          task_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
       }
       trending_products: {
         Row: {

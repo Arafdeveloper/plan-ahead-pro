@@ -31,6 +31,9 @@ import ProgressTracker from "./pages/ProgressTracker";
 import ProductResearch from "./pages/ProductResearch";
 import MarketingPlanner from "./pages/MarketingPlanner";
 import AdsAuditor from "./pages/AdsAuditor";
+import TeamMembers from "./pages/TeamMembers";
+import TeamMemberProfile from "./pages/TeamMemberProfile";
+import TeamTasks from "./pages/TeamTasks";
 
 const queryClient = new QueryClient();
 
@@ -71,7 +74,11 @@ const App = () => (
                 <Route path="proposals" element={<Proposals />} />
                 <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
-                <Route path="leads" element={<PlaceholderPage title="Team" />} />
+                <Route path="team" element={<Navigate to="/admin/team/members" replace />} />
+                <Route path="team/members" element={<TeamMembers />} />
+                <Route path="team/members/:id" element={<TeamMemberProfile />} />
+                <Route path="team/tasks" element={<TeamTasks />} />
+                <Route path="leads" element={<Navigate to="/admin/team/members" replace />} />
                 <Route path="settings" element={<PlaceholderPage title="Settings" />} />
                 <Route path="settings/signal-rules" element={<SignalRules />} />
               </Route>
