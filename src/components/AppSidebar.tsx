@@ -53,6 +53,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
   { titleKey: "dashboard", url: "/admin/marketing-planner", icon: Target, label: "Marketing Planner" },
   { titleKey: "dashboard", url: "/admin/proposals", icon: FileSignature, label: "Proposals" },
   { titleKey: "aiInsights", url: "/admin/insights", icon: Lightbulb },
+  { titleKey: "dashboard", url: "/admin/clients", icon: Building2, label: "Clients" },
   { titleKey: "team", url: "/admin/team/members", icon: Users },
   { titleKey: "tasks", url: "/admin/team/tasks", icon: ListTodo, label: "Team Tasks" },
 ];
