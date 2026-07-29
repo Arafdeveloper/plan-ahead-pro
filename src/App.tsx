@@ -76,6 +76,7 @@ const App = () => (
                 <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
                 <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
                 <Route path="team" element={<Navigate to="/admin/team/members" replace />} />
+                <Route path="clients" element={<Clients />} />
                 <Route path="team/members" element={<TeamMembers />} />
                 <Route path="team/members/:id" element={<TeamMemberProfile />} />
                 <Route path="team/tasks" element={<TeamTasks />} />
