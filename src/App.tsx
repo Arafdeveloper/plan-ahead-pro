@@ -34,6 +34,7 @@ import AdsAuditor from "./pages/AdsAuditor";
 import TeamMembers from "./pages/TeamMembers";
 import TeamMemberProfile from "./pages/TeamMemberProfile";
 import TeamTasks from "./pages/TeamTasks";
+import Clients from "./pages/Clients";
 
 const queryClient = new QueryClient();
 
