@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   BarChart3,
+  Building2,
   ShoppingCart,
   Lightbulb,
   Users,
