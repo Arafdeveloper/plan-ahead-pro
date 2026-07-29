@@ -331,47 +331,262 @@ export type Database = {
           },
         ]
       }
-      clients: {
+      client_communications: {
         Row: {
-          business_type: string | null
-          color: string
+          client_id: string
           created_at: string
-          created_by: string | null
-          deleted_at: string | null
           id: string
-          is_pinned: boolean
-          name: string
-          platforms: string[]
-          position: number
-          updated_at: string
+          logged_by: string | null
+          logged_by_name: string | null
+          summary: string
+          type: string
           workspace_id: string
         }
         Insert: {
-          business_type?: string | null
-          color?: string
+          client_id: string
           created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
           id?: string
-          is_pinned?: boolean
-          name: string
-          platforms?: string[]
-          position?: number
-          updated_at?: string
+          logged_by?: string | null
+          logged_by_name?: string | null
+          summary: string
+          type?: string
           workspace_id: string
         }
         Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          logged_by?: string | null
+          logged_by_name?: string | null
+          summary?: string
+          type?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_communications_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_documents: {
+        Row: {
+          client_id: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          folder: string
+          id: string
+          uploaded_at: string
+          uploaded_by: string | null
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          folder?: string
+          id?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          folder?: string
+          id?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_health_history: {
+        Row: {
+          breakdown: Json
+          client_id: string
+          created_at: string
+          id: string
+          period: string
+          score: number
+          workspace_id: string
+        }
+        Insert: {
+          breakdown?: Json
+          client_id: string
+          created_at?: string
+          id?: string
+          period: string
+          score: number
+          workspace_id: string
+        }
+        Update: {
+          breakdown?: Json
+          client_id?: string
+          created_at?: string
+          id?: string
+          period?: string
+          score?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_health_history_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_portal_access: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          last_login: string | null
+          portal_email: string
+          updated_at: string
+          visible_sections: string[]
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_login?: string | null
+          portal_email: string
+          updated_at?: string
+          visible_sections?: string[]
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_login?: string | null
+          portal_email?: string
+          updated_at?: string
+          visible_sections?: string[]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_portal_access_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          assigned_members: string[]
+          business_type: string | null
+          color: string
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          contract_end: string | null
+          contract_start: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          deleted_at: string | null
+          health_score: number
+          id: string
+          industry: string | null
+          is_pinned: boolean
+          last_activity_at: string
+          logo_url: string | null
+          monthly_value: number
+          name: string
+          notes: string | null
+          platforms: string[]
+          position: number
+          services: string[]
+          status: string
+          updated_at: string
+          website_url: string | null
+          workspace_id: string
+        }
+        Insert: {
+          assigned_members?: string[]
           business_type?: string | null
           color?: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contract_end?: string | null
+          contract_start?: string | null
           created_at?: string
           created_by?: string | null
+          currency?: string
           deleted_at?: string | null
+          health_score?: number
           id?: string
+          industry?: string | null
           is_pinned?: boolean
-          name?: string
+          last_activity_at?: string
+          logo_url?: string | null
+          monthly_value?: number
+          name: string
+          notes?: string | null
           platforms?: string[]
           position?: number
+          services?: string[]
+          status?: string
           updated_at?: string
+          website_url?: string | null
+          workspace_id: string
+        }
+        Update: {
+          assigned_members?: string[]
+          business_type?: string | null
+          color?: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contract_end?: string | null
+          contract_start?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          health_score?: number
+          id?: string
+          industry?: string | null
+          is_pinned?: boolean
+          last_activity_at?: string
+          logo_url?: string | null
+          monthly_value?: number
+          name?: string
+          notes?: string | null
+          platforms?: string[]
+          position?: number
+          services?: string[]
+          status?: string
+          updated_at?: string
+          website_url?: string | null
           workspace_id?: string
         }
         Relationships: []
@@ -1109,6 +1324,83 @@ export type Database = {
           },
         ]
       }
+      invoices: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          discount: number
+          due_date: string | null
+          id: string
+          invoice_number: string
+          is_recurring: boolean
+          issue_date: string
+          line_items: Json
+          notes: string | null
+          paid_at: string | null
+          recurring_frequency: string | null
+          status: string
+          subtotal: number
+          tax: number
+          total: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          discount?: number
+          due_date?: string | null
+          id?: string
+          invoice_number: string
+          is_recurring?: boolean
+          issue_date?: string
+          line_items?: Json
+          notes?: string | null
+          paid_at?: string | null
+          recurring_frequency?: string | null
+          status?: string
+          subtotal?: number
+          tax?: number
+          total?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          discount?: number
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          is_recurring?: boolean
+          issue_date?: string
+          line_items?: Json
+          notes?: string | null
+          paid_at?: string | null
+          recurring_frequency?: string | null
+          status?: string
+          subtotal?: number
+          tax?: number
+          total?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       labels: {
         Row: {
           color: string
@@ -1408,6 +1700,56 @@ export type Database = {
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_progress: {
+        Row: {
+          assigned_member: string | null
+          checklist: Json
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          stage: string
+          stage_entered_at: string
+          started_at: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          assigned_member?: string | null
+          checklist?: Json
+          client_id: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          stage?: string
+          stage_entered_at?: string
+          started_at?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          assigned_member?: string | null
+          checklist?: Json
+          client_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          stage?: string
+          stage_entered_at?: string
+          started_at?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_progress_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
         ]
