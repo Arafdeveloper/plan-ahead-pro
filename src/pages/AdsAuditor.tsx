@@ -15,6 +15,7 @@ import { useMetaSync } from "@/hooks/useMetaSync";
 import { runAuditRules } from "@/lib/audit-rules";
 import { formatMetric, healthColor, labelMeta, type CampaignAudit } from "@/lib/campaign-audit";
 import { toast } from "sonner";
+import BreakdownSection from "@/components/ads/BreakdownSection";
 
 /* -------- small primitives -------- */
 
