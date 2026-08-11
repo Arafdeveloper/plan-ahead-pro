@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useAdBreakdowns } from "@/hooks/useAdBreakdowns";
 import {
   BREAKDOWNS, DEFAULT_BREAKDOWNS, CHART_COLORS, METRIC_OPTIONS,
-  aggregateRows, byId, formatValue, rowLabel,
+  aggregateRows, byId, formatValue,
   type BreakdownDef, type MetricKey,
 } from "@/lib/ad-breakdowns";
 
