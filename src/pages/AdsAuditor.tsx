@@ -353,6 +353,11 @@ export default function AdsAuditor() {
                 </div>
               </Section>
 
+              {/* Breakdowns */}
+              <BreakdownSection campaignId={selectedId} />
+
+
+
               {/* KPI grid */}
               <Section title="Key Metrics">
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
