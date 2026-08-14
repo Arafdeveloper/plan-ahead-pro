@@ -145,7 +145,14 @@ function BreakdownCard({
 
 export default function BreakdownSection({ campaignId }: { campaignId: string }) {
   const [enabled, setEnabled] = useState<string[]>(readStored);
-  const { rows, syncingKeys, syncBreakdown, refreshAll } = useAdBreakdowns(enabled);
+
+  // Signal dimensions are always fetched so recommendations stay complete,
+  // even when their chips are toggled off.
+  const fetched = useMemo(
+    () => Array.from(new Set([...enabled, ...SIGNAL_DIMS])).filter(id => !!byId(id)),
+    [enabled]
+  );
+  const { rows, syncingKeys, syncBreakdown, refreshAll } = useAdBreakdowns(fetched);
 
   const toggle = (id: string) => {
     setEnabled(prev => {
@@ -159,6 +166,16 @@ export default function BreakdownSection({ campaignId }: { campaignId: string })
     () => (campaignId === "__all__" ? rows : rows.filter(r => r.campaign_id === campaignId)),
     [rows, campaignId]
   );
+
+  const report = useMemo(() => {
+    const map: Record<string, any[]> = {};
+    for (const id of SIGNAL_DIMS) {
+      const def = byId(id);
+      if (!def) continue;
+      map[id] = scoped.filter(r => r.breakdown_key === def.key).map(r => r.meta_raw);
+    }
+    return buildTargetingReport(map);
+  }, [scoped]);
 
   const anySyncing = syncingKeys.length > 0;
 
