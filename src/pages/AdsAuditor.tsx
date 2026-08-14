@@ -135,7 +135,7 @@ function Funnel({ a }: { a: CampaignAudit }) {
 
 /* -------- Section wrapper -------- */
 
-function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
+function Section({ title, children, right }: { title: React.ReactNode; children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <section className="rounded-xl border bg-card/60 backdrop-blur p-4">
       <div className="flex items-center justify-between mb-3">
