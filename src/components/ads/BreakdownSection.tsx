@@ -208,6 +208,9 @@ export default function BreakdownSection({ campaignId }: { campaignId: string })
         ))}
       </div>
 
+      <TargetingSignals report={report} />
+
+
       {enabled.length === 0 ? (
         <p className="text-xs text-muted-foreground">Select at least one breakdown above.</p>
       ) : (
