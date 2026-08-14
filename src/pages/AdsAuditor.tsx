@@ -261,11 +261,22 @@ export default function AdsAuditor() {
                   <span className="text-xs font-semibold">All Campaigns</span>
                   <span className="text-[10px] text-muted-foreground">{audits.length}</span>
                 </div>
-                <div className="text-[11px] text-muted-foreground">{formatMetric(total!.spend, "money")} spend</div>
+                <div className="flex items-center gap-2 text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    {audits.filter(a => a.effective_status === "ACTIVE").length} Active
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    {audits.filter(a => a.effective_status !== "ACTIVE").length} Paused
+                  </span>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1">{formatMetric(total!.spend, "money")} spend</div>
               </button>
               <div className="max-h-[70vh] overflow-y-auto space-y-1 pr-1">
                 {audits.map(a => {
                   const meta = labelMeta[a.campaign_label];
+                  const isActive = a.effective_status === "ACTIVE";
                   return (
                     <button
                       key={a.campaign_id}
@@ -276,7 +287,16 @@ export default function AdsAuditor() {
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-xs font-medium truncate flex-1">{a.campaign_name}</span>
+                        <span className="text-xs font-medium truncate flex-1 flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "h-2 w-2 shrink-0 rounded-full",
+                              isActive ? "bg-emerald-500" : "bg-amber-500"
+                            )}
+                            title={isActive ? "Active" : "Paused"}
+                          />
+                          {a.campaign_name}
+                        </span>
                         <span className={cn("text-[9px] px-1.5 py-0.5 rounded border uppercase font-medium", toneBg[meta.tone])}>
                           {meta.title}
                         </span>
