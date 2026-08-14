@@ -35,13 +35,6 @@ export const BREAKDOWNS: BreakdownDef[] = [
     chart: "bar",
     dims: ["hourly_stats_aggregated_by_advertiser_time_zone"],
   },
-  {
-    id: "demographics",
-    label: "Demographics",
-    key: "age,gender,country",
-    chart: "bar",
-    dims: ["age", "gender", "country"],
-  },
 ];
 
 export const DEFAULT_BREAKDOWNS = ["gender", "country", "placement"];

@@ -7,6 +7,8 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAdBreakdowns } from "@/hooks/useAdBreakdowns";
+import TargetingSignals from "@/components/ads/TargetingSignals";
+import { buildTargetingReport, SIGNAL_DIMS } from "@/lib/targeting-signals";
 import {
   BREAKDOWNS, DEFAULT_BREAKDOWNS, CHART_COLORS, METRIC_OPTIONS,
   aggregateRows, byId, formatValue,
@@ -145,7 +147,14 @@ function BreakdownCard({
 
 export default function BreakdownSection({ campaignId }: { campaignId: string }) {
   const [enabled, setEnabled] = useState<string[]>(readStored);
-  const { rows, syncingKeys, syncBreakdown, refreshAll } = useAdBreakdowns(enabled);
+
+  // Signal dimensions are always fetched so recommendations stay complete,
+  // even when their chips are toggled off.
+  const fetched = useMemo(
+    () => Array.from(new Set([...enabled, ...SIGNAL_DIMS])).filter(id => !!byId(id)),
+    [enabled]
+  );
+  const { rows, syncingKeys, syncBreakdown, refreshAll } = useAdBreakdowns(fetched);
 
   const toggle = (id: string) => {
     setEnabled(prev => {
@@ -159,6 +168,16 @@ export default function BreakdownSection({ campaignId }: { campaignId: string })
     () => (campaignId === "__all__" ? rows : rows.filter(r => r.campaign_id === campaignId)),
     [rows, campaignId]
   );
+
+  const report = useMemo(() => {
+    const map: Record<string, any[]> = {};
+    for (const id of SIGNAL_DIMS) {
+      const def = byId(id);
+      if (!def) continue;
+      map[id] = scoped.filter(r => r.breakdown_key === def.key).map(r => r.meta_raw);
+    }
+    return buildTargetingReport(map);
+  }, [scoped]);
 
   const anySyncing = syncingKeys.length > 0;
 
@@ -188,6 +207,9 @@ export default function BreakdownSection({ campaignId }: { campaignId: string })
           </button>
         ))}
       </div>
+
+      <TargetingSignals report={report} />
+
 
       {enabled.length === 0 ? (
         <p className="text-xs text-muted-foreground">Select at least one breakdown above.</p>
