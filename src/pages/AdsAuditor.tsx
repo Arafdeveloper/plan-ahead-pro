@@ -317,7 +317,25 @@ export default function AdsAuditor() {
             <div className="flex flex-col gap-4 min-w-0">
               {/* Health + Scores */}
               <Section
-                title={`${selected.campaign_name} — Health Overview`}
+                title={
+                  <span className="flex items-center gap-2">
+                    {selected.campaign_name}
+                    {selectedId !== "__all__" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border uppercase font-medium",
+                          selected.effective_status === "ACTIVE"
+                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        )}
+                      >
+                        <span className={cn("h-1.5 w-1.5 rounded-full", selected.effective_status === "ACTIVE" ? "bg-emerald-500" : "bg-amber-500")} />
+                        {selected.effective_status === "ACTIVE" ? "Active" : "Paused"}
+                      </span>
+                    )}
+                    <span className="text-muted-foreground font-normal">— Health Overview</span>
+                  </span>
+                }
                 right={selectedId !== "__all__" && connected ? (
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
