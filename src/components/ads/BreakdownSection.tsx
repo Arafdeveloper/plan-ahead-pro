@@ -7,6 +7,8 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAdBreakdowns } from "@/hooks/useAdBreakdowns";
+import TargetingSignals from "@/components/ads/TargetingSignals";
+import { buildTargetingReport, SIGNAL_DIMS } from "@/lib/targeting-signals";
 import {
   BREAKDOWNS, DEFAULT_BREAKDOWNS, CHART_COLORS, METRIC_OPTIONS,
   aggregateRows, byId, formatValue,
