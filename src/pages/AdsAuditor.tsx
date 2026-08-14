@@ -135,7 +135,7 @@ function Funnel({ a }: { a: CampaignAudit }) {
 
 /* -------- Section wrapper -------- */
 
-function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
+function Section({ title, children, right }: { title: React.ReactNode; children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <section className="rounded-xl border bg-card/60 backdrop-blur p-4">
       <div className="flex items-center justify-between mb-3">
@@ -261,11 +261,22 @@ export default function AdsAuditor() {
                   <span className="text-xs font-semibold">All Campaigns</span>
                   <span className="text-[10px] text-muted-foreground">{audits.length}</span>
                 </div>
-                <div className="text-[11px] text-muted-foreground">{formatMetric(total!.spend, "money")} spend</div>
+                <div className="flex items-center gap-2 text-[10px]">
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    {audits.filter(a => a.effective_status === "ACTIVE").length} Active
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    {audits.filter(a => a.effective_status !== "ACTIVE").length} Paused
+                  </span>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1">{formatMetric(total!.spend, "money")} spend</div>
               </button>
               <div className="max-h-[70vh] overflow-y-auto space-y-1 pr-1">
                 {audits.map(a => {
                   const meta = labelMeta[a.campaign_label];
+                  const isActive = a.effective_status === "ACTIVE";
                   return (
                     <button
                       key={a.campaign_id}
@@ -276,7 +287,16 @@ export default function AdsAuditor() {
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-xs font-medium truncate flex-1">{a.campaign_name}</span>
+                        <span className="text-xs font-medium truncate flex-1 flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "h-2 w-2 shrink-0 rounded-full",
+                              isActive ? "bg-emerald-500" : "bg-amber-500"
+                            )}
+                            title={isActive ? "Active" : "Paused"}
+                          />
+                          {a.campaign_name}
+                        </span>
                         <span className={cn("text-[9px] px-1.5 py-0.5 rounded border uppercase font-medium", toneBg[meta.tone])}>
                           {meta.title}
                         </span>
@@ -297,7 +317,25 @@ export default function AdsAuditor() {
             <div className="flex flex-col gap-4 min-w-0">
               {/* Health + Scores */}
               <Section
-                title={`${selected.campaign_name} — Health Overview`}
+                title={
+                  <span className="flex items-center gap-2">
+                    {selected.campaign_name}
+                    {selectedId !== "__all__" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border uppercase font-medium",
+                          selected.effective_status === "ACTIVE"
+                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        )}
+                      >
+                        <span className={cn("h-1.5 w-1.5 rounded-full", selected.effective_status === "ACTIVE" ? "bg-emerald-500" : "bg-amber-500")} />
+                        {selected.effective_status === "ACTIVE" ? "Active" : "Paused"}
+                      </span>
+                    )}
+                    <span className="text-muted-foreground font-normal">— Health Overview</span>
+                  </span>
+                }
                 right={selectedId !== "__all__" && connected ? (
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
