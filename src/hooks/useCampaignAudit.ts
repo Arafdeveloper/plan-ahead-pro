@@ -73,12 +73,14 @@ export function useCampaignAudit(): CampaignAuditData {
       ]);
 
       if (cancelled) return;
-      const currRows = (currRes.data ?? []) as unknown as RawMetaRow[];
-      const prevRows = (prevRes.data ?? []) as unknown as RawMetaRow[];
+      const cRows = (currRes.data ?? []) as unknown as RawMetaRow[];
+      const pRows = (prevRes.data ?? []) as unknown as RawMetaRow[];
 
-      const built = buildCampaignAudits(currRows, prevRows);
-      const totalA = buildTotalAudit(currRows, prevRows);
+      const built = buildCampaignAudits(cRows, pRows);
+      const totalA = buildTotalAudit(cRows, pRows);
 
+      setCurrRows(cRows);
+      setPrevRows(pRows);
       setAudits(built);
       setTotal(totalA);
       setHasData(built.length > 0);
@@ -88,5 +90,5 @@ export function useCampaignAudit(): CampaignAuditData {
     return () => { cancelled = true; };
   }, [fromStr, toStr, prevFrom, prevTo, tick]);
 
-  return { audits, total, loading, hasData, refetch };
+  return { audits, total, loading, hasData, refetch, currRows, prevRows };
 }
