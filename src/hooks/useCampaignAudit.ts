@@ -15,6 +15,8 @@ export interface CampaignAuditData {
   loading: boolean;
   hasData: boolean;
   refetch: () => void;
+  currRows: RawMetaRow[];
+  prevRows: RawMetaRow[];
 }
 
 export function useCampaignAudit(): CampaignAuditData {
@@ -24,6 +26,8 @@ export function useCampaignAudit(): CampaignAuditData {
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
   const [tick, setTick] = useState(0);
+  const [currRows, setCurrRows] = useState<RawMetaRow[]>([]);
+  const [prevRows, setPrevRows] = useState<RawMetaRow[]>([]);
 
   const refetch = useCallback(() => setTick(t => t + 1), []);
 
@@ -32,6 +36,7 @@ export function useCampaignAudit(): CampaignAuditData {
   const days = Math.max(1, differenceInDays(to, from) + 1);
   const prevFrom = format(subDays(from, days), "yyyy-MM-dd");
   const prevTo = format(subDays(to, days), "yyyy-MM-dd");
+
 
   useEffect(() => {
     let cancelled = false;
