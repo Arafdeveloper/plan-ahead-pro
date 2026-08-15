@@ -363,7 +363,7 @@ export default function AdsAuditor() {
                 title={
                   <span className="flex items-center gap-2">
                     {selected.campaign_name}
-                    {selectedId !== "__all__" && (
+                    {selectedIds.length === 1 && (
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border uppercase font-medium",
