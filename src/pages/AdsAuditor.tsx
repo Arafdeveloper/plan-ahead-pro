@@ -175,21 +175,31 @@ function exportCsv(audits: CampaignAudit[]) {
 /* -------- main page -------- */
 
 export default function AdsAuditor() {
-  const { audits, total, loading, hasData, refetch } = useCampaignAudit();
+  const { audits, total, loading, hasData, refetch, currRows, prevRows } = useCampaignAudit();
   const { sync, syncing, connected } = useMetaSync(refetch);
   const workspaceId = useWorkspaceId();
-  const [selectedId, setSelectedId] = useState<string>("__all__");
+  /** Empty set = all campaigns. */
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [toggling, setToggling] = useState(false);
 
+  const isAll = selectedIds.length === 0;
+
+  const toggleCampaign = (id: string) =>
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+
   const setCampaignStatus = async (status: "ACTIVE" | "PAUSED") => {
-    if (!workspaceId || selectedId === "__all__") return;
+    if (!workspaceId || isAll) return;
     setToggling(true);
     try {
-      const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
-        body: { workspace_id: workspaceId, campaign_id: selectedId, status },
-      });
-      if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
-      toast.success(status === "PAUSED" ? "Campaign paused on Meta" : "Campaign activated on Meta");
+      for (const campaignId of selectedIds) {
+        const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
+          body: { workspace_id: workspaceId, campaign_id: campaignId, status },
+        });
+        if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
+      }
+      toast.success(
+        `${selectedIds.length} campaign${selectedIds.length > 1 ? "s" : ""} ${status === "PAUSED" ? "paused" : "activated"} on Meta`
+      );
     } catch (e) {
       toast.error(`Failed: ${(e as Error).message}`);
     } finally {
@@ -198,11 +208,19 @@ export default function AdsAuditor() {
   };
 
   const selected = useMemo(() => {
-    if (selectedId === "__all__") return total;
-    return audits.find(a => a.campaign_id === selectedId) ?? total;
-  }, [selectedId, audits, total]);
+    if (isAll) return total;
+    if (selectedIds.length === 1) {
+      return audits.find(a => a.campaign_id === selectedIds[0]) ?? total;
+    }
+    const set = new Set(selectedIds);
+    const c = currRows.filter(r => r.campaign_id && set.has(r.campaign_id));
+    const p = prevRows.filter(r => r.campaign_id && set.has(r.campaign_id));
+    const agg = buildTotalAudit(c, p);
+    return agg ? { ...agg, campaign_name: `${selectedIds.length} campaigns selected` } : total;
+  }, [selectedIds, isAll, audits, total, currRows, prevRows]);
 
   const diagnoses = useMemo(() => (selected ? runAuditRules(selected) : []), [selected]);
+
 
   return (
     <TooltipProvider delayDuration={200}>
