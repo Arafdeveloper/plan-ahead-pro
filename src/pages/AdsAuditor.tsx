@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid,
 } from "recharts";
-import { Loader2, RefreshCw, FileDown, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
+import { Loader2, RefreshCw, FileDown, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle2, Info, Sparkles, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PauseCircle, PlayCircle } from "lucide-react";
 import { useMetaSync } from "@/hooks/useMetaSync";
 import { runAuditRules } from "@/lib/audit-rules";
-import { formatMetric, healthColor, labelMeta, type CampaignAudit } from "@/lib/campaign-audit";
+import { formatMetric, healthColor, labelMeta, buildTotalAudit, type CampaignAudit } from "@/lib/campaign-audit";
 import { toast } from "sonner";
 import BreakdownSection from "@/components/ads/BreakdownSection";
 
@@ -175,21 +175,31 @@ function exportCsv(audits: CampaignAudit[]) {
 /* -------- main page -------- */
 
 export default function AdsAuditor() {
-  const { audits, total, loading, hasData, refetch } = useCampaignAudit();
+  const { audits, total, loading, hasData, refetch, currRows, prevRows } = useCampaignAudit();
   const { sync, syncing, connected } = useMetaSync(refetch);
   const workspaceId = useWorkspaceId();
-  const [selectedId, setSelectedId] = useState<string>("__all__");
+  /** Empty set = all campaigns. */
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [toggling, setToggling] = useState(false);
 
+  const isAll = selectedIds.length === 0;
+
+  const toggleCampaign = (id: string) =>
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+
   const setCampaignStatus = async (status: "ACTIVE" | "PAUSED") => {
-    if (!workspaceId || selectedId === "__all__") return;
+    if (!workspaceId || isAll) return;
     setToggling(true);
     try {
-      const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
-        body: { workspace_id: workspaceId, campaign_id: selectedId, status },
-      });
-      if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
-      toast.success(status === "PAUSED" ? "Campaign paused on Meta" : "Campaign activated on Meta");
+      for (const campaignId of selectedIds) {
+        const { data, error } = await supabase.functions.invoke("meta-campaign-toggle", {
+          body: { workspace_id: workspaceId, campaign_id: campaignId, status },
+        });
+        if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
+      }
+      toast.success(
+        `${selectedIds.length} campaign${selectedIds.length > 1 ? "s" : ""} ${status === "PAUSED" ? "paused" : "activated"} on Meta`
+      );
     } catch (e) {
       toast.error(`Failed: ${(e as Error).message}`);
     } finally {
@@ -198,11 +208,19 @@ export default function AdsAuditor() {
   };
 
   const selected = useMemo(() => {
-    if (selectedId === "__all__") return total;
-    return audits.find(a => a.campaign_id === selectedId) ?? total;
-  }, [selectedId, audits, total]);
+    if (isAll) return total;
+    if (selectedIds.length === 1) {
+      return audits.find(a => a.campaign_id === selectedIds[0]) ?? total;
+    }
+    const set = new Set(selectedIds);
+    const c = currRows.filter(r => r.campaign_id && set.has(r.campaign_id));
+    const p = prevRows.filter(r => r.campaign_id && set.has(r.campaign_id));
+    const agg = buildTotalAudit(c, p);
+    return agg ? { ...agg, campaign_name: `${selectedIds.length} campaigns selected` } : total;
+  }, [selectedIds, isAll, audits, total, currRows, prevRows]);
 
   const diagnoses = useMemo(() => (selected ? runAuditRules(selected) : []), [selected]);
+
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -251,10 +269,10 @@ export default function AdsAuditor() {
             {/* Campaign rail */}
             <aside className="rounded-xl border bg-card/60 backdrop-blur p-2 h-fit lg:sticky lg:top-4">
               <button
-                onClick={() => setSelectedId("__all__")}
+                onClick={() => setSelectedIds([])}
                 className={cn(
                   "w-full text-left rounded-lg p-2.5 mb-1 border transition-colors",
-                  selectedId === "__all__" ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
+                  isAll ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
                 )}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -273,21 +291,45 @@ export default function AdsAuditor() {
                 </div>
                 <div className="text-[11px] text-muted-foreground mt-1">{formatMetric(total!.spend, "money")} spend</div>
               </button>
+
+              <div className="flex items-center justify-between px-1 pb-1.5 text-[10px] text-muted-foreground">
+                <span>{isAll ? "Select campaigns to compare" : `${selectedIds.length} selected`}</span>
+                <div className="flex items-center gap-2">
+                  <button className="hover:text-foreground underline" onClick={() => setSelectedIds(audits.map(a => a.campaign_id))}>
+                    Select all
+                  </button>
+                  {!isAll && (
+                    <button className="hover:text-foreground underline" onClick={() => setSelectedIds([])}>
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="max-h-[70vh] overflow-y-auto space-y-1 pr-1">
                 {audits.map(a => {
                   const meta = labelMeta[a.campaign_label];
                   const isActive = a.effective_status === "ACTIVE";
+                  const checked = selectedIds.includes(a.campaign_id);
                   return (
                     <button
                       key={a.campaign_id}
-                      onClick={() => setSelectedId(a.campaign_id)}
+                      onClick={() => toggleCampaign(a.campaign_id)}
                       className={cn(
                         "w-full text-left rounded-lg p-2.5 border transition-colors",
-                        selectedId === a.campaign_id ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
+                        checked ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="text-xs font-medium truncate flex-1 flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 rounded border flex items-center justify-center",
+                              checked ? "bg-primary border-primary text-primary-foreground" : "border-border"
+                            )}
+                          >
+                            {checked && <Check className="h-2.5 w-2.5" />}
+                          </span>
                           <span
                             className={cn(
                               "h-2 w-2 shrink-0 rounded-full",
@@ -313,6 +355,7 @@ export default function AdsAuditor() {
               </div>
             </aside>
 
+
             {/* Detail */}
             <div className="flex flex-col gap-4 min-w-0">
               {/* Health + Scores */}
@@ -320,7 +363,7 @@ export default function AdsAuditor() {
                 title={
                   <span className="flex items-center gap-2">
                     {selected.campaign_name}
-                    {selectedId !== "__all__" && (
+                    {selectedIds.length === 1 && (
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border uppercase font-medium",
@@ -336,7 +379,7 @@ export default function AdsAuditor() {
                     <span className="text-muted-foreground font-normal">— Health Overview</span>
                   </span>
                 }
-                right={selectedId !== "__all__" && connected ? (
+                right={!isAll && connected ? (
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
                       <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause
@@ -392,7 +435,7 @@ export default function AdsAuditor() {
               </Section>
 
               {/* Breakdowns */}
-              <BreakdownSection campaignId={selectedId} />
+              <BreakdownSection campaignIds={selectedIds} />
 
 
 

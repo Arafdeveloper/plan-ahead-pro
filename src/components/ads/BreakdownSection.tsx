@@ -145,7 +145,7 @@ function BreakdownCard({
   );
 }
 
-export default function BreakdownSection({ campaignId }: { campaignId: string }) {
+export default function BreakdownSection({ campaignIds }: { campaignIds: string[] }) {
   const [enabled, setEnabled] = useState<string[]>(readStored);
 
   // Signal dimensions are always fetched so recommendations stay complete,
@@ -164,10 +164,14 @@ export default function BreakdownSection({ campaignId }: { campaignId: string })
     });
   };
 
-  const scoped = useMemo(
-    () => (campaignId === "__all__" ? rows : rows.filter(r => r.campaign_id === campaignId)),
-    [rows, campaignId]
-  );
+  const idsSig = campaignIds.join("|");
+  const scoped = useMemo(() => {
+    if (campaignIds.length === 0) return rows;
+    const set = new Set(campaignIds);
+    return rows.filter(r => set.has(r.campaign_id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, idsSig]);
+
 
   const report = useMemo(() => {
     const map: Record<string, any[]> = {};
