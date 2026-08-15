@@ -269,10 +269,10 @@ export default function AdsAuditor() {
             {/* Campaign rail */}
             <aside className="rounded-xl border bg-card/60 backdrop-blur p-2 h-fit lg:sticky lg:top-4">
               <button
-                onClick={() => setSelectedId("__all__")}
+                onClick={() => setSelectedIds([])}
                 className={cn(
                   "w-full text-left rounded-lg p-2.5 mb-1 border transition-colors",
-                  selectedId === "__all__" ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
+                  isAll ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
                 )}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -291,21 +291,45 @@ export default function AdsAuditor() {
                 </div>
                 <div className="text-[11px] text-muted-foreground mt-1">{formatMetric(total!.spend, "money")} spend</div>
               </button>
+
+              <div className="flex items-center justify-between px-1 pb-1.5 text-[10px] text-muted-foreground">
+                <span>{isAll ? "Select campaigns to compare" : `${selectedIds.length} selected`}</span>
+                <div className="flex items-center gap-2">
+                  <button className="hover:text-foreground underline" onClick={() => setSelectedIds(audits.map(a => a.campaign_id))}>
+                    Select all
+                  </button>
+                  {!isAll && (
+                    <button className="hover:text-foreground underline" onClick={() => setSelectedIds([])}>
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="max-h-[70vh] overflow-y-auto space-y-1 pr-1">
                 {audits.map(a => {
                   const meta = labelMeta[a.campaign_label];
                   const isActive = a.effective_status === "ACTIVE";
+                  const checked = selectedIds.includes(a.campaign_id);
                   return (
                     <button
                       key={a.campaign_id}
-                      onClick={() => setSelectedId(a.campaign_id)}
+                      onClick={() => toggleCampaign(a.campaign_id)}
                       className={cn(
                         "w-full text-left rounded-lg p-2.5 border transition-colors",
-                        selectedId === a.campaign_id ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
+                        checked ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted/50"
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="text-xs font-medium truncate flex-1 flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 rounded border flex items-center justify-center",
+                              checked ? "bg-primary border-primary text-primary-foreground" : "border-border"
+                            )}
+                          >
+                            {checked && <Check className="h-2.5 w-2.5" />}
+                          </span>
                           <span
                             className={cn(
                               "h-2 w-2 shrink-0 rounded-full",
@@ -330,6 +354,7 @@ export default function AdsAuditor() {
                 })}
               </div>
             </aside>
+
 
             {/* Detail */}
             <div className="flex flex-col gap-4 min-w-0">
