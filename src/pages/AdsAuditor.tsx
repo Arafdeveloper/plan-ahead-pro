@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid,
 } from "recharts";
-import { Loader2, RefreshCw, FileDown, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
+import { Loader2, RefreshCw, FileDown, TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle2, Info, Sparkles, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
