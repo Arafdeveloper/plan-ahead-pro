@@ -435,7 +435,7 @@ export default function AdsAuditor() {
               </Section>
 
               {/* Breakdowns */}
-              <BreakdownSection campaignId={selectedId} />
+              <BreakdownSection campaignIds={selectedIds} />
 
 
 
