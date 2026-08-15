@@ -379,7 +379,7 @@ export default function AdsAuditor() {
                     <span className="text-muted-foreground font-normal">— Health Overview</span>
                   </span>
                 }
-                right={selectedId !== "__all__" && connected ? (
+                right={!isAll && connected ? (
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
                       <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause
