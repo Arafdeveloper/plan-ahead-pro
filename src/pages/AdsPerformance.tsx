@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import type { SignalLevel } from "@/lib/ad-signals";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 
 interface FbAdAccount {
   id: string;
@@ -38,6 +39,7 @@ const SIGNAL_FILTER_OPTIONS: { value: SignalLevel | "all"; label: string; dot?: 
 
 export default function AdsPerformance() {
   const { user } = useAuth();
+  const { readOnly, clientPortal } = useReadOnly();
   const { from, to } = useDateRange();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -264,7 +266,7 @@ export default function AdsPerformance() {
             Showing data from {format(from, "MMM d")} to {format(to, "MMM d, yyyy")}
           </p>
         </div>
-        {fbConnection && (
+        {fbConnection && !readOnly && (
           <Button onClick={handleSyncMetrics} disabled={syncing} variant="outline" size="sm">
             {syncing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Sync Now
@@ -273,6 +275,7 @@ export default function AdsPerformance() {
       </div>
 
       {/* Connection Card */}
+      {!clientPortal && (
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
@@ -326,6 +329,7 @@ export default function AdsPerformance() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {metrics.length > 0 && (
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -361,9 +365,11 @@ export default function AdsPerformance() {
               </button>
             ))}
           </div>
-          <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => navigate("/admin/settings/signal-rules")}>
-            <Zap className="h-3 w-3" /> Manage Rules
-          </Button>
+          {!clientPortal && (
+            <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => navigate("/admin/settings/signal-rules")}>
+              <Zap className="h-3 w-3" /> Manage Rules
+            </Button>
+          )}
         </div>
       )}
 
