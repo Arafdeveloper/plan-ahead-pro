@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Search, Users } from "lucide-react";
+import { KeyRound, Plus, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { ClientFormSheet } from "@/components/clients/ClientFormSheet";
 import { useClients } from "@/hooks/useClients";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { formatMoney, healthTier } from "@/lib/client-utils";
+import { PortalAccessManager } from "@/components/clients/PortalAccessManager";
+import { TabsContent } from "@/components/ui/tabs";
 
 export default function Clients() {
   const { clients, loading, addClient } = useClients();
@@ -18,6 +20,7 @@ export default function Clients() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [health, setHealth] = useState("all");
+  const [view, setView] = useState<"clients" | "portal">("clients");
 
   const filtered = useMemo(
     () =>
@@ -44,11 +47,27 @@ export default function Clients() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-foreground">Clients</h1>
-        <Button onClick={() => setOpen(true)} className="gap-1.5">
-          <Plus className="h-4 w-4" /> Add Client
-        </Button>
+        <div className="flex items-center gap-2">
+          <Tabs value={view} onValueChange={(v) => setView(v as "clients" | "portal")}>
+            <TabsList>
+              <TabsTrigger value="clients">Clients</TabsTrigger>
+              <TabsTrigger value="portal" className="gap-1.5">
+                <KeyRound className="h-3.5 w-3.5" /> Portal Access
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {view === "clients" && (
+            <Button onClick={() => setOpen(true)} className="gap-1.5">
+              <Plus className="h-4 w-4" /> Add Client
+            </Button>
+          )}
+        </div>
       </div>
 
+      {view === "portal" ? (
+        <PortalAccessManager clients={clients} />
+      ) : (
+      <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Total Clients" value={String(stats.total)} />
         <Stat label="Active" value={String(stats.active)} />
@@ -107,6 +126,9 @@ export default function Clients() {
             <ClientCard key={c.id} client={c} members={members} />
           ))}
         </div>
+      )}
+
+      </>
       )}
 
       <ClientFormSheet open={open} onOpenChange={setOpen} members={members} onSubmit={addClient} />

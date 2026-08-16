@@ -35,6 +35,8 @@ import TeamMembers from "./pages/TeamMembers";
 import TeamMemberProfile from "./pages/TeamMemberProfile";
 import TeamTasks from "./pages/TeamTasks";
 import Clients from "./pages/Clients";
+import PortalLayout, { PortalSection } from "@/components/portal/PortalLayout";
+import PortalInvoices from "./pages/portal/PortalInvoices";
 
 const queryClient = new QueryClient();
 
@@ -85,6 +87,14 @@ const App = () => (
                 <Route path="settings/signal-rules" element={<SignalRules />} />
               </Route>
 
+              {/* Client portal */}
+              <Route path="/portal" element={<ProtectedRoute><PortalLayout /></ProtectedRoute>}>
+                <Route path="ads" element={<PortalSection section="ads"><AdsPerformance /></PortalSection>} />
+                <Route path="auditor" element={<PortalSection section="auditor"><AdsAuditor /></PortalSection>} />
+                <Route path="invoices" element={<PortalSection section="invoices"><PortalInvoices /></PortalSection>} />
+                <Route path="no-access" element={<NoPortalAccess />} />
+              </Route>
+
               {/* Redirect root to /admin */}
               {/* Convenience alias */}
               <Route path="/linkedin-tracker" element={<Navigate to="/admin/linkedin-tracker" replace />} />
@@ -102,6 +112,17 @@ const App = () => (
     </TooltipProvider>
   </QueryClientProvider>
 );
+
+function NoPortalAccess() {
+  return (
+    <div className="rounded-xl border p-12 text-center">
+      <h1 className="text-lg font-semibold">No sections enabled yet</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Your agency has not enabled any portal sections for your account yet.
+      </p>
+    </div>
+  );
+}
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
