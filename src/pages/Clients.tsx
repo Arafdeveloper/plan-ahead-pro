@@ -11,7 +11,6 @@ import { useClients } from "@/hooks/useClients";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { formatMoney, healthTier } from "@/lib/client-utils";
 import { PortalAccessManager } from "@/components/clients/PortalAccessManager";
-import { TabsContent } from "@/components/ui/tabs";
 
 export default function Clients() {
   const { clients, loading, addClient } = useClients();
