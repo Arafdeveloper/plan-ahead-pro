@@ -13,9 +13,9 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { usePortalAccess, type PortalAccess } from "@/hooks/usePortalAccess";
 import { PORTAL_SECTIONS, levelOf, type PortalLevel } from "@/lib/portal-sections";
-import type { Client } from "@/hooks/useClients";
+import type { ClientRecord } from "@/hooks/useClients";
 
-export function PortalAccessManager({ clients }: { clients: Client[] }) {
+export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
   const { workspaceId, rows, loading, grantAccess, updateAccess, revokeAccess } = usePortalAccess();
   const [clientId, setClientId] = useState("");
   const [email, setEmail] = useState("");
