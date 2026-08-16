@@ -176,6 +176,8 @@ function exportCsv(audits: CampaignAudit[]) {
 /* -------- main page -------- */
 
 export default function AdsAuditor() {
+  const { readOnly } = useReadOnly();
+
   const { audits, total, loading, hasData, refetch, currRows, prevRows } = useCampaignAudit();
   const { sync, syncing, connected } = useMetaSync(refetch);
   const workspaceId = useWorkspaceId();
