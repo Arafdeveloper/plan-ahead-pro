@@ -4,6 +4,7 @@ import { useColumnPresets } from "@/hooks/useColumnPresets";
 import { ArrowUpDown, Columns3, Download, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
@@ -213,6 +214,7 @@ function SignalBadgeInline({ row, signalRules, onClick }: { row: any; signalRule
 }
 
 function AdStatusToggle({ row, workspaceId }: { row: any; workspaceId: string | null }) {
+  const { readOnly } = useReadOnly();
   const initial = row.effective_status === 'ACTIVE';
   const [checked, setChecked] = useState(initial);
   const [loading, setLoading] = useState(false);
@@ -244,7 +246,7 @@ function AdStatusToggle({ row, workspaceId }: { row: any; workspaceId: string | 
   return (
     <Switch
       checked={checked}
-      disabled={loading}
+      disabled={loading || readOnly}
       onCheckedChange={onToggle}
       onClick={(e) => e.stopPropagation()}
       className="data-[state=checked]:bg-primary"
