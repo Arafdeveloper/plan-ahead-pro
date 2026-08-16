@@ -50,8 +50,17 @@ export function useCampaignAudit(): CampaignAuditData {
         .select("workspace_id")
         .eq("user_id", user.id)
         .limit(1);
-      const wsId = members?.[0]?.workspace_id;
+      let wsId = members?.[0]?.workspace_id;
+      if (!wsId) {
+        const { data: portal } = await supabase
+          .from("client_portal_access")
+          .select("workspace_id")
+          .eq("is_active", true)
+          .limit(1);
+        wsId = portal?.[0]?.workspace_id;
+      }
       if (!wsId) { setLoading(false); return; }
+
 
       const [currRes, prevRes] = await Promise.all([
         supabase

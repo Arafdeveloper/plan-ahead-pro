@@ -16,6 +16,7 @@ import { runAuditRules } from "@/lib/audit-rules";
 import { formatMetric, healthColor, labelMeta, buildTotalAudit, type CampaignAudit } from "@/lib/campaign-audit";
 import { toast } from "sonner";
 import BreakdownSection from "@/components/ads/BreakdownSection";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 
 /* -------- small primitives -------- */
 
@@ -175,6 +176,8 @@ function exportCsv(audits: CampaignAudit[]) {
 /* -------- main page -------- */
 
 export default function AdsAuditor() {
+  const { readOnly } = useReadOnly();
+
   const { audits, total, loading, hasData, refetch, currRows, prevRows } = useCampaignAudit();
   const { sync, syncing, connected } = useMetaSync(refetch);
   const workspaceId = useWorkspaceId();
@@ -236,7 +239,7 @@ export default function AdsAuditor() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {connected && (
+            {connected && !readOnly && (
               <Button onClick={sync} disabled={syncing} variant="outline" size="sm">
                 {syncing ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
                 Sync Now
@@ -379,7 +382,7 @@ export default function AdsAuditor() {
                     <span className="text-muted-foreground font-normal">— Health Overview</span>
                   </span>
                 }
-                right={!isAll && connected ? (
+                right={!isAll && connected && !readOnly ? (
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" disabled={toggling} onClick={() => setCampaignStatus("PAUSED")}>
                       <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause

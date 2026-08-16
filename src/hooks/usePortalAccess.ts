@@ -9,6 +9,9 @@ export interface PortalAccess {
   portal_email: string;
   is_active: boolean;
   visible_sections: string[];
+  campaign_ids: string[];
+  ad_account_ids: string[];
+  permissions: Record<string, "view" | "manage">;
   last_login: string | null;
   created_at: string;
 }
@@ -39,7 +42,13 @@ export function usePortalAccess() {
   }, [workspaceId, wsLoading, load]);
 
   const grantAccess = useCallback(
-    async (input: { client_id: string; portal_email: string; visible_sections: string[] }) => {
+    async (input: {
+      client_id: string;
+      portal_email: string;
+      visible_sections: string[];
+      campaign_ids?: string[];
+      permissions?: Record<string, "view" | "manage">;
+    }) => {
       if (!workspaceId) return { error: new Error("No workspace") };
       const { error } = await supabase.from("client_portal_access").insert({
         workspace_id: workspaceId,

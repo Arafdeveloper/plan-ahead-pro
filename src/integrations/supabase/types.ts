@@ -456,33 +456,45 @@ export type Database = {
       }
       client_portal_access: {
         Row: {
+          ad_account_ids: string[]
+          campaign_ids: string[]
           client_id: string
           created_at: string
           id: string
+          invited_user_id: string | null
           is_active: boolean
           last_login: string | null
+          permissions: Json
           portal_email: string
           updated_at: string
           visible_sections: string[]
           workspace_id: string
         }
         Insert: {
+          ad_account_ids?: string[]
+          campaign_ids?: string[]
           client_id: string
           created_at?: string
           id?: string
+          invited_user_id?: string | null
           is_active?: boolean
           last_login?: string | null
+          permissions?: Json
           portal_email: string
           updated_at?: string
           visible_sections?: string[]
           workspace_id: string
         }
         Update: {
+          ad_account_ids?: string[]
+          campaign_ids?: string[]
           client_id?: string
           created_at?: string
           id?: string
+          invited_user_id?: string | null
           is_active?: boolean
           last_login?: string | null
+          permissions?: Json
           portal_email?: string
           updated_at?: string
           visible_sections?: string[]
@@ -3117,6 +3129,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_portal_access_id: { Args: never; Returns: string }
       get_proposal_by_token: {
         Args: { _token: string }
         Returns: {
@@ -3156,7 +3169,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_portal_client: { Args: { _workspace_id: string }; Returns: boolean }
       is_workspace_member: { Args: { _workspace_id: string }; Returns: boolean }
+      portal_can: {
+        Args: { _level: string; _section: string; _workspace_id: string }
+        Returns: boolean
+      }
+      portal_has_campaign: {
+        Args: { _campaign_id: string; _workspace_id: string }
+        Returns: boolean
+      }
       purge_old_trashed_clients: { Args: never; Returns: undefined }
       sign_proposal: {
         Args: { _ip: string; _name: string; _signature: string; _token: string }
