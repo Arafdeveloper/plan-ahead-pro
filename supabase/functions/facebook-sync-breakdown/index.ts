@@ -126,6 +126,7 @@ Deno.serve(async (req) => {
         for (const k of dimensionKeys) if (r[k] !== undefined) breakdownValue[k] = r[k]
         return {
           workspace_id,
+          account_id: accountId,
           campaign_id: r.campaign_id || 'account',
           date_from: since,
           date_to: until,
