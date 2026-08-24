@@ -104,6 +104,7 @@ Deno.serve(async (req) => {
       const revenue = Number(m.conversionsValue || 0);
       return {
         workspace_id,
+        account_id: conn.customer_id ? String(conn.customer_id) : null,
         platform: 'google',
         source: 'google_ads_api',
         level: 'campaign',

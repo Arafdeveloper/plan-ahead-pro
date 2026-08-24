@@ -15,27 +15,81 @@ import { usePortalAccess, type PortalAccess } from "@/hooks/usePortalAccess";
 import { PORTAL_SECTIONS, levelOf, type PortalLevel } from "@/lib/portal-sections";
 import type { ClientRecord } from "@/hooks/useClients";
 
+interface AdAccountOption {
+  id: string;
+  name: string;
+  platform: string;
+}
+
+interface CampaignOption {
+  id: string;
+  name: string;
+  account_id: string | null;
+}
+
 export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
   const { workspaceId, rows, loading, grantAccess, updateAccess, revokeAccess } = usePortalAccess();
   const [clientId, setClientId] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
-  const [campaigns, setCampaigns] = useState<{ id: string; name: string }[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignOption[]>([]);
+  const [accounts, setAccounts] = useState<AdAccountOption[]>([]);
 
   useEffect(() => {
     if (!workspaceId) return;
     (async () => {
-      const { data } = await supabase
-        .from("ad_metrics")
-        .select("campaign_id, campaign_name")
-        .eq("workspace_id", workspaceId)
-        .eq("level", "campaign")
-        .limit(2000);
-      const map = new Map<string, string>();
-      (data ?? []).forEach((r: any) => {
-        if (r.campaign_id) map.set(r.campaign_id, r.campaign_name ?? r.campaign_id);
+      const [{ data: metrics }, { data: fbConns }, { data: gConns }] = await Promise.all([
+        supabase
+          .from("ad_metrics")
+          .select("campaign_id, campaign_name, account_id")
+          .eq("workspace_id", workspaceId)
+          .eq("level", "campaign")
+          .limit(5000),
+        supabase
+          .from("ad_connections")
+          .select("account_id, account_name, platform")
+          .eq("workspace_id", workspaceId),
+        supabase
+          .from("google_ads_connections")
+          .select("customer_id, customer_name")
+          .eq("workspace_id", workspaceId),
+      ]);
+
+      const campMap = new Map<string, CampaignOption>();
+      (metrics ?? []).forEach((r: any) => {
+        if (r.campaign_id && !campMap.has(r.campaign_id)) {
+          campMap.set(r.campaign_id, {
+            id: r.campaign_id,
+            name: r.campaign_name ?? r.campaign_id,
+            account_id: r.account_id ?? null,
+          });
+        }
       });
-      setCampaigns([...map].map(([id, name]) => ({ id, name })));
+      setCampaigns([...campMap.values()]);
+
+      const accMap = new Map<string, AdAccountOption>();
+      (fbConns ?? []).forEach((c: any) => {
+        if (c.account_id) {
+          accMap.set(c.account_id, {
+            id: c.account_id,
+            name: c.account_name ?? c.account_id,
+            platform: c.platform ?? "facebook",
+          });
+        }
+      });
+      (gConns ?? []).forEach((c: any) => {
+        if (c.customer_id) {
+          const id = String(c.customer_id);
+          accMap.set(id, { id, name: c.customer_name ?? id, platform: "google" });
+        }
+      });
+      // Include any account id seen in metrics but not in connections
+      (metrics ?? []).forEach((r: any) => {
+        if (r.account_id && !accMap.has(r.account_id)) {
+          accMap.set(r.account_id, { id: r.account_id, name: r.account_id, platform: "unknown" });
+        }
+      });
+      setAccounts([...accMap.values()]);
     })();
   }, [workspaceId]);
 
@@ -104,6 +158,7 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
             key={row.id}
             row={row}
             campaigns={campaigns}
+            accounts={accounts}
             clientName={clientName(row.client_id)}
             onUpdate={updateAccess}
             onRevoke={revokeAccess}
@@ -115,16 +170,18 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
 }
 
 function AccessRow({
-  row, campaigns, clientName, onUpdate, onRevoke,
+  row, campaigns, accounts, clientName, onUpdate, onRevoke,
 }: {
   row: PortalAccess;
-  campaigns: { id: string; name: string }[];
+  campaigns: CampaignOption[];
+  accounts: AdAccountOption[];
   clientName: string;
   onUpdate: (id: string, patch: Partial<PortalAccess>) => Promise<{ error: any }>;
   onRevoke: (id: string) => Promise<{ error: any }>;
 }) {
   const perms = row.permissions ?? {};
   const selectedCampaigns = row.campaign_ids ?? [];
+  const selectedAccounts = row.ad_account_ids ?? [];
 
   const setLevel = (section: string, level: PortalLevel) => {
     const next = { ...perms };
@@ -133,12 +190,32 @@ function AccessRow({
     onUpdate(row.id, { permissions: next, visible_sections: Object.keys(next) });
   };
 
+  const toggleAccount = (id: string) => {
+    const next = selectedAccounts.includes(id)
+      ? selectedAccounts.filter((a) => a !== id)
+      : [...selectedAccounts, id];
+    // Drop campaign selections that no longer belong to a visible account
+    const allowedCampaigns =
+      next.length === 0
+        ? selectedCampaigns
+        : selectedCampaigns.filter((cid) => {
+            const camp = campaigns.find((c) => c.id === cid);
+            return !camp?.account_id || next.includes(camp.account_id);
+          });
+    onUpdate(row.id, { ad_account_ids: next, campaign_ids: allowedCampaigns });
+  };
+
   const toggleCampaign = (id: string) => {
     const next = selectedCampaigns.includes(id)
       ? selectedCampaigns.filter((c) => c !== id)
       : [...selectedCampaigns, id];
     onUpdate(row.id, { campaign_ids: next });
   };
+
+  const visibleCampaigns =
+    selectedAccounts.length === 0
+      ? campaigns
+      : campaigns.filter((c) => !c.account_id || selectedAccounts.includes(c.account_id));
 
   return (
     <Card className="space-y-4 p-4">
@@ -179,13 +256,43 @@ function AccessRow({
       </div>
 
       <div>
+        <p className="text-sm font-medium">Ad accounts this client can see</p>
+        <p className="mb-2 text-xs text-muted-foreground">
+          {selectedAccounts.length === 0
+            ? "Nothing selected — all connected ad accounts are visible."
+            : `${selectedAccounts.length} account${selectedAccounts.length > 1 ? "s" : ""} assigned`}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {accounts.length === 0 && (
+            <span className="text-xs text-muted-foreground">No ad accounts connected yet.</span>
+          )}
+          {accounts.map((a) => {
+            const on = selectedAccounts.includes(a.id);
+            return (
+              <Badge
+                key={a.id}
+                variant={on ? "default" : "outline"}
+                className="cursor-pointer gap-1.5"
+                onClick={() => toggleAccount(a.id)}
+              >
+                <span className="capitalize opacity-70">{a.platform}</span>
+                {a.name}
+              </Badge>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
         <p className="text-sm font-medium">Campaigns this client can see</p>
         <p className="mb-2 text-xs text-muted-foreground">
-          {selectedCampaigns.length === 0 ? "Nothing selected — all campaigns are visible." : `${selectedCampaigns.length} selected`}
+          {selectedCampaigns.length === 0
+            ? "Nothing selected — all campaigns of the assigned accounts are visible."
+            : `${selectedCampaigns.length} selected`}
         </p>
         <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-          {campaigns.length === 0 && <span className="text-xs text-muted-foreground">No synced campaigns yet.</span>}
-          {campaigns.map((c) => {
+          {visibleCampaigns.length === 0 && <span className="text-xs text-muted-foreground">No synced campaigns yet.</span>}
+          {visibleCampaigns.map((c) => {
             const on = selectedCampaigns.includes(c.id);
             return (
               <Badge

@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       ad_breakdown_metrics: {
         Row: {
+          account_id: string | null
           breakdown_key: string
           breakdown_value: Json
           campaign_id: string
@@ -28,6 +29,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          account_id?: string | null
           breakdown_key: string
           breakdown_value: Json
           campaign_id: string
@@ -40,6 +42,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          account_id?: string | null
           breakdown_key?: string
           breakdown_value?: Json
           campaign_id?: string
@@ -102,6 +105,7 @@ export type Database = {
       }
       ad_metrics: {
         Row: {
+          account_id: string | null
           ad_id: string | null
           ad_name: string | null
           ad_set_id: string | null
@@ -143,6 +147,7 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          account_id?: string | null
           ad_id?: string | null
           ad_name?: string | null
           ad_set_id?: string | null
@@ -184,6 +189,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          account_id?: string | null
           ad_id?: string | null
           ad_name?: string | null
           ad_set_id?: string | null
@@ -3173,6 +3179,10 @@ export type Database = {
       is_workspace_member: { Args: { _workspace_id: string }; Returns: boolean }
       portal_can: {
         Args: { _level: string; _section: string; _workspace_id: string }
+        Returns: boolean
+      }
+      portal_has_account: {
+        Args: { _account_id: string; _workspace_id: string }
         Returns: boolean
       }
       portal_has_campaign: {
