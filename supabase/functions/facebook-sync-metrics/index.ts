@@ -272,6 +272,7 @@ Deno.serve(async (req) => {
       const ordersCreated = findAction(ORDERS_CREATED_ACTION_TYPE)
       return {
         workspace_id,
+        account_id: accountId,
         platform: 'facebook',
         level,
         campaign_id: row.campaign_id,
