@@ -51,7 +51,7 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
           .eq("workspace_id", workspaceId),
         supabase
           .from("google_ads_connections")
-          .select("customer_id, descriptive_name")
+          .select("customer_id, customer_name")
           .eq("workspace_id", workspaceId),
       ]);
 
@@ -80,7 +80,7 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
       (gConns ?? []).forEach((c: any) => {
         if (c.customer_id) {
           const id = String(c.customer_id);
-          accMap.set(id, { id, name: c.descriptive_name ?? id, platform: "google" });
+          accMap.set(id, { id, name: c.customer_name ?? id, platform: "google" });
         }
       });
       // Include any account id seen in metrics but not in connections

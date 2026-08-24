@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import type { SignalLevel } from "@/lib/ad-signals";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { usePortalSession } from "@/hooks/usePortalSession";
 
 interface FbAdAccount {
   id: string;
@@ -41,6 +42,8 @@ export default function AdsPerformance() {
   const { user } = useAuth();
   const { readOnly, clientPortal } = useReadOnly();
   const { from, to } = useDateRange();
+  const { access } = usePortalSession();
+  const allowedAccounts = access?.ad_account_ids ?? [];
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [fbConnection, setFbConnection] = useState<any>(null);
@@ -109,20 +112,22 @@ export default function AdsPerformance() {
 
       setFbConnection(conn);
 
-      const { data: metricsData } = await supabase
+      let metricsQuery = supabase
         .from("ad_metrics")
         .select("*")
         .eq("workspace_id", wsId)
         .in("platform", ["facebook", "google"])
         .gte("date", fromStr)
-        .lte("date", toStr)
+        .lte("date", toStr);
+      if (allowedAccounts.length > 0) metricsQuery = metricsQuery.in("account_id", allowedAccounts);
+      const { data: metricsData } = await metricsQuery
         .order("date", { ascending: false })
         .limit(10000);
 
       setMetrics(metricsData || []);
       setLoading(false);
     })();
-  }, [user, searchParams, fromStr, toStr]);
+  }, [user, searchParams, fromStr, toStr, allowedAccounts.join(",")]);
 
   const handleConnectFacebook = async () => {
     if (!workspaceId) return;
@@ -152,13 +157,15 @@ export default function AdsPerformance() {
 
   const reloadMetrics = async () => {
     if (!workspaceId) return;
-    const { data: metricsData } = await supabase
+    let q = supabase
       .from("ad_metrics")
       .select("*")
       .eq("workspace_id", workspaceId)
       .in("platform", ["facebook", "google"])
       .gte("date", fromStr)
-      .lte("date", toStr)
+      .lte("date", toStr);
+    if (allowedAccounts.length > 0) q = q.in("account_id", allowedAccounts);
+    const { data: metricsData } = await q
       .order("date", { ascending: false })
       .limit(10000);
     setMetrics(metricsData || []);
