@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Copy, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,12 +28,14 @@ interface CampaignOption {
 }
 
 export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
-  const { workspaceId, rows, loading, grantAccess, updateAccess, revokeAccess } = usePortalAccess();
+  const { workspaceId, rows, loading, grantAccess, updateAccess, revokeAccess, provisionLogin } = usePortalAccess();
   const [clientId, setClientId] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [creds, setCreds] = useState<{ email: string; password: string | null } | null>(null);
   const [campaigns, setCampaigns] = useState<CampaignOption[]>([]);
   const [accounts, setAccounts] = useState<AdAccountOption[]>([]);
+
 
   useEffect(() => {
     if (!workspaceId) return;
@@ -104,18 +106,20 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
       return;
     }
     setSaving(true);
-    const { error } = await grantAccess({
+    setCreds(null);
+    const { error, credentials } = await grantAccess({
       client_id: clientId,
       portal_email: email.trim().toLowerCase(),
       visible_sections: ["ads"],
       permissions: { ads: "view" },
     });
     setSaving(false);
-    if (error) toast({ title: "Could not grant access", description: error.message, variant: "destructive" });
+    if (error) toast({ title: "Could not grant access", description: (error as any).message, variant: "destructive" });
     else {
       setEmail("");
       setClientId("");
-      toast({ title: "Portal access granted", description: "Ask the client to sign up with this email." });
+      if (credentials) setCreds(credentials);
+      toast({ title: "Portal access granted", description: "Login created — share the credentials below." });
     }
   };
 
@@ -144,9 +148,11 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          The client signs up with this exact email — they then only see what you enable below.
+          The login is created automatically — password is the part of the email before “@”.
         </p>
+        {creds && <CredentialsCard email={creds.email} password={creds.password} />}
       </Card>
+
 
       {loading ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">Loading…</Card>
@@ -162,6 +168,7 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
             clientName={clientName(row.client_id)}
             onUpdate={updateAccess}
             onRevoke={revokeAccess}
+            onResetLogin={provisionLogin}
           />
         ))
       )}
@@ -169,8 +176,38 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
   );
 }
 
+function CredentialsCard({ email, password }: { email: string; password: string | null }) {
+  const text = password ? `Email: ${email}\nPassword: ${password}` : `Email: ${email}`;
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+      <p className="text-sm font-medium">Client login</p>
+      <div className="mt-1 space-y-0.5 text-sm">
+        <p><span className="text-muted-foreground">Email:</span> {email}</p>
+        <p>
+          <span className="text-muted-foreground">Password:</span>{" "}
+          {password ?? <span className="text-muted-foreground">unchanged (account already existed)</span>}
+        </p>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1.5"
+          onClick={() => {
+            navigator.clipboard.writeText(text);
+            toast({ title: "Copied" });
+          }}
+        >
+          <Copy className="h-3.5 w-3.5" /> Copy
+        </Button>
+        <span className="text-xs text-muted-foreground">Ask the client to change this password after first login.</span>
+      </div>
+    </div>
+  );
+}
+
 function AccessRow({
-  row, campaigns, accounts, clientName, onUpdate, onRevoke,
+  row, campaigns, accounts, clientName, onUpdate, onRevoke, onResetLogin,
 }: {
   row: PortalAccess;
   campaigns: CampaignOption[];
@@ -178,7 +215,19 @@ function AccessRow({
   clientName: string;
   onUpdate: (id: string, patch: Partial<PortalAccess>) => Promise<{ error: any }>;
   onRevoke: (id: string) => Promise<{ error: any }>;
+  onResetLogin: (id: string, reset?: boolean) => Promise<{ error: any; credentials: { email: string; password: string | null } | null }>;
 }) {
+  const [resetting, setResetting] = useState(false);
+  const [rowCreds, setRowCreds] = useState<{ email: string; password: string | null } | null>(null);
+
+  const handleReset = async () => {
+    setResetting(true);
+    const { error, credentials } = await onResetLogin(row.id, true);
+    setResetting(false);
+    if (error) toast({ title: "Could not reset login", description: (error as any).message, variant: "destructive" });
+    else if (credentials) setRowCreds(credentials);
+  };
+
   const perms = row.permissions ?? {};
   const selectedCampaigns = row.campaign_ids ?? [];
   const selectedAccounts = row.ad_account_ids ?? [];
@@ -225,6 +274,10 @@ function AccessRow({
           <p className="text-xs text-muted-foreground">{row.portal_email}</p>
         </div>
         <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleReset} disabled={resetting}>
+            {resetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
+            Reset login
+          </Button>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Active</span>
             <Switch
@@ -237,6 +290,9 @@ function AccessRow({
           </Button>
         </div>
       </div>
+
+      {rowCreds && <CredentialsCard email={rowCreds.email} password={rowCreds.password} />}
+
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {PORTAL_SECTIONS.map((s) => (

@@ -41,6 +41,19 @@ export function usePortalAccess() {
     load();
   }, [workspaceId, wsLoading, load]);
 
+  const provisionLogin = useCallback(
+    async (accessId: string, reset = false) => {
+      const { data, error } = await supabase.functions.invoke("portal-invite", {
+        body: { access_id: accessId, reset },
+      });
+      if (error) return { error, credentials: null };
+      const payload = data as { email: string; password: string | null; created: boolean };
+      await load();
+      return { error: null, credentials: payload };
+    },
+    [load]
+  );
+
   const grantAccess = useCallback(
     async (input: {
       client_id: string;
@@ -49,16 +62,20 @@ export function usePortalAccess() {
       campaign_ids?: string[];
       permissions?: Record<string, "view" | "manage">;
     }) => {
-      if (!workspaceId) return { error: new Error("No workspace") };
-      const { error } = await supabase.from("client_portal_access").insert({
-        workspace_id: workspaceId,
-        ...input,
-      });
-      if (!error) await load();
-      return { error };
+      if (!workspaceId) return { error: new Error("No workspace"), credentials: null };
+      const { data, error } = await supabase
+        .from("client_portal_access")
+        .insert({ workspace_id: workspaceId, ...input })
+        .select("id")
+        .single();
+      if (error) return { error, credentials: null };
+      const res = await provisionLogin(data.id);
+      await load();
+      return { error: res.error, credentials: res.credentials };
     },
-    [workspaceId, load]
+    [workspaceId, load, provisionLogin]
   );
+
 
   const updateAccess = useCallback(
     async (id: string, patch: Partial<PortalAccess>) => {
@@ -78,5 +95,5 @@ export function usePortalAccess() {
     [load]
   );
 
-  return { workspaceId, rows, loading, reload: load, grantAccess, updateAccess, revokeAccess };
+  return { workspaceId, rows, loading, reload: load, grantAccess, updateAccess, revokeAccess, provisionLogin };
 }
