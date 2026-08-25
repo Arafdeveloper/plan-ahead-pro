@@ -95,5 +95,5 @@ export function usePortalAccess() {
     [load]
   );
 
-  return { workspaceId, rows, loading, reload: load, grantAccess, updateAccess, revokeAccess };
+  return { workspaceId, rows, loading, reload: load, grantAccess, updateAccess, revokeAccess, provisionLogin };
 }
