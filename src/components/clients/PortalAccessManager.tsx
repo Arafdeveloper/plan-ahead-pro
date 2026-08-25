@@ -106,18 +106,20 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
       return;
     }
     setSaving(true);
-    const { error } = await grantAccess({
+    setCreds(null);
+    const { error, credentials } = await grantAccess({
       client_id: clientId,
       portal_email: email.trim().toLowerCase(),
       visible_sections: ["ads"],
       permissions: { ads: "view" },
     });
     setSaving(false);
-    if (error) toast({ title: "Could not grant access", description: error.message, variant: "destructive" });
+    if (error) toast({ title: "Could not grant access", description: (error as any).message, variant: "destructive" });
     else {
       setEmail("");
       setClientId("");
-      toast({ title: "Portal access granted", description: "Ask the client to sign up with this email." });
+      if (credentials) setCreds(credentials);
+      toast({ title: "Portal access granted", description: "Login created — share the credentials below." });
     }
   };
 
@@ -146,9 +148,11 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          The client signs up with this exact email — they then only see what you enable below.
+          The login is created automatically — password is the part of the email before “@”.
         </p>
+        {creds && <CredentialsCard email={creds.email} password={creds.password} />}
       </Card>
+
 
       {loading ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">Loading…</Card>
