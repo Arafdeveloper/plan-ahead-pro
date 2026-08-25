@@ -274,6 +274,10 @@ function AccessRow({
           <p className="text-xs text-muted-foreground">{row.portal_email}</p>
         </div>
         <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleReset} disabled={resetting}>
+            {resetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
+            Reset login
+          </Button>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Active</span>
             <Switch
@@ -286,6 +290,9 @@ function AccessRow({
           </Button>
         </div>
       </div>
+
+      {rowCreds && <CredentialsCard email={rowCreds.email} password={rowCreds.password} />}
+
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {PORTAL_SECTIONS.map((s) => (
