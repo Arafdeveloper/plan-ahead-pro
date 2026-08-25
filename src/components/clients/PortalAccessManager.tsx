@@ -168,6 +168,7 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
             clientName={clientName(row.client_id)}
             onUpdate={updateAccess}
             onRevoke={revokeAccess}
+            onResetLogin={provisionLogin}
           />
         ))
       )}
@@ -175,8 +176,38 @@ export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
   );
 }
 
+function CredentialsCard({ email, password }: { email: string; password: string | null }) {
+  const text = password ? `Email: ${email}\nPassword: ${password}` : `Email: ${email}`;
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+      <p className="text-sm font-medium">Client login</p>
+      <div className="mt-1 space-y-0.5 text-sm">
+        <p><span className="text-muted-foreground">Email:</span> {email}</p>
+        <p>
+          <span className="text-muted-foreground">Password:</span>{" "}
+          {password ?? <span className="text-muted-foreground">unchanged (account already existed)</span>}
+        </p>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1.5"
+          onClick={() => {
+            navigator.clipboard.writeText(text);
+            toast({ title: "Copied" });
+          }}
+        >
+          <Copy className="h-3.5 w-3.5" /> Copy
+        </Button>
+        <span className="text-xs text-muted-foreground">Ask the client to change this password after first login.</span>
+      </div>
+    </div>
+  );
+}
+
 function AccessRow({
-  row, campaigns, accounts, clientName, onUpdate, onRevoke,
+  row, campaigns, accounts, clientName, onUpdate, onRevoke, onResetLogin,
 }: {
   row: PortalAccess;
   campaigns: CampaignOption[];
@@ -184,7 +215,19 @@ function AccessRow({
   clientName: string;
   onUpdate: (id: string, patch: Partial<PortalAccess>) => Promise<{ error: any }>;
   onRevoke: (id: string) => Promise<{ error: any }>;
+  onResetLogin: (id: string, reset?: boolean) => Promise<{ error: any; credentials: { email: string; password: string | null } | null }>;
 }) {
+  const [resetting, setResetting] = useState(false);
+  const [rowCreds, setRowCreds] = useState<{ email: string; password: string | null } | null>(null);
+
+  const handleReset = async () => {
+    setResetting(true);
+    const { error, credentials } = await onResetLogin(row.id, true);
+    setResetting(false);
+    if (error) toast({ title: "Could not reset login", description: (error as any).message, variant: "destructive" });
+    else if (credentials) setRowCreds(credentials);
+  };
+
   const perms = row.permissions ?? {};
   const selectedCampaigns = row.campaign_ids ?? [];
   const selectedAccounts = row.ad_account_ids ?? [];
