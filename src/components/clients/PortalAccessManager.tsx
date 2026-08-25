@@ -28,12 +28,14 @@ interface CampaignOption {
 }
 
 export function PortalAccessManager({ clients }: { clients: ClientRecord[] }) {
-  const { workspaceId, rows, loading, grantAccess, updateAccess, revokeAccess } = usePortalAccess();
+  const { workspaceId, rows, loading, grantAccess, updateAccess, revokeAccess, provisionLogin } = usePortalAccess();
   const [clientId, setClientId] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [creds, setCreds] = useState<{ email: string; password: string | null } | null>(null);
   const [campaigns, setCampaigns] = useState<CampaignOption[]>([]);
   const [accounts, setAccounts] = useState<AdAccountOption[]>([]);
+
 
   useEffect(() => {
     if (!workspaceId) return;
