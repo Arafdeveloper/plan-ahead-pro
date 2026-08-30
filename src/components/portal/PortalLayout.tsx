@@ -43,9 +43,12 @@ export default function PortalLayout() {
               <p className="text-xs text-muted-foreground">{access.portal_email}</p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>
-            <LogOut className="mr-2 h-4 w-4" /> Sign out
-          </Button>
+          <div className="flex items-center gap-1">
+            <ChangePasswordDialog />
+            <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>
+              <LogOut className="mr-2 h-4 w-4" /> Sign out
+            </Button>
+          </div>
         </div>
         <nav className="mx-auto flex max-w-7xl items-center gap-1 px-6 pb-2 overflow-x-auto">
           {allowed.map((s) => (
