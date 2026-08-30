@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
+import { ChangePasswordDialog } from "@/components/portal/ChangePasswordDialog";
 import { PORTAL_SECTIONS, levelOf } from "@/lib/portal-sections";
 import { cn } from "@/lib/utils";
 
