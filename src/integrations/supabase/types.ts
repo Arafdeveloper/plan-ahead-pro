@@ -542,6 +542,8 @@ export type Database = {
           platforms: string[]
           position: number
           services: string[]
+          source: string
+          source_detail: string | null
           status: string
           updated_at: string
           website_url: string | null
@@ -572,6 +574,8 @@ export type Database = {
           platforms?: string[]
           position?: number
           services?: string[]
+          source?: string
+          source_detail?: string | null
           status?: string
           updated_at?: string
           website_url?: string | null
@@ -602,6 +606,8 @@ export type Database = {
           platforms?: string[]
           position?: number
           services?: string[]
+          source?: string
+          source_detail?: string | null
           status?: string
           updated_at?: string
           website_url?: string | null
