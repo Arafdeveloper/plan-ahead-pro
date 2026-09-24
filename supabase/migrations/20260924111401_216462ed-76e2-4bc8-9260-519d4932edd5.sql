@@ -1,0 +1,1 @@
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'other', ADD COLUMN IF NOT EXISTS source_detail text;

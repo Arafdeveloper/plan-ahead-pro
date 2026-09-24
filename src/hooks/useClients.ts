@@ -23,6 +23,8 @@ export interface ClientRecord {
   health_score: number;
   currency: string;
   notes: string | null;
+  source?: string | null;
+  source_detail?: string | null;
   last_activity_at: string;
   created_at: string;
 }
