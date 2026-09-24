@@ -11,6 +11,9 @@ import { useClients } from "@/hooks/useClients";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { formatMoney, healthTier } from "@/lib/client-utils";
 import { PortalAccessManager } from "@/components/clients/PortalAccessManager";
+import { ClientGrowthInsights } from "@/components/clients/ClientGrowthInsights";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CLIENT_SOURCES } from "@/lib/client-sources";
 
 export default function Clients() {
   const { clients, loading, addClient } = useClients();
@@ -19,6 +22,7 @@ export default function Clients() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [health, setHealth] = useState("all");
+  const [source, setSource] = useState("all");
   const [view, setView] = useState<"clients" | "portal">("clients");
 
   const filtered = useMemo(
@@ -26,11 +30,12 @@ export default function Clients() {
       clients.filter((c) => {
         if (status !== "all" && c.status !== status) return false;
         if (health !== "all" && healthTier(c.health_score) !== health) return false;
+        if (source !== "all" && (c.source || "other") !== source) return false;
         if (query && !`${c.name} ${c.industry ?? ""} ${c.contact_name ?? ""}`.toLowerCase().includes(query.toLowerCase()))
           return false;
         return true;
       }),
-    [clients, status, health, query]
+    [clients, status, health, source, query]
   );
 
   const stats = useMemo(() => {
@@ -74,6 +79,8 @@ export default function Clients() {
         <Stat label="Avg Health Score" value={String(stats.avgHealth)} />
       </div>
 
+      <ClientGrowthInsights clients={clients} />
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -84,6 +91,13 @@ export default function Clients() {
             className="pl-9"
           />
         </div>
+        <Select value={source} onValueChange={setSource}>
+          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All sources</SelectItem>
+            {CLIENT_SOURCES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Tabs value={status} onValueChange={setStatus}>
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
