@@ -47,6 +47,8 @@ const empty = {
   currency: "USD",
   status: "active",
   notes: "",
+  source: "other",
+  source_detail: "",
 };
 
 export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit }: Props) {
@@ -71,6 +73,8 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
         currency: client.currency ?? "USD",
         status: client.status ?? "active",
         notes: client.notes ?? "",
+        source: client.source ?? "other",
+        source_detail: client.source_detail ?? "",
       });
     } else {
       setForm(empty);
@@ -107,6 +111,8 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
       currency: form.currency,
       status: form.status,
       notes: form.notes || null,
+      source: form.source,
+      source_detail: form.source_detail || null,
     });
     setSaving(false);
     if (error) {
@@ -150,6 +156,20 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
                   ))}
                 </SelectContent>
               </Select>
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Client source">
+              <Select value={form.source} onValueChange={(v) => set("source", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {CLIENT_SOURCES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Source detail">
+              <Input value={form.source_detail} onChange={(e) => set("source_detail", e.target.value)} placeholder="e.g. referred by Rahim" />
             </Field>
           </div>
 
