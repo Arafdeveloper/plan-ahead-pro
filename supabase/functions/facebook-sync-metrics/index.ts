@@ -189,6 +189,20 @@ Deno.serve(async (req) => {
       await Promise.all(runners)
     }
 
+    const isTooMuchData = (e: any) =>
+      e && (e.code === 1 || e.error_subcode === 99 || /reduce the amount of data/i.test(e.message || ''))
+
+    const splitWindow = (w: { since: string; until: string }) => {
+      const s = new Date(w.since), u = new Date(w.until)
+      const days = Math.round((u.getTime() - s.getTime()) / 86400000)
+      if (days < 1) return null
+      const mid = new Date(s); mid.setDate(mid.getDate() + Math.floor(days / 2))
+      const mid2 = new Date(mid); mid2.setDate(mid2.getDate() + 1)
+      const f = (d: Date) => d.toISOString().split('T')[0]
+      return [{ since: w.since, until: f(mid) }, { since: f(mid2), until: w.until }]
+    }
+
+    // Adaptive: on "reduce the amount of data", split the date window, then shrink page size.
     const fetchWindowPages = async (
       w: { since: string; until: string },
       level: 'campaign' | 'adset' | 'ad',
@@ -196,13 +210,28 @@ Deno.serve(async (req) => {
       sink: any[],
       label: string,
     ): Promise<any | null> => {
+      const local: any[] = []
       let nextUrl: string | null = buildInsightsUrl(w.since, w.until, level, limit)
       while (nextUrl) {
         const page: any = await fetchWithRetry(nextUrl, `${label} ${w.since}..${w.until}`)
-        if (page.error) return page.error
-        sink.push(...(page.data || []))
+        if (page.error) {
+          if (isTooMuchData(page.error)) {
+            const halves = splitWindow(w)
+            if (halves) {
+              for (const h of halves) {
+                const err = await fetchWindowPages(h, level, limit, sink, label)
+                if (err) return err
+              }
+              return null
+            }
+            if (limit > 10) return fetchWindowPages(w, level, Math.max(10, Math.floor(limit / 3)), sink, label)
+          }
+          return page.error
+        }
+        local.push(...(page.data || []))
         nextUrl = page.paging?.next || null
       }
+      sink.push(...local)
       return null
     }
 
