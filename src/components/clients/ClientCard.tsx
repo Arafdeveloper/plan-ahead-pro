@@ -16,6 +16,7 @@ import {
   healthTier,
 } from "@/lib/client-utils";
 import { cn } from "@/lib/utils";
+import { sourceLabel } from "@/lib/client-sources";
 
 interface Props {
   client: ClientRecord;
@@ -43,6 +44,9 @@ export function ClientCard({ client, members }: Props) {
             )}
             <Badge variant="outline" className={cn("text-[10px] capitalize", STATUS_META[client.status])}>
               {client.status}
+            </Badge>
+            <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
+              {sourceLabel(client.source)}
             </Badge>
           </div>
         </div>
