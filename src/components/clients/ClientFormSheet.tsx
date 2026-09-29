@@ -23,6 +23,7 @@ import { MemberAvatar } from "@/components/team/MemberAvatar";
 import type { ClientInput, ClientRecord } from "@/hooks/useClients";
 import type { TeamMember } from "@/hooks/useTeamMembers";
 import { CLIENT_STATUSES, CURRENCIES, INDUSTRIES, SERVICES } from "@/lib/client-utils";
+import { CLIENT_SOURCES } from "@/lib/client-sources";
 
 interface Props {
   open: boolean;
