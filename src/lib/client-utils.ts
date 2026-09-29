@@ -24,7 +24,7 @@ export const SERVICES = [
   "Other",
 ] as const;
 
-export const CLIENT_STATUSES = ["active", "paused", "churned"] as const;
+export const CLIENT_STATUSES = ["onboarding", "active", "paused", "churned"] as const;
 export type ClientStatus = (typeof CLIENT_STATUSES)[number];
 
 export const CURRENCIES = [
@@ -71,6 +71,7 @@ export const HEALTH_META: Record<HealthTier, { label: string; dot: string; class
 };
 
 export const STATUS_META: Record<string, string> = {
+  onboarding: "bg-primary/15 text-primary border-primary/30",
   active: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
   paused: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
   churned: "bg-muted text-muted-foreground border-border",

@@ -46,7 +46,8 @@ const empty = {
   contract_end: "",
   assigned_members: [] as string[],
   currency: "USD",
-  status: "active",
+  status: "onboarding",
+  platforms: [] as string[],
   notes: "",
   source: "other",
   source_detail: "",
@@ -73,6 +74,7 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
         assigned_members: client.assigned_members ?? [],
         currency: client.currency ?? "USD",
         status: client.status ?? "active",
+        platforms: client.platforms ?? [],
         notes: client.notes ?? "",
         source: client.source ?? "other",
         source_detail: client.source_detail ?? "",
@@ -85,7 +87,7 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
   const set = <K extends keyof typeof empty>(k: K, v: (typeof empty)[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  const toggle = (key: "services" | "assigned_members", value: string) =>
+  const toggle = (key: "services" | "assigned_members" | "platforms", value: string) =>
     setForm((f) => ({
       ...f,
       [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value],
@@ -111,6 +113,7 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
       assigned_members: form.assigned_members,
       currency: form.currency,
       status: form.status,
+      platforms: form.platforms,
       notes: form.notes || null,
       source: form.source,
       source_detail: form.source_detail || null,
@@ -191,6 +194,17 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
               <Input value={form.website_url} onChange={(e) => set("website_url", e.target.value)} placeholder="https://" />
             </Field>
           </div>
+
+          <Field label="Ad platforms">
+            <div className="flex gap-4">
+              {["Facebook Ads", "Google Ads"].map((p) => (
+                <label key={p} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox checked={form.platforms.includes(p)} onCheckedChange={() => toggle("platforms", p)} />
+                  {p}
+                </label>
+              ))}
+            </div>
+          </Field>
 
           <Field label="Services">
             <div className="grid grid-cols-2 gap-2">
