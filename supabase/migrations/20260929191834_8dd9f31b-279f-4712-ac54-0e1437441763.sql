@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.check_onboarding_complete() FROM PUBLIC, anon, authenticated;
