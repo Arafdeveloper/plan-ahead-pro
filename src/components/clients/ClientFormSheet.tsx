@@ -195,6 +195,17 @@ export function ClientFormSheet({ open, onOpenChange, members, client, onSubmit 
             </Field>
           </div>
 
+          <Field label="Ad platforms">
+            <div className="flex gap-4">
+              {["Facebook Ads", "Google Ads"].map((p) => (
+                <label key={p} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox checked={form.platforms.includes(p)} onCheckedChange={() => toggle("platforms", p)} />
+                  {p}
+                </label>
+              ))}
+            </div>
+          </Field>
+
           <Field label="Services">
             <div className="grid grid-cols-2 gap-2">
               {SERVICES.map((s) => (
