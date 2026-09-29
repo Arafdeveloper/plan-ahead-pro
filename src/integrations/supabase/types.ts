@@ -460,6 +460,50 @@ export type Database = {
           },
         ]
       }
+      client_onboarding_steps: {
+        Row: {
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          done: boolean
+          id: string
+          notes: string | null
+          step_key: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          client_id: string
+          completed_at?: string | null
+          created_at?: string
+          done?: boolean
+          id?: string
+          notes?: string | null
+          step_key: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          completed_at?: string | null
+          created_at?: string
+          done?: boolean
+          id?: string
+          notes?: string | null
+          step_key?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_onboarding_steps_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_portal_access: {
         Row: {
           ad_account_ids: string[]
@@ -539,6 +583,7 @@ export type Database = {
           monthly_value: number
           name: string
           notes: string | null
+          onboarding_started_at: string | null
           platforms: string[]
           position: number
           services: string[]
@@ -571,6 +616,7 @@ export type Database = {
           monthly_value?: number
           name: string
           notes?: string | null
+          onboarding_started_at?: string | null
           platforms?: string[]
           position?: number
           services?: string[]
@@ -603,6 +649,7 @@ export type Database = {
           monthly_value?: number
           name?: string
           notes?: string | null
+          onboarding_started_at?: string | null
           platforms?: string[]
           position?: number
           services?: string[]
@@ -1110,6 +1157,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      dashboard_preferences: {
+        Row: {
+          created_at: string
+          id: string
+          layout: Json
+          page_key: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          layout?: Json
+          page_key: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          layout?: Json
+          page_key?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: []
       }
       events: {
         Row: {
