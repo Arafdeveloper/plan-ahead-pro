@@ -25,6 +25,8 @@ export interface ClientRecord {
   notes: string | null;
   source?: string | null;
   source_detail?: string | null;
+  platforms?: string[];
+  onboarding_started_at?: string | null;
   last_activity_at: string;
   created_at: string;
 }
@@ -73,6 +75,7 @@ export function useClients() {
           workspace_id: workspaceId,
           color: input.color ?? PALETTE[clients.length % PALETTE.length],
           position: clients.length,
+          onboarding_started_at: input.status === "onboarding" ? new Date().toISOString() : null,
           created_by: auth.user?.id ?? null,
         } as never)
         .select()
