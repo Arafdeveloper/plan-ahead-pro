@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { KeyRound, Plus, Search, Users } from "lucide-react";
+import { KeyRound, Plus, Search, Settings, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,15 +9,34 @@ import { ClientCard } from "@/components/clients/ClientCard";
 import { ClientFormSheet } from "@/components/clients/ClientFormSheet";
 import { useClients } from "@/hooks/useClients";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
-import { formatMoney, healthTier } from "@/lib/client-utils";
+import { healthTier } from "@/lib/client-utils";
 import { PortalAccessManager } from "@/components/clients/PortalAccessManager";
 import { ClientGrowthInsights } from "@/components/clients/ClientGrowthInsights";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CLIENT_SOURCES } from "@/lib/client-sources";
+import { useOnboardingSteps } from "@/hooks/useOnboardingSteps";
+import { useDashboardPrefs, type WidgetPref } from "@/hooks/useDashboardPrefs";
+import { CustomizePanel } from "@/components/clients/dashboard/CustomizePanel";
+import {
+  ActiveEarnings, IncomeChart, OnboardingTracker, RecentActivity, SummaryCards, TopPayingClients,
+} from "@/components/clients/dashboard/Widgets";
+
+const WIDGET_LABELS: Record<string, string> = {
+  onboarding: "Onboarding Tracker",
+  earnings: "Active Clients List",
+  income: "Income Chart",
+  top: "Top Paying Clients",
+  activity: "Recent Client Activity",
+  growth: "Growth Insights",
+};
+const DEFAULT_LAYOUT: WidgetPref[] = Object.keys(WIDGET_LABELS).map((id) => ({ id, visible: true }));
 
 export default function Clients() {
-  const { clients, loading, addClient } = useClients();
+  const { clients, loading, addClient, updateClient, reload, workspaceId } = useClients();
   const { members } = useTeamMembers();
+  const { steps, save: saveStep } = useOnboardingSteps(workspaceId ?? null, reload);
+  const { layout, save: savePrefs, reset: resetPrefs } = useDashboardPrefs(workspaceId ?? null, "clients", DEFAULT_LAYOUT);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -61,9 +80,14 @@ export default function Clients() {
             </TabsList>
           </Tabs>
           {view === "clients" && (
-            <Button onClick={() => setOpen(true)} className="gap-1.5">
-              <Plus className="h-4 w-4" /> Add Client
-            </Button>
+            <>
+              <Button variant="outline" size="icon" onClick={() => setCustomizeOpen(true)} aria-label="Customize dashboard">
+                <Settings className="h-4 w-4" />
+              </Button>
+              <Button onClick={() => setOpen(true)} className="gap-1.5">
+                <Plus className="h-4 w-4" /> Add Client
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -72,14 +96,21 @@ export default function Clients() {
         <PortalAccessManager clients={clients} />
       ) : (
       <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Total Clients" value={String(stats.total)} />
-        <Stat label="Active" value={String(stats.active)} />
-        <Stat label="Monthly Recurring Revenue" value={formatMoney(stats.mrr)} />
-        <Stat label="Avg Health Score" value={String(stats.avgHealth)} />
-      </div>
+      <SummaryCards clients={clients} />
 
-      <ClientGrowthInsights clients={clients} />
+      {layout.filter((w) => w.visible).map((w) => {
+        switch (w.id) {
+          case "onboarding": return <OnboardingTracker key={w.id} clients={clients} steps={steps} onSave={saveStep} />;
+          case "earnings": return <ActiveEarnings key={w.id} clients={clients} onUpdate={(id, v) => updateClient(id, { monthly_value: v })} />;
+          case "income": return <IncomeChart key={w.id} clients={clients} />;
+          case "top": return <TopPayingClients key={w.id} clients={clients} />;
+          case "activity": return <RecentActivity key={w.id} clients={clients} steps={steps} />;
+          case "growth": return <ClientGrowthInsights key={w.id} clients={clients} />;
+          default: return null;
+        }
+      })}
+
+      <CustomizePanel open={customizeOpen} onOpenChange={setCustomizeOpen} layout={layout} labels={WIDGET_LABELS} onChange={savePrefs} onReset={resetPrefs} />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] flex-1">
@@ -101,6 +132,7 @@ export default function Clients() {
         <Tabs value={status} onValueChange={setStatus}>
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
             <TabsTrigger value="active">Active</TabsTrigger>
             <TabsTrigger value="paused">Paused</TabsTrigger>
             <TabsTrigger value="churned">Churned</TabsTrigger>
@@ -149,11 +181,3 @@ export default function Clients() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
-    </Card>
-  );
-}
