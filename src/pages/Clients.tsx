@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClientCard } from "@/components/clients/ClientCard";
 import { ClientFormSheet } from "@/components/clients/ClientFormSheet";
-import { useClients } from "@/hooks/useClients";
+import { useClients, type ClientRecord, type ClientInput } from "@/hooks/useClients";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { healthTier } from "@/lib/client-utils";
 import { PortalAccessManager } from "@/components/clients/PortalAccessManager";
@@ -38,6 +38,7 @@ export default function Clients() {
   const { layout, save: savePrefs, reset: resetPrefs } = useDashboardPrefs(workspaceId ?? null, "clients", DEFAULT_LAYOUT);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<ClientRecord | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [health, setHealth] = useState("all");
@@ -84,7 +85,7 @@ export default function Clients() {
               <Button variant="outline" size="icon" onClick={() => setCustomizeOpen(true)} aria-label="Customize dashboard">
                 <Settings className="h-4 w-4" />
               </Button>
-              <Button onClick={() => setOpen(true)} className="gap-1.5">
+              <Button onClick={() => { setEditing(null); setOpen(true); }} className="gap-1.5">
                 <Plus className="h-4 w-4" /> Add Client
               </Button>
             </>
@@ -168,7 +169,7 @@ export default function Clients() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((c) => (
-            <ClientCard key={c.id} client={c} members={members} />
+            <ClientCard key={c.id} client={c} members={members} onEdit={(cl) => { setEditing(cl); setOpen(true); }} />
           ))}
         </div>
       )}
@@ -176,7 +177,15 @@ export default function Clients() {
       </>
       )}
 
-      <ClientFormSheet open={open} onOpenChange={setOpen} members={members} onSubmit={addClient} />
+      <ClientFormSheet
+        open={open}
+        onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}
+        members={members}
+        client={editing}
+        onSubmit={async (input: ClientInput) =>
+          editing ? updateClient(editing.id, input) : addClient(input)
+        }
+      />
     </div>
   );
 }

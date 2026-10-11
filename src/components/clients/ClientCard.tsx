@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { AlertTriangle, ExternalLink, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,9 +21,10 @@ import { sourceLabel } from "@/lib/client-sources";
 interface Props {
   client: ClientRecord;
   members: TeamMember[];
+  onEdit?: (client: ClientRecord) => void;
 }
 
-export function ClientCard({ client, members }: Props) {
+export function ClientCard({ client, members, onEdit }: Props) {
   const tier = healthTier(client.health_score);
   const meta = HEALTH_META[tier];
   const endsIn = daysUntil(client.contract_end);
@@ -123,11 +124,18 @@ export function ClientCard({ client, members }: Props) {
               ? "Active today"
               : `Active ${lastSeen}d ago`}
         </span>
-        <Button asChild size="sm" variant="secondary" className="gap-1.5">
-          <Link to={`/admin/clients/${client.id}`}>
-            View Profile <ExternalLink className="h-3 w-3" />
-          </Link>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          {onEdit && (
+            <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => onEdit(client)}>
+              <Pencil className="h-3 w-3" /> Edit
+            </Button>
+          )}
+          <Button asChild size="sm" variant="secondary" className="gap-1.5">
+            <Link to={`/admin/clients/${client.id}`}>
+              View Profile <ExternalLink className="h-3 w-3" />
+            </Link>
+          </Button>
+        </div>
       </div>
     </Card>
   );
