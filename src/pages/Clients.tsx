@@ -85,7 +85,7 @@ export default function Clients() {
               <Button variant="outline" size="icon" onClick={() => setCustomizeOpen(true)} aria-label="Customize dashboard">
                 <Settings className="h-4 w-4" />
               </Button>
-              <Button onClick={() => setOpen(true)} className="gap-1.5">
+              <Button onClick={() => { setEditing(null); setOpen(true); }} className="gap-1.5">
                 <Plus className="h-4 w-4" /> Add Client
               </Button>
             </>
@@ -169,7 +169,7 @@ export default function Clients() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((c) => (
-            <ClientCard key={c.id} client={c} members={members} />
+            <ClientCard key={c.id} client={c} members={members} onEdit={(cl) => { setEditing(cl); setOpen(true); }} />
           ))}
         </div>
       )}
@@ -177,7 +177,15 @@ export default function Clients() {
       </>
       )}
 
-      <ClientFormSheet open={open} onOpenChange={setOpen} members={members} onSubmit={addClient} />
+      <ClientFormSheet
+        open={open}
+        onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}
+        members={members}
+        client={editing}
+        onSubmit={async (input: ClientInput) =>
+          editing ? updateClient(editing.id, input) : addClient(input)
+        }
+      />
     </div>
   );
 }
