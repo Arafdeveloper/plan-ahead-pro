@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { Activity, Check, ChevronDown, Pencil, Trophy, TrendingUp, UserPlus } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -131,18 +134,23 @@ export function OnboardingTracker({
   );
 }
 
-export function ActiveEarnings({ clients, onUpdate }: { clients: ClientRecord[]; onUpdate: (id: string, value: number) => void }) {
+export function ActiveEarnings({ clients, onUpdate, onEdit }: {
+  clients: ClientRecord[];
+  onUpdate: (id: string, value: number) => Promise<{ error: unknown }>;
+  onEdit: (client: ClientRecord) => void;
+}) {
   const [editing, setEditing] = useState<string | null>(null);
   const [val, setVal] = useState("");
+  const [saving, setSaving] = useState(false);
   const list = clients.filter((c) => c.status === "active");
   return (
-    <WidgetCard title="Active Clients — Monthly Earning" icon={TrendingUp}>
+    <WidgetCard title="Active Clients" icon={TrendingUp}>
       {list.length === 0 ? (
         <p className="text-sm text-muted-foreground">No active clients yet.</p>
       ) : (
         <div className="divide-y divide-border">
           {list.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 py-3">
+            <div key={c.id} className="flex flex-wrap items-center gap-3 py-3">
               <ClientAvatar name={c.name} logoUrl={c.logo_url} color={c.color} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-foreground">{c.name}</p>
@@ -156,20 +164,37 @@ export function ActiveEarnings({ clients, onUpdate }: { clients: ClientRecord[];
               {editing === c.id ? (
                 <form
                   className="flex items-center gap-1"
-                  onSubmit={(e) => { e.preventDefault(); onUpdate(c.id, Number(val) || 0); setEditing(null); }}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const value = Number(val);
+                    if (!Number.isFinite(value) || value < 0) return;
+                    setSaving(true);
+                    try {
+                      const { error } = await onUpdate(c.id, value);
+                      if (error) toast.error("Could not update monthly earning");
+                      else setEditing(null);
+                    } catch {
+                      toast.error("Could not update monthly earning");
+                    } finally { setSaving(false); }
+                  }}
                 >
-                  <Input autoFocus type="number" value={val} onChange={(e) => setVal(e.target.value)} className="h-8 w-24" />
-                  <button type="submit" className="rounded p-1 text-success hover:bg-muted" aria-label="Save"><Check className="h-4 w-4" /></button>
+                  <Input autoFocus type="number" min="0" step="any" aria-label="Monthly earning" disabled={saving} value={val} onChange={(e) => setVal(e.target.value)} className="h-8 w-24" />
+                  <Button type="submit" variant="ghost" size="icon" disabled={saving} className="h-8 w-8 text-success" aria-label="Save earning"><Check className="h-4 w-4" /></Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => setEditing(null)}>Cancel</Button>
                 </form>
               ) : (
                 <>
                   <span className="font-semibold text-foreground">{formatMoney(c.monthly_value, c.currency)}<span className="text-xs font-normal text-muted-foreground">/mo</span></span>
-                  <button className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Edit earning"
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={`Edit earning for ${c.name}`} title="Edit monthly earning"
                     onClick={() => { setEditing(c.id); setVal(String(c.monthly_value ?? 0)); }}>
                     <Pencil className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </>
               )}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" size="sm"><Link to={`/admin/clients/${c.id}`}>View Profile</Link></Button>
+                <Button variant="outline" size="sm" onClick={() => onEdit(c)} aria-label={`Edit profile for ${c.name}`}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit Profile</Button>
+              </div>
             </div>
           ))}
         </div>

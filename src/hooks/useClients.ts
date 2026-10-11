@@ -6,6 +6,7 @@ export interface ClientRecord {
   id: string;
   workspace_id: string;
   name: string;
+  is_pinned?: boolean;
   color: string;
   business_type: string | null;
   industry: string | null;
