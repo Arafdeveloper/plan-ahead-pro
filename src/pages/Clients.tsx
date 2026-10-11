@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClientCard } from "@/components/clients/ClientCard";
 import { ClientFormSheet } from "@/components/clients/ClientFormSheet";
-import { useClients } from "@/hooks/useClients";
+import { useClients, type ClientRecord, type ClientInput } from "@/hooks/useClients";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
 import { healthTier } from "@/lib/client-utils";
 import { PortalAccessManager } from "@/components/clients/PortalAccessManager";
@@ -38,6 +38,7 @@ export default function Clients() {
   const { layout, save: savePrefs, reset: resetPrefs } = useDashboardPrefs(workspaceId ?? null, "clients", DEFAULT_LAYOUT);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<ClientRecord | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [health, setHealth] = useState("all");
