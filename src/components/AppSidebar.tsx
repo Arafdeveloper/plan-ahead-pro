@@ -64,8 +64,9 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
 ];
 
 const navGroups = [
-  { id: "media", label: "Media Buying", bn: "মিডিয়া বায়িং", icon: Megaphone, paths: ["/admin/ads", "/admin/auditor", "/admin/social-leads", "/admin/social-media", "/admin/competitor-spy", "/admin/cro", "/admin/insights"] },
-  { id: "clients", label: "Client Management", bn: "ক্লায়েন্ট ম্যানেজমেন্ট", icon: Building2, paths: ["/admin/clients", "/admin/team/members", "/admin/team/tasks", "/admin/marketing-planner", "/admin/proposals"] },
+  { id: "media", label: "Media Buying", bn: "মিডিয়া বায়িং", icon: Megaphone, paths: ["/admin/ads", "/admin/auditor", "/admin/social-leads", "/admin/social-media", "/admin/competitor-spy", "/admin/cro", "/admin/insights", "/admin/product-research"] },
+  { id: "clients", label: "Client Management", bn: "ক্লায়েন্ট ম্যানেজমেন্ট", icon: Building2, paths: ["/admin/clients", "/admin/marketing-planner", "/admin/proposals"] },
+  { id: "team", label: "Team", bn: "টিম", icon: Users, paths: ["/admin/team/members", "/admin/team/tasks"] },
   { id: "outreach", label: "Outreach", bn: "আউটরিচ", icon: Send, paths: ["/admin/linkedin-tracker", "/admin/progress", "/admin/job-search"] },
 ];
 const groupedPaths = new Set(navGroups.flatMap((group) => group.paths));
