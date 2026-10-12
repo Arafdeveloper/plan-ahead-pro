@@ -1,4 +1,5 @@
 # Navigation and clients
+- [x] Add a Team dropdown (Team, Team Tasks) and move Product Research into Media Buying; five navigation tests pass.
 - [x] Organize sidebar into Media Buying, Client Management and Outreach; preserve remaining links; four navigation tests pass and build logs are clean.
 - [x] Show only pinned clients on the Clients page and pin newly added clients.
 - [x] Keep one Active Clients list with profile view/edit and remove duplicate list.
