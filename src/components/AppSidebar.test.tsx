@@ -40,6 +40,13 @@ describe("sidebar navigation groups", () => {
     expect(screen.getByRole("link", { name: "Marketing Planner" })).toBeInTheDocument();
   });
 
+  it("opens the active Team branch", () => {
+    mount("/admin/team/tasks");
+    expect(screen.getByRole("button", { name: "Team" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Team Tasks" })).toHaveAttribute("href", "/admin/team/tasks");
+    expect(screen.getByRole("link", { name: "Team" })).toHaveAttribute("href", "/admin/team/members");
+  });
+
   it("expands a collapsed sidebar when selecting Outreach", () => {
     mount("/admin", false);
     fireEvent.click(screen.getByRole("button", { name: "Outreach" }));
@@ -55,5 +62,6 @@ describe("sidebar navigation groups", () => {
     expect(screen.getByRole("button", { name: "মিডিয়া বায়িং" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "ক্লায়েন্ট ম্যানেজমেন্ট" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "আউটরিচ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "টিম" })).toBeInTheDocument();
   });
 });
