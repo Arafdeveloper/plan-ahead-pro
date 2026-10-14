@@ -11,6 +11,7 @@ export interface Client {
   platforms: string[];
   position: number;
   is_pinned: boolean;
+  monthly_value?: number | null;
   deleted_at: string | null;
   created_at: string;
 }
@@ -28,6 +29,9 @@ export interface Task {
   notes: string | null;
   completed_at: string | null;
   created_at: string;
+  recurrence?: string;
+  position?: number;
+  time_spent_minutes?: number;
 }
 
 export interface RoutineTask {
@@ -50,6 +54,15 @@ export const CLIENT_COLORS = [
   "#7c3aed", "#0891b2", "#16a34a", "#d97706",
   "#e1306c", "#f97316", "#0f6e56", "#1877f2",
 ];
+
+export function nextDueDate(due: string | null, rec: string): string {
+  const base = due ? new Date(due + "T00:00:00") : new Date();
+  if (rec === "daily") base.setDate(base.getDate() + 1);
+  else if (rec === "weekly") base.setDate(base.getDate() + 7);
+  else if (rec === "monthly") base.setMonth(base.getMonth() + 1);
+  const y = base.getFullYear(), m = String(base.getMonth() + 1).padStart(2, "0"), d = String(base.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 const todayDateStr = () => {
   const d = new Date();
@@ -85,7 +98,7 @@ export function useTasksData() {
     const today = todayDateStr();
     const [clientsRes, tasksRes, routineRes, complRes] = await Promise.all([
       supabase.from("clients").select("*").eq("workspace_id", workspaceId).order("is_pinned", { ascending: false }).order("position").order("created_at"),
-      supabase.from("tasks").select("*").eq("workspace_id", workspaceId).order("due_date", { ascending: true }),
+      supabase.from("tasks").select("*").eq("workspace_id", workspaceId).order("position").order("due_date", { ascending: true }),
       supabase.from("routine_tasks").select("*").eq("workspace_id", workspaceId).order("position"),
       supabase.from("daily_completions").select("*").eq("workspace_id", workspaceId).eq("completed_date", today),
     ]);
@@ -145,7 +158,7 @@ export function useTasksData() {
   // ───── TASKS ─────
   const addTask = async (input: {
     client_id: string; title: string; platform: string | null;
-    priority: string; due_date: string | null; assigned_to: string | null; notes: string | null;
+    priority: string; due_date: string | null; assigned_to: string | null; notes: string | null; recurrence?: string;
   }) => {
     if (!workspaceId) return;
     const { error } = await supabase.from("tasks").insert({
@@ -155,7 +168,29 @@ export function useTasksData() {
     return error;
   };
 
-  const updateTask = async (id: string, patch: Partial<Pick<Task, "title" | "platform" | "priority" | "due_date" | "notes" | "status">>) => {
+  const addTasksBulk = async (clientId: string, titles: string[]) => {
+    if (!workspaceId || titles.length === 0) return;
+    const { error } = await supabase.from("tasks").insert(titles.map((title, i) => ({
+      workspace_id: workspaceId, client_id: clientId, title, priority: "normal", status: "pending",
+      platform: null, position: i, created_by: user?.id ?? null,
+    })));
+    if (!error) await fetchAll();
+    return error;
+  };
+
+  const patchTaskLocal = async (id: string, patch: Partial<Task>) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, ...patch } : t));
+    const { error } = await supabase.from("tasks").update(patch as any).eq("id", id);
+    return error;
+  };
+
+  const reorderTasks = async (ordered: Task[]) => {
+    const pos = new Map(ordered.map((t, i) => [t.id, i]));
+    setTasks(prev => prev.map(t => pos.has(t.id) ? { ...t, position: pos.get(t.id)! } : t));
+    for (const t of ordered) await supabase.from("tasks").update({ position: pos.get(t.id)! } as any).eq("id", t.id);
+  };
+
+  const updateTask = async (id: string, patch: Partial<Pick<Task, "title" | "platform" | "priority" | "due_date" | "notes" | "status" | "recurrence">>) => {
     const { error } = await supabase.from("tasks").update(patch).eq("id", id);
     if (!error) await fetchAll();
     return error;
@@ -172,6 +207,14 @@ export function useTasksData() {
     const { error } = await supabase.from("tasks").update({ status: newStatus }).eq("id", task.id);
     if (!error) {
       setTasks(prev => prev.map(t => t.id === task.id ? { ...t, status: newStatus, completed_at: newStatus === "done" ? new Date().toISOString() : null } : t));
+      if (newStatus === "done" && task.recurrence && task.recurrence !== "none" && workspaceId) {
+        await supabase.from("tasks").insert({
+          workspace_id: workspaceId, client_id: task.client_id, title: task.title, platform: task.platform,
+          priority: task.priority, notes: task.notes, status: "pending", recurrence: task.recurrence,
+          due_date: nextDueDate(task.due_date, task.recurrence), created_by: user?.id ?? null,
+        } as any);
+        await fetchAll();
+      }
     }
     return error;
   };
@@ -227,7 +270,7 @@ export function useTasksData() {
   return {
     workspaceId, clients, trashedClients, tasks, routineTasks, loading,
     addClient, updateClient, trashClient, restoreClient, purgeClient, togglePinClient, reorderClients,
-    addTask, updateTask, deleteTask, toggleTask,
+    addTask, addTasksBulk, updateTask, patchTaskLocal, reorderTasks, deleteTask, toggleTask,
     addRoutineTask, updateRoutineTask, deleteRoutineTask, toggleRoutineCompletion, isRoutineCompletedToday,
     refetch: fetchAll,
   };

@@ -2024,6 +2024,60 @@ export type Database = {
           },
         ]
       }
+      personal_tasks: {
+        Row: {
+          category: string
+          completed_at: string | null
+          created_at: string
+          due_date: string | null
+          id: string
+          notes: string | null
+          position: number
+          priority: string
+          recurrence: string
+          status: string
+          time_spent_minutes: number
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          category?: string
+          completed_at?: string | null
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          position?: number
+          priority?: string
+          recurrence?: string
+          status?: string
+          time_spent_minutes?: number
+          title: string
+          updated_at?: string
+          user_id?: string
+          workspace_id: string
+        }
+        Update: {
+          category?: string
+          completed_at?: string | null
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          position?: number
+          priority?: string
+          recurrence?: string
+          status?: string
+          time_spent_minutes?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       product_research_queries: {
         Row: {
           created_at: string
@@ -2832,6 +2886,66 @@ export type Database = {
           },
         ]
       }
+      task_subtasks: {
+        Row: {
+          created_at: string
+          done: boolean
+          id: string
+          parent_id: string
+          parent_type: string
+          position: number
+          title: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          done?: boolean
+          id?: string
+          parent_id: string
+          parent_type?: string
+          position?: number
+          title: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          id?: string
+          parent_id?: string
+          parent_type?: string
+          position?: number
+          title?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      task_templates: {
+        Row: {
+          created_at: string
+          id: string
+          items: Json
+          name: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          items?: Json
+          name: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: Json
+          name?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           assigned_to: string | null
@@ -2843,8 +2957,11 @@ export type Database = {
           id: string
           notes: string | null
           platform: string | null
+          position: number
           priority: string
+          recurrence: string
           status: string
+          time_spent_minutes: number
           title: string
           updated_at: string
           workspace_id: string
@@ -2859,8 +2976,11 @@ export type Database = {
           id?: string
           notes?: string | null
           platform?: string | null
+          position?: number
           priority?: string
+          recurrence?: string
           status?: string
+          time_spent_minutes?: number
           title: string
           updated_at?: string
           workspace_id: string
@@ -2875,8 +2995,11 @@ export type Database = {
           id?: string
           notes?: string | null
           platform?: string | null
+          position?: number
           priority?: string
+          recurrence?: string
           status?: string
+          time_spent_minutes?: number
           title?: string
           updated_at?: string
           workspace_id?: string
