@@ -1,4 +1,13 @@
-import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePersonalTasks, useSubtasks, useTaskTemplates, type PersonalTask } from "@/hooks/useTaskExtras";
+import { useTimeTracking } from "@/hooks/useTimeTracking";
+import { ExpandableTaskCard } from "@/components/tasks/ExpandableTaskCard";
+import { PersonalTaskModal, TemplateDialog, OverdueSummary, QuickAddTask, formatMinutes } from "@/components/tasks/TaskExtras";
+import { clientMonthTime, localTaskDate, taskSection } from "@/lib/task-utils";
+import { useEffect, useMemo, useState } from "react";
 import { Plus, Check, MoreVertical, Pencil, Trash2, Pin, PinOff, GripVertical, ListTodo, RotateCcw, Trash, ChevronLeft } from "lucide-react";
 import { useTasksData, type Task, type Client, type RoutineTask } from "@/hooks/useTasksData";
 import { AddClientModal } from "@/components/tasks/AddClientModal";
@@ -358,14 +367,37 @@ function SortableClient({ client, isActive, totalCount, overdueCount, theme, onS
 // ─────────────── MAIN ───────────────
 export default function Tasks() {
   const {
-    clients, trashedClients, tasks, routineTasks, loading,
+    workspaceId, clients, trashedClients, tasks, routineTasks, loading,
     addClient, updateClient, trashClient, restoreClient, purgeClient, togglePinClient, reorderClients,
-    addTask, updateTask, deleteTask, toggleTask,
+    addTask, addTasksBulk, updateTask, patchTaskLocal, reorderTasks, deleteTask, toggleTask,
     addRoutineTask, updateRoutineTask, deleteRoutineTask, toggleRoutineCompletion, isRoutineCompletedToday,
   } = useTasksData();
   const { isDark } = useDesignVariant();
   const theme = isDark ? darkTheme : lightTheme;
 
+  const { user } = useAuth();
+  const personal = usePersonalTasks(workspaceId);
+  const steps = useSubtasks(workspaceId);
+  const templates = useTaskTemplates(workspaceId);
+  const time = useTimeTracking(null);
+  const [view, setView] = useState<"today" | "personal" | "client">("today");
+  const [personalOpen, setPersonalOpen] = useState(false);
+  const [editingPersonal, setEditingPersonal] = useState<PersonalTask | null>(null);
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [summary, setSummary] = useState(false);
+  const [date, setDate] = useState(localTaskDate());
+  useEffect(() => { const timer = window.setInterval(() => setDate(localTaskDate()), 30000); return () => window.clearInterval(timer); }, []);
+  const visibleTasks = tasks.filter(t => clients.some(c => c.id === t.client_id));
+  const combined = [...visibleTasks, ...personal.personalTasks];
+  const overdueCount = combined.filter(t => taskSection(t, date) === "overdue").length;
+  const todayCount = combined.filter(t => taskSection(t, date) === "today").length;
+  useEffect(() => {
+    if (loading || !workspaceId || !user) return;
+    const key = `adliq_task_summary_${user.id}_${workspaceId}`;
+    if (localStorage.getItem(key) !== date && (overdueCount || todayCount)) { setSummary(true); localStorage.setItem(key, date); }
+  }, [loading, workspaceId, user, date, overdueCount, todayCount]);
+  const report = async (action: Promise<any>) => { const error = await action; if (error) toast.error(error.message || "Unable to save"); return error; };
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const [platformFilter, setPlatformFilter] = useState<"all" | "facebook" | "google" | "routine">("all");
 
@@ -456,8 +488,8 @@ export default function Tasks() {
   // ──────── DnD ────────
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
-  const pinned = clients.filter(c => c.is_pinned);
-  const unpinned = clients.filter(c => !c.is_pinned);
+  const pinned = clients.filter(c => c.is_pinned && c.name.toLowerCase().includes(search.toLowerCase()));
+  const unpinned = clients.filter(c => !c.is_pinned && c.name.toLowerCase().includes(search.toLowerCase()));
 
   const handleDragEnd = (event: DragEndEvent, group: "pinned" | "unpinned") => {
     const { active, over } = event;
@@ -471,10 +503,48 @@ export default function Tasks() {
     reorderClients(merged);
   };
 
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "n" || event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof HTMLElement && (event.target.closest("input,textarea,select,[role=dialog]") || event.target.isContentEditable))) return;
+      event.preventDefault();
+      if (view === "client" && activeClient) setTaskModalOpen(true);
+      else { setEditingPersonal(null); setPersonalOpen(true); }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [view, activeClient]);
+  const renderTask = (task: Task | PersonalTask, parentType: "client" | "personal") => {
+    const isPersonal = parentType === "personal";
+    return <ExpandableTaskCard key={task.id} task={task} parentType={parentType}
+      label={isPersonal ? "My Tasks" : clients.find(c => c.id === (task as Task).client_id)?.name}
+      subtasks={steps.subtasks.filter(s => s.parent_id === task.id && s.parent_type === parentType)}
+      onToggle={() => void report(isPersonal ? personal.togglePersonal(task as PersonalTask) : toggleTask(task as Task))}
+      onEdit={() => { if (isPersonal) { setEditingPersonal(task as PersonalTask); setPersonalOpen(true); } else { setEditingTask(task as Task); setEditTaskOpen(true); } }}
+      onDelete={() => { if (isPersonal) { if (window.confirm("Delete task?")) void report(personal.removePersonal(task.id)); } else setDeleteTaskConfirm(task as Task); }}
+      onSaveNotes={notes => isPersonal ? personal.updatePersonal(task.id, { notes }) : patchTaskLocal(task.id, { notes })}
+      onAddSubtask={title => steps.addSubtask(task.id, parentType, title)} onToggleSubtask={steps.toggleSubtask} onDeleteSubtask={steps.deleteSubtask}
+      onAddMinutes={async minutes => {
+        const error = isPersonal ? await personal.updatePersonal(task.id, { time_spent_minutes: (task.time_spent_minutes ?? 0) + minutes }) : await patchTaskLocal(task.id, { time_spent_minutes: (task.time_spent_minutes ?? 0) + minutes });
+        if (error || isPersonal) return error;
+        const logged = await time.addManualEntry({ client_id: (task as Task).client_id, task_id: task.id, duration_minutes: minutes, notes: task.title });
+        if (logged.error) { await patchTaskLocal(task.id, { time_spent_minutes: task.time_spent_minutes ?? 0 }); return logged.error; }
+        return null;
+      }} />;
+  };
+  const taskList = (items: (Task | PersonalTask)[], parentType?: "client" | "personal") => <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={event => {
+    if (!event.over || event.active.id === event.over.id) return;
+    const from = items.findIndex(t => t.id === event.active.id), to = items.findIndex(t => t.id === event.over?.id);
+    if (from < 0 || to < 0 || !parentType) return;
+    const ordered = arrayMove(items, from, to);
+    void (parentType === "personal" ? personal.reorderPersonal(ordered as PersonalTask[]) : reorderTasks(ordered as Task[]));
+  }}><SortableContext items={items.map(t => t.id)} strategy={verticalListSortingStrategy}>{items.map(t => renderTask(t, parentType ?? ("user_id" in t ? "personal" : "client")))}</SortableContext></DndContext>;
+  const monthlyTime = activeClient ? clientMonthTime(time.entries, activeClient.id, Number(activeClient.monthly_value ?? 0)) : null;
   return (
-    <div className="-m-6 p-6 min-h-[calc(100vh-3.5rem)] flex gap-4" style={{ background: theme.page }}>
+    <div className="-m-6 p-6 min-h-[calc(100vh-3.5rem)] flex flex-col md:flex-row gap-4" style={{ background: theme.page }}>
       {/* LEFT SIDEBAR */}
-      <aside className="w-[195px] shrink-0 rounded-[14px] p-3 flex flex-col" style={{ background: theme.panel, border: `1px solid ${theme.panelBorder}` }}>
+      <aside className="w-full md:w-[195px] shrink-0 rounded-[14px] p-3 flex flex-col" style={{ background: theme.panel, border: `1px solid ${theme.panelBorder}` }}>
+        <Button variant={view === "today" ? "secondary" : "ghost"} className="mb-1 justify-start" onClick={() => { setView("today"); setTrashOpen(false); }}>Today <span className="ml-auto">{overdueCount + todayCount}</span></Button>
+        <Input aria-label="Search clients" placeholder="Search clients" value={search} onChange={e => setSearch(e.target.value)} className="mb-3 h-8" />
         <div className="text-[10px] uppercase tracking-[1.5px] font-semibold px-1 mb-2" style={{ color: theme.mutedText }}>
           Clients
         </div>
@@ -491,11 +561,11 @@ export default function Tasks() {
                   <SortableClient
                     key={c.id}
                     client={c}
-                    isActive={c.id === effectiveClientId}
+                    isActive={view === "client" && c.id === effectiveClientId}
                     totalCount={totalByClient.get(c.id) ?? 0}
                     overdueCount={overdueByClient.get(c.id) ?? 0}
                     theme={theme}
-                    onSelect={() => setActiveClientId(c.id)}
+                    onSelect={() => { setActiveClientId(c.id); setView("client"); setTrashOpen(false); }}
                     onEdit={() => { setEditingClient(c); setEditClientOpen(true); }}
                     onTrash={() => setTrashConfirmClient(c)}
                     onTogglePin={() => togglePinClient(c)}
@@ -516,11 +586,11 @@ export default function Tasks() {
                 <SortableClient
                   key={c.id}
                   client={c}
-                  isActive={c.id === effectiveClientId}
+                  isActive={view === "client" && c.id === effectiveClientId}
                   totalCount={totalByClient.get(c.id) ?? 0}
                   overdueCount={overdueByClient.get(c.id) ?? 0}
                   theme={theme}
-                  onSelect={() => setActiveClientId(c.id)}
+                  onSelect={() => { setActiveClientId(c.id); setView("client"); setTrashOpen(false); }}
                   onEdit={() => { setEditingClient(c); setEditClientOpen(true); }}
                   onTrash={() => setTrashConfirmClient(c)}
                   onTogglePin={() => togglePinClient(c)}
@@ -530,6 +600,8 @@ export default function Tasks() {
           </DndContext>
         </div>
 
+        <div className="mt-4 border-t pt-3 text-xs text-muted-foreground">PERSONAL</div>
+        <Button variant={view === "personal" ? "secondary" : "ghost"} className="justify-start" onClick={() => { setView("personal"); setTrashOpen(false); }}>My Tasks <span className="ml-auto">{personal.personalTasks.filter(t => t.status !== "done").length}</span></Button>
         <button onClick={() => setClientModalOpen(true)}
           className="mt-2 w-full rounded-[10px] py-2 text-[12px] font-medium transition-all"
           style={{ border: `1.5px dashed ${theme.addBtnBorder}`, color: theme.addBtnText, background: "transparent" }}
@@ -550,6 +622,7 @@ export default function Tasks() {
 
       {/* MAIN */}
       <div className="flex-1 min-w-0 space-y-4">
+        {summary && <OverdueSummary overdue={overdueCount} today={todayCount} onDismiss={() => setSummary(false)} onOpenToday={() => { setView("today"); setTrashOpen(false); setSummary(false); }} />}
         {trashOpen ? (
           <TrashPanel
             theme={theme}
@@ -558,10 +631,29 @@ export default function Tasks() {
             onRestore={(id) => restoreClient(id)}
             onPurge={(c) => setPurgeConfirmClient(c)}
           />
+        ) : view !== "client" ? (
+          <>
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+              <div><h1 className="text-xl">{view === "today" ? "Today" : "My Tasks"}</h1><p className="mt-1 text-sm text-muted-foreground">{date} · {view === "today" ? `${overdueCount} overdue · ${todayCount} today` : `${personal.personalTasks.filter(t => t.status === "done").length} done`}</p></div>
+              <Button onClick={() => { setEditingPersonal(null); setPersonalOpen(true); }}><Plus />Personal task</Button>
+            </header>
+            {view === "personal" && <QuickAddTask onAdd={title => personal.addPersonal({ title, due_date: date })} />}
+            {(["overdue", "today", "upcoming", "done"] as const).filter(section => view === "personal" || section === "overdue" || section === "today").map(section => {
+              const items = (view === "personal" ? personal.personalTasks : combined).filter(t => taskSection(t, date) === section);
+              return items.length > 0 ? <section key={section}><h2 className="mb-2 text-xs capitalize text-muted-foreground">{section} · {items.length}</h2>{taskList(items, view === "personal" ? "personal" : undefined)}</section> : null;
+            })}
+            {view === "today" && <section><h2 className="mb-2 text-xs text-muted-foreground">Daily Routine</h2>{routineTasks.filter(r => clients.some(c => c.id === r.client_id)).map(r => <div key={r.id} className="mb-2 flex items-center gap-3 rounded-lg border bg-card p-3"><Checkbox checked={isRoutineCompletedToday(r.id)} onCheckedChange={() => void report(toggleRoutineCompletion(r.id))} aria-label={`Complete ${r.title}`} /><span className="flex-1 text-sm">{r.title}</span><span className="text-xs text-muted-foreground">{clients.find(c => c.id === r.client_id)?.name}</span></div>)}</section>}
+            {combined.length === 0 && !loading && <p className="text-sm text-muted-foreground">No tasks yet.</p>}
+          </>
         ) : activeClient ? (
           <>
             <ClientHeader theme={theme} client={activeClient} stats={headerStats} isDark={isDark} onAddTask={() => setTaskModalOpen(true)} />
 
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">This month: {formatMinutes(monthlyTime?.minutes ?? 0)} · {monthlyTime?.hourlyRate == null ? "—" : `$${monthlyTime.hourlyRate.toFixed(2)}/hour`}</span>
+              <Button variant="outline" size="sm" onClick={() => setTemplateOpen(true)}>Apply template</Button>
+            </div>
+            <QuickAddTask onAdd={title => addTask({ client_id: activeClient.id, title, platform: null, priority: "normal", due_date: date, assigned_to: null, notes: null })} />
             <div className="flex items-center gap-2 flex-wrap">
               {platformTabs.map(tab => {
                 const isActive = platformFilter === tab.key;
@@ -590,10 +682,7 @@ export default function Tasks() {
               />
             ) : (
               <div>
-                {sections.overdue.length > 0 && <><SectionLabel theme={theme}>Overdue</SectionLabel>{sections.overdue.map(t => <TaskCard key={t.id} task={t} section="overdue" onToggle={toggleTask} onEdit={(x) => { setEditingTask(x); setEditTaskOpen(true); }} onDelete={(x) => setDeleteTaskConfirm(x)} theme={theme} />)}</>}
-                {sections.today.length > 0 && <><SectionLabel theme={theme}>Today</SectionLabel>{sections.today.map(t => <TaskCard key={t.id} task={t} section="today" onToggle={toggleTask} onEdit={(x) => { setEditingTask(x); setEditTaskOpen(true); }} onDelete={(x) => setDeleteTaskConfirm(x)} theme={theme} />)}</>}
-                {sections.upcoming.length > 0 && <><SectionLabel theme={theme}>Upcoming</SectionLabel>{sections.upcoming.map(t => <TaskCard key={t.id} task={t} section="upcoming" onToggle={toggleTask} onEdit={(x) => { setEditingTask(x); setEditTaskOpen(true); }} onDelete={(x) => setDeleteTaskConfirm(x)} theme={theme} />)}</>}
-                {sections.done.length > 0 && <><SectionLabel theme={theme}>Done</SectionLabel>{sections.done.map(t => <TaskCard key={t.id} task={t} section="done" onToggle={toggleTask} onEdit={(x) => { setEditingTask(x); setEditTaskOpen(true); }} onDelete={(x) => setDeleteTaskConfirm(x)} theme={theme} />)}</>}
+                {(["overdue", "today", "upcoming", "done"] as const).map(section => sections[section].length > 0 ? <section key={section}><SectionLabel theme={theme}>{section}</SectionLabel>{taskList(sections[section], "client")}</section> : null)}
                 {sections.overdue.length + sections.today.length + sections.upcoming.length + sections.done.length === 0 && (
                   <div className="mt-8 text-center text-sm" style={{ color: theme.emptyText }}>
                     No tasks yet. Click <span style={{ color: theme.addBtnText }}>+ Task</span> to add one.
@@ -609,6 +698,8 @@ export default function Tasks() {
         )}
       </div>
 
+      <PersonalTaskModal open={personalOpen} onOpenChange={setPersonalOpen} task={editingPersonal} onSave={input => editingPersonal ? personal.updatePersonal(editingPersonal.id, input) : personal.addPersonal(input)} />
+      <TemplateDialog open={templateOpen} onOpenChange={setTemplateOpen} clientName={activeClient?.name ?? ""} templates={templates.templates} onApply={template => activeClient ? addTasksBulk(activeClient.id, template.items) : Promise.resolve(new Error("Select client"))} onSave={templates.saveTemplate} onUpdate={templates.updateTemplate} onDelete={templates.deleteTemplate} />
       {/* Modals */}
       <AddClientModal open={clientModalOpen} onOpenChange={setClientModalOpen} onSave={addClient} />
       <AddTaskModal open={taskModalOpen} onOpenChange={setTaskModalOpen} clients={clients} defaultClientId={effectiveClientId ?? undefined} onSave={addTask} />
@@ -660,8 +751,8 @@ function ClientHeader({ theme, client, stats, isDark, onAddTask }: {
 }) {
   return (
     <div className="relative overflow-hidden rounded-[14px] p-4" style={{ background: theme.headerBg, border: `1.5px solid ${theme.headerBorder}` }}>
-      <div className="pointer-events-none absolute" style={{ top: -40, right: -40, width: 120, height: 120, borderRadius: "50%", background: theme.headerOrb }} />
-      <div className="relative flex items-center justify-between gap-4">
+
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[12px] text-sm font-semibold"
             style={{ background: theme.headerAvatarBg, color: theme.headerAvatarText, border: `1.5px solid ${theme.headerAvatarBorder}` }}>
