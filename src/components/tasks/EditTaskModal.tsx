@@ -6,13 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Task } from "@/hooks/useTasksData";
+import { DueShortcuts, RecurrenceSelect } from "./TaskExtras";
 import { toast } from "sonner";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   task: Task | null;
-  onSave: (id: string, patch: Partial<Pick<Task, "title" | "platform" | "priority" | "due_date" | "notes">>) => Promise<any>;
+  onSave: (id: string, patch: Partial<Pick<Task, "title" | "platform" | "priority" | "due_date" | "notes" | "recurrence">>) => Promise<any>;
 }
 
 export function EditTaskModal({ open, onOpenChange, task, onSave }: Props) {
@@ -20,11 +21,13 @@ export function EditTaskModal({ open, onOpenChange, task, onSave }: Props) {
   const [platform, setPlatform] = useState<string>("facebook");
   const [priority, setPriority] = useState<string>("normal");
   const [dueDate, setDueDate] = useState<string>("");
+  const [recurrence, setRecurrence] = useState("none");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open && task) {
+      setRecurrence(task.recurrence ?? "none");
       setTitle(task.title);
       setPlatform(task.platform ?? "facebook");
       setPriority(task.priority);
@@ -39,7 +42,7 @@ export function EditTaskModal({ open, onOpenChange, task, onSave }: Props) {
     setSaving(true);
     const err = await onSave(task.id, {
       title: title.trim(), platform, priority,
-      due_date: dueDate || null, notes: notes.trim() || null,
+      due_date: dueDate || null, notes: notes.trim() || null, recurrence,
     });
     setSaving(false);
     if (err) { toast.error("Failed to update"); return; }
@@ -49,22 +52,22 @@ export function EditTaskModal({ open, onOpenChange, task, onSave }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+      <DialogContent className="bg-popover border-border text-popover-foreground">
         <DialogHeader>
-          <DialogTitle className="text-[#e9d5ff]">Edit Task</DialogTitle>
+          <DialogTitle className="text-foreground">Edit Task</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-[#8b92b8] text-xs">Title</Label>
+            <Label className="text-muted-foreground text-xs">Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" />
+              className="mt-1 bg-background border-border text-foreground" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-[#8b92b8] text-xs">Platform</Label>
+              <Label className="text-muted-foreground text-xs">Platform</Label>
               <Select value={platform} onValueChange={setPlatform}>
-                <SelectTrigger className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+                <SelectTrigger className="mt-1 bg-background border-border text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-popover border-border text-popover-foreground">
                   <SelectItem value="facebook">Facebook Ads</SelectItem>
                   <SelectItem value="google">Google Ads</SelectItem>
                   <SelectItem value="both">Both</SelectItem>
@@ -72,10 +75,10 @@ export function EditTaskModal({ open, onOpenChange, task, onSave }: Props) {
               </Select>
             </div>
             <div>
-              <Label className="text-[#8b92b8] text-xs">Priority</Label>
+              <Label className="text-muted-foreground text-xs">Priority</Label>
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+                <SelectTrigger className="mt-1 bg-background border-border text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-popover border-border text-popover-foreground">
                   <SelectItem value="critical">Critical</SelectItem>
                   <SelectItem value="high">High</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
@@ -85,20 +88,21 @@ export function EditTaskModal({ open, onOpenChange, task, onSave }: Props) {
             </div>
           </div>
           <div>
-            <Label className="text-[#8b92b8] text-xs">Due Date</Label>
+            <Label className="text-muted-foreground text-xs">Due Date</Label>
             <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
-              className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" />
+              className="mt-1 bg-background border-border text-foreground" />
           </div>
+          <DueShortcuts onPick={setDueDate} />
+          <div><Label className="text-xs text-muted-foreground">Repeat</Label><RecurrenceSelect value={recurrence} onChange={setRecurrence} /></div>
           <div>
-            <Label className="text-[#8b92b8] text-xs">Notes</Label>
+            <Label className="text-muted-foreground text-xs">Notes</Label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)}
-              className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" />
+              className="mt-1 bg-background border-border text-foreground" />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-[#8b92b8]">Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}
-            style={{ background: "#7c3aed", color: "#fff", boxShadow: "0 2px 8px rgba(124,58,237,0.3)" }}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-muted-foreground">Cancel</Button>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? "Saving…" : "Save Changes"}
           </Button>
         </DialogFooter>

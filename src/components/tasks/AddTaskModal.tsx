@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Client } from "@/hooks/useTasksData";
+import { DueShortcuts, RecurrenceSelect } from "./TaskExtras";
 import { toast } from "sonner";
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
     due_date: string | null;
     assigned_to: string | null;
     notes: string | null;
+    recurrence?: string;
   }) => Promise<any>;
 }
 
@@ -30,6 +32,7 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
   const [platform, setPlatform] = useState<string>("facebook");
   const [priority, setPriority] = useState<string>("normal");
   const [dueDate, setDueDate] = useState<string>("");
+  const [recurrence, setRecurrence] = useState("none");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -38,7 +41,7 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
   }, [open, defaultClientId]);
 
   const reset = () => {
-    setTitle(""); setPlatform("facebook"); setPriority("normal"); setDueDate(""); setNotes("");
+    setRecurrence("none"); setTitle(""); setPlatform("facebook"); setPriority("normal"); setDueDate(""); setNotes("");
   };
 
   const handleSave = async () => {
@@ -52,7 +55,7 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
       priority,
       due_date: dueDate || null,
       assigned_to: null,
-      notes: notes.trim() || null,
+      notes: notes.trim() || null, recurrence,
     });
     setSaving(false);
     if (err) { toast.error("Failed to save"); return; }
@@ -63,26 +66,26 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+      <DialogContent className="bg-popover border-border text-popover-foreground">
         <DialogHeader>
-          <DialogTitle className="text-[#e9d5ff]">Add Task</DialogTitle>
+          <DialogTitle className="text-foreground">Add Task</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
           <div>
-            <Label className="text-[#8b92b8] text-xs">Title</Label>
+            <Label className="text-muted-foreground text-xs">Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" placeholder="Optimize cold audience…" />
+              className="mt-1 bg-background border-border text-foreground" placeholder="Optimize cold audience…" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-[#8b92b8] text-xs">Client</Label>
+              <Label className="text-muted-foreground text-xs">Client</Label>
               <Select value={clientId} onValueChange={setClientId}>
-                <SelectTrigger className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]">
+                <SelectTrigger className="mt-1 bg-background border-border text-foreground">
                   <SelectValue placeholder="Select client" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+                <SelectContent className="bg-popover border-border text-popover-foreground">
                   {clients.map(c => (
                     <SelectItem key={c.id} value={c.id}>
                       <span className="flex items-center gap-2">
@@ -96,12 +99,12 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
             </div>
 
             <div>
-              <Label className="text-[#8b92b8] text-xs">Platform</Label>
+              <Label className="text-muted-foreground text-xs">Platform</Label>
               <Select value={platform} onValueChange={setPlatform}>
-                <SelectTrigger className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]">
+                <SelectTrigger className="mt-1 bg-background border-border text-foreground">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+                <SelectContent className="bg-popover border-border text-popover-foreground">
                   <SelectItem value="facebook">Facebook Ads</SelectItem>
                   <SelectItem value="google">Google Ads</SelectItem>
                   <SelectItem value="both">Both</SelectItem>
@@ -112,12 +115,12 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-[#8b92b8] text-xs">Priority</Label>
+              <Label className="text-muted-foreground text-xs">Priority</Label>
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]">
+                <SelectTrigger className="mt-1 bg-background border-border text-foreground">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#111327] border-[#1e2240] text-[#c4c9e8]">
+                <SelectContent className="bg-popover border-border text-popover-foreground">
                   <SelectItem value="critical">Critical</SelectItem>
                   <SelectItem value="high">High</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
@@ -127,23 +130,24 @@ export function AddTaskModal({ open, onOpenChange, clients, defaultClientId, onS
             </div>
 
             <div>
-              <Label className="text-[#8b92b8] text-xs">Due Date</Label>
+              <Label className="text-muted-foreground text-xs">Due Date</Label>
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
-                className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" />
+                className="mt-1 bg-background border-border text-foreground" />
             </div>
           </div>
 
+          <DueShortcuts onPick={setDueDate} />
+          <div><Label className="text-xs text-muted-foreground">Repeat</Label><RecurrenceSelect value={recurrence} onChange={setRecurrence} /></div>
           <div>
-            <Label className="text-[#8b92b8] text-xs">Notes</Label>
+            <Label className="text-muted-foreground text-xs">Notes</Label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)}
-              className="mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]" placeholder="Optional context…" />
+              className="mt-1 bg-background border-border text-foreground" placeholder="Optional context…" />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-[#8b92b8]">Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}
-            style={{ background: "#7c3aed", color: "#fff", boxShadow: "0 2px 8px rgba(124,58,237,0.3)" }}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-muted-foreground">Cancel</Button>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? "Saving…" : "Save Task"}
           </Button>
         </DialogFooter>
