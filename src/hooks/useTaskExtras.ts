@@ -74,6 +74,7 @@ export function usePersonalTasks(workspaceId: string | null) {
   const update = async (id: string, patch: Partial<PersonalTask>) => {
     setItems(prev => prev.map(t => t.id === id ? { ...t, ...patch } : t));
     const { error } = await db.from("personal_tasks").update(patch).eq("id", id);
+    if (error) await fetch();
     return error;
   };
 
@@ -85,21 +86,25 @@ export function usePersonalTasks(workspaceId: string | null) {
 
   const toggle = async (t: PersonalTask) => {
     const done = t.status !== "done";
-    const err = await update(t.id, { status: done ? "done" : "pending", completed_at: done ? new Date().toISOString() : null });
-    if (!err && done && t.recurrence !== "none") {
-      await add({ title: t.title, category: t.category, priority: t.priority, notes: t.notes,
+    const { error: err, data } = await db.from("personal_tasks").update({ status: done ? "done" : "pending", completed_at: done ? new Date().toISOString() : null }).eq("id", t.id).eq("status", t.status).select("id");
+    if (err || !data?.length) { await fetch(); return err; }
+    if (done && t.recurrence !== "none") {
+      const repeatError = await add({ title: t.title, category: t.category, priority: t.priority, notes: t.notes,
         recurrence: t.recurrence, due_date: nextDueDate(t.due_date, t.recurrence) });
+      await fetch();
+      return repeatError;
     }
+    await fetch();
     return err;
   };
 
   const reorder = async (ordered: PersonalTask[]) => {
     const pos = new Map(ordered.map((t, i) => [t.id, i]));
-    setItems(prev => prev.map(t => pos.has(t.id) ? { ...t, position: pos.get(t.id)! } : t));
+    setItems(prev => prev.map(t => pos.has(t.id) ? { ...t, position: pos.get(t.id) ?? t.position } : t));
     for (const t of ordered) await db.from("personal_tasks").update({ position: pos.get(t.id) }).eq("id", t.id);
   };
 
-  return { personalTasks: items, addPersonal: add, updatePersonal: update, removePersonal: remove, togglePersonal: toggle, reorderPersonal: reorder };
+  return { personalLoading: !workspaceId || !user, personalTasks: items, addPersonal: add, updatePersonal: update, removePersonal: remove, togglePersonal: toggle, reorderPersonal: reorder };
 }
 
 export function useSubtasks(workspaceId: string | null) {
@@ -147,10 +152,15 @@ export function useTaskTemplates(workspaceId: string | null) {
     if (!error) await fetch();
     return error;
   };
+  const updateTemplate = async (id: string, name: string, items: string[]) => {
+    const { error } = await db.from("task_templates").update({ name, items }).eq("id", id);
+    if (!error) await fetch();
+    return error;
+  };
   const deleteTemplate = async (id: string) => {
     await db.from("task_templates").delete().eq("id", id);
     setCustom(prev => prev.filter(t => t.id !== id));
   };
 
-  return { templates: [...DEFAULT_TEMPLATES, ...custom], saveTemplate, deleteTemplate };
+  return { templates: [...DEFAULT_TEMPLATES, ...custom], saveTemplate, updateTemplate, deleteTemplate };
 }
