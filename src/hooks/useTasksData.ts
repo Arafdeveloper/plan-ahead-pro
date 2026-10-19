@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { nextTaskDueDate, localTaskDate } from "@/lib/task-utils";
 import { useAuth } from "@/contexts/AuthContext";
 
 export interface Client {
@@ -56,12 +57,7 @@ export const CLIENT_COLORS = [
 ];
 
 export function nextDueDate(due: string | null, rec: string): string {
-  const base = due ? new Date(due + "T00:00:00") : new Date();
-  if (rec === "daily") base.setDate(base.getDate() + 1);
-  else if (rec === "weekly") base.setDate(base.getDate() + 7);
-  else if (rec === "monthly") base.setMonth(base.getMonth() + 1);
-  const y = base.getFullYear(), m = String(base.getMonth() + 1).padStart(2, "0"), d = String(base.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return nextTaskDueDate(due, rec);
 }
 
 const todayDateStr = () => {
@@ -114,6 +110,13 @@ export function useTasksData() {
   }, [workspaceId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    let date = localTaskDate();
+    const check = () => { const next = localTaskDate(); if (next !== date) { date = next; void fetchAll(); } };
+    const timer = window.setInterval(check, 30000);
+    window.addEventListener("focus", check);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", check); };
+  }, [fetchAll]);
 
   // ───── CLIENTS ─────
   const addClient = async (input: { name: string; color: string; business_type: string | null; platforms: string[] }) => {
@@ -181,13 +184,14 @@ export function useTasksData() {
   const patchTaskLocal = async (id: string, patch: Partial<Task>) => {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...patch } : t));
     const { error } = await supabase.from("tasks").update(patch as any).eq("id", id);
+    if (error) await fetchAll();
     return error;
   };
 
   const reorderTasks = async (ordered: Task[]) => {
     const pos = new Map(ordered.map((t, i) => [t.id, i]));
-    setTasks(prev => prev.map(t => pos.has(t.id) ? { ...t, position: pos.get(t.id)! } : t));
-    for (const t of ordered) await supabase.from("tasks").update({ position: pos.get(t.id)! } as any).eq("id", t.id);
+    setTasks(prev => prev.map(t => pos.has(t.id) ? { ...t, position: pos.get(t.id) ?? t.position } : t));
+    for (const t of ordered) await supabase.from("tasks").update({ position: pos.get(t.id) ?? 0 } as any).eq("id", t.id);
   };
 
   const updateTask = async (id: string, patch: Partial<Pick<Task, "title" | "platform" | "priority" | "due_date" | "notes" | "status" | "recurrence">>) => {
@@ -204,16 +208,18 @@ export function useTasksData() {
 
   const toggleTask = async (task: Task) => {
     const newStatus = task.status === "done" ? "pending" : "done";
-    const { error } = await supabase.from("tasks").update({ status: newStatus }).eq("id", task.id);
+    const { error, data } = await supabase.from("tasks").update({ status: newStatus }).eq("id", task.id).eq("status", task.status).select("id");
+    if (!error && !data?.length) { await fetchAll(); return null; }
     if (!error) {
       setTasks(prev => prev.map(t => t.id === task.id ? { ...t, status: newStatus, completed_at: newStatus === "done" ? new Date().toISOString() : null } : t));
       if (newStatus === "done" && task.recurrence && task.recurrence !== "none" && workspaceId) {
-        await supabase.from("tasks").insert({
+        const { error: repeatError } = await supabase.from("tasks").insert({
           workspace_id: workspaceId, client_id: task.client_id, title: task.title, platform: task.platform,
           priority: task.priority, notes: task.notes, status: "pending", recurrence: task.recurrence,
           due_date: nextDueDate(task.due_date, task.recurrence), created_by: user?.id ?? null,
         } as any);
         await fetchAll();
+        if (repeatError) return repeatError;
       }
     }
     return error;

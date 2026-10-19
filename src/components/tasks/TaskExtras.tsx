@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import type { Subtask, TaskTemplate, PersonalTask } from "@/hooks/useTaskExtras";
 import { PERSONAL_CATEGORIES } from "@/hooks/useTaskExtras";
 
-type T = any; // page theme object
+type T = any; // Legacy callers may supply a page theme.
 
 const fmtDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const dueShortcut = (k: "today" | "tomorrow" | "week") => {
@@ -24,8 +24,8 @@ export function DueShortcuts({ onPick }: { onPick: (d: string) => void }) {
   return (
     <div className="mt-1 flex gap-1">
       {([["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "Next week"]] as const).map(([k, l]) => (
-        <button key={k} type="button" onClick={() => onPick(dueShortcut(k))}
-          className="rounded-md border border-[#7c3aed]/40 px-2 py-0.5 text-[10px] text-[#a78bfa] hover:bg-[#7c3aed]/15">{l}</button>
+        <Button variant="ghost" key={k} type="button" onClick={() => onPick(dueShortcut(k))}
+          className="rounded-md border border-primary/40 px-2 py-0.5 text-[10px] text-primary hover:bg-primary/15">{l}</Button>
       ))}
     </div>
   );
@@ -50,7 +50,7 @@ function Linkified({ text }: { text: string }) {
   return (
     <span className="whitespace-pre-wrap break-words">
       {parts.map((p, i) => /^https?:\/\//.test(p)
-        ? <a key={i} href={p} target="_blank" rel="noreferrer" className="text-[#7c3aed] underline" onClick={e => e.stopPropagation()}>{p}</a>
+        ? <a key={i} href={p} target="_blank" rel="noreferrer" className="text-primary underline" onClick={e => e.stopPropagation()}>{p}</a>
         : <span key={i}>{p}</span>)}
     </span>
   );
@@ -64,11 +64,11 @@ export function formatMinutes(m: number) {
 /** Expanded body for any task card. */
 export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minutes, subtasks,
   onSaveNotes, onAddSubtask, onToggleSubtask, onDeleteSubtask, onAddMinutes, onEdit, onDelete }: {
-  theme: T; taskId: string; parentType: "client" | "personal"; notes: string | null; createdAt: string; minutes: number;
+  theme?: T; taskId: string; parentType: "client" | "personal"; notes: string | null; createdAt: string; minutes: number;
   subtasks: Subtask[];
-  onSaveNotes: (n: string | null) => void;
+  onSaveNotes: (n: string | null) => Promise<unknown>;
   onAddSubtask: (title: string) => void; onToggleSubtask: (s: Subtask) => void; onDeleteSubtask: (id: string) => void;
-  onAddMinutes: (m: number) => void; onEdit: () => void; onDelete: () => void;
+  onAddMinutes: (m: number) => Promise<unknown>; onEdit: () => void; onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(notes ?? "");
   const [editingNotes, setEditingNotes] = useState(false);
@@ -85,17 +85,19 @@ export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minut
     return () => clearInterval(i);
   }, [startedAt]);
 
-  const startStop = () => {
+  const startStop = async () => {
     if (startedAt) {
       const mins = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+      const error = await onAddMinutes(mins);
+      if (error) { toast.error("Failed to log time"); return; }
       localStorage.removeItem(timerKey); setStartedAt(null);
-      onAddMinutes(mins); toast.success(`Logged ${formatMinutes(mins)}`);
+      toast.success(`Logged ${formatMinutes(mins)}`);
     } else {
       const now = Date.now(); localStorage.setItem(timerKey, String(now)); setStartedAt(now);
     }
   };
   const elapsed = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
-  const box = { background: theme.page, border: `1px solid ${theme.divider}`, color: theme.primaryText };
+  const box = undefined;
 
   return (
     <div className="mt-3 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200" onClick={e => e.stopPropagation()}>
@@ -104,129 +106,131 @@ export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minut
         {editingNotes || draft ? (
           editingNotes ? (
             <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} placeholder="Add notes..."
-              onBlur={() => { setEditingNotes(false); if ((notes ?? "") !== draft) onSaveNotes(draft.trim() || null); }}
-              className="w-full min-h-[70px] rounded-lg p-2 text-[12px] outline-none" style={box} />
+              onBlur={async () => { setEditingNotes(false); if ((notes ?? "") !== draft) { const error = await onSaveNotes(draft.trim() || null); if (error) toast.error("Failed to save notes"); } }}
+              className="w-full min-h-[70px] rounded-lg border bg-background p-2 text-[12px] outline-none" style={box} />
           ) : (
-            <div className="rounded-lg p-2 text-[12px] cursor-text" style={box} onClick={() => setEditingNotes(true)}>
+            <div className="rounded-lg border bg-background p-2 text-[12px] cursor-text" style={box} onClick={() => setEditingNotes(true)}>
               <Linkified text={draft} />
             </div>
           )
         ) : (
-          <button className="text-[11px] opacity-60 hover:opacity-100" style={{ color: theme.subtleText }} onClick={() => setEditingNotes(true)}>+ Add note</button>
+          <Button variant="ghost" className="text-[11px] opacity-60 hover:opacity-100" onClick={() => setEditingNotes(true)}>+ Add note</Button>
         )}
       </div>
 
       {/* Subtasks */}
       <div>
-        <div className="text-[10px] uppercase tracking-wider font-semibold mb-1" style={{ color: theme.mutedText }}>
+        <div className="text-[10px] uppercase tracking-wider font-semibold mb-1">
           Checklist {subtasks.length > 0 && `· ${subtasks.filter(s => s.done).length}/${subtasks.length}`}
         </div>
         {subtasks.map(s => (
           <div key={s.id} className="group/sub flex items-center gap-2 py-0.5">
-            <button onClick={() => onToggleSubtask(s)} className="flex h-[14px] w-[14px] items-center justify-center rounded-[4px]"
-              style={s.done ? { background: theme.checkDoneBg, color: "#fff" } : { border: `1.5px solid ${theme.checkboxBorder}` }}>
+            <Button variant="ghost" aria-label={`Complete step ${s.title}`} onClick={() => onToggleSubtask(s)} className="flex h-[14px] w-[14px] items-center justify-center rounded-[4px]"
+             >
               {s.done && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
-            </button>
-            <span className="flex-1 text-[12px]" style={{ color: s.done ? theme.taskTitleDone : theme.taskTitle, textDecoration: s.done ? "line-through" : "none" }}>{s.title}</span>
-            <button onClick={() => onDeleteSubtask(s.id)} className="opacity-0 group-hover/sub:opacity-100" style={{ color: theme.subtleText }}><X className="h-3 w-3" /></button>
+            </Button>
+            <span className="flex-1 text-[12px]">{s.title}</span>
+            <Button variant="ghost" aria-label="Delete step" onClick={() => onDeleteSubtask(s.id)} className="text-muted-foreground"><X className="h-3 w-3" /></Button>
           </div>
         ))}
-        <input value={newSub} onChange={e => setNewSub(e.target.value)} placeholder="+ Add step, press Enter"
+        <input value={newSub} onChange={e => setNewSub(e.target.value)} placeholder="Add step"
           onKeyDown={e => { if (e.key === "Enter" && newSub.trim()) { onAddSubtask(newSub.trim()); setNewSub(""); } }}
-          className="mt-1 w-full rounded-md px-2 py-1 text-[11px] outline-none" style={box} />
+          className="mt-1 w-full rounded-md border bg-background px-2 py-1 text-[11px] outline-none" style={box} />
       </div>
 
       {/* Time */}
-      <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: theme.subtleText }}>
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
         <Clock className="h-3.5 w-3.5" /> {formatMinutes(minutes)} logged
-        <button onClick={startStop} className="flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
-          style={{ background: startedAt ? "rgba(220,38,38,0.15)" : "rgba(124,58,237,0.15)", color: startedAt ? "#f87171" : "#a78bfa" }}>
+        <Button variant="ghost" onClick={startStop} className="flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
+          >
           {startedAt ? <><Square className="h-3 w-3" /> Stop {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</> : <><Play className="h-3 w-3" /> Start timer</>}
-        </button>
+        </Button>
         <input value={manual} onChange={e => setManual(e.target.value.replace(/\D/g, ""))} placeholder="min"
-          onKeyDown={e => { if (e.key === "Enter" && Number(manual) > 0) { onAddMinutes(Number(manual)); setManual(""); } }}
-          className="w-14 rounded-md px-2 py-0.5 outline-none" style={box} />
-        <span className="opacity-60">Enter to add</span>
+          aria-label="Manual minutes" onKeyDown={async e => { if (e.key === "Enter" && Number(manual) > 0) { const error = await onAddMinutes(Number(manual)); if (error) toast.error("Failed to log time"); else setManual(""); } }}
+          className="w-14 rounded-md border bg-background px-2 py-0.5 outline-none" style={box} />
+
       </div>
 
-      <div className="flex items-center justify-between text-[10px]" style={{ color: theme.subtleText }}>
+      <div className="flex items-center justify-between text-[10px]">
         <span>Created {new Date(createdAt).toLocaleDateString()}</span>
         <div className="flex gap-2">
-          <button onClick={onEdit} className="flex items-center gap-1 hover:underline"><Pencil className="h-3 w-3" /> Edit</button>
-          <button onClick={onDelete} className="flex items-center gap-1 text-red-500 hover:underline"><Trash2 className="h-3 w-3" /> Delete</button>
+          <Button variant="ghost" onClick={onEdit} className="flex items-center gap-1 hover:underline"><Pencil className="h-3 w-3" /> Edit</Button>
+          <Button variant="ghost" onClick={onDelete} className="flex items-center gap-1 text-destructive hover:underline"><Trash2 className="h-3 w-3" /> Delete</Button>
         </div>
       </div>
     </div>
   );
 }
 
-export function QuickAddTask({ theme, onAdd, placeholder = "+ Quick add task — press Enter" }: { theme: T; onAdd: (title: string) => Promise<any> | void; placeholder?: string }) {
+export function QuickAddTask({ theme, onAdd, placeholder = "Add task" }: { theme: T; onAdd: (title: string) => Promise<any> | void; placeholder?: string }) {
   const [v, setV] = useState("");
   return (
     <input value={v} onChange={e => setV(e.target.value)} placeholder={placeholder}
-      onKeyDown={async e => { if (e.key === "Enter" && v.trim()) { const t = v.trim(); setV(""); await onAdd(t); } }}
-      className="w-full rounded-[10px] px-3 py-2 text-[12px] outline-none transition-colors focus:border-[#7c3aed]"
-      style={{ background: theme.panel, border: `1.5px dashed ${theme.addBtnBorder}`, color: theme.primaryText }} />
+      onKeyDown={async e => { if (e.key === "Enter" && v.trim()) { const t = v.trim(); const error = await onAdd(t); if (error) toast.error("Failed to add task"); else setV(""); } }}
+      className="w-full rounded-lg border border-dashed bg-background px-3 py-2 text-[12px] outline-none transition-colors focus:border-primary"
+       />
   );
 }
 
-export function OverdueSummary({ theme, overdue, today, onOpenToday, onDismiss }: { theme: T; overdue: number; today: number; onOpenToday: () => void; onDismiss: () => void }) {
+export function OverdueSummary({ theme, overdue, today, onOpenToday, onDismiss }: { theme?: T; overdue: number; today: number; onOpenToday: () => void; onDismiss: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-[12px] px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-300"
-      style={{ background: theme.overdueBg, border: `1.5px solid ${theme.overdueBorder}` }}>
-      <AlertTriangle className="h-4 w-4 shrink-0" style={{ color: theme.overdueDue }} />
-      <div className="flex-1 text-[12px]" style={{ color: theme.primaryText }}>
-        Good morning! <b style={{ color: theme.overdueDue }}>{overdue} overdue</b> and <b>{today} due today</b>.
+    <div className="flex items-center gap-3 rounded-lg px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-300"
+      >
+      <AlertTriangle className="h-4 w-4 shrink-0" />
+      <div className="flex-1 text-[12px]">
+        Task summary: <b>{overdue} overdue</b> and <b>{today} due today</b>.
       </div>
-      <button onClick={onOpenToday} className="rounded-md px-2.5 py-1 text-[11px] font-semibold" style={{ background: "#7c3aed", color: "#fff" }}>Open Today</button>
-      <button onClick={onDismiss} style={{ color: theme.subtleText }}><X className="h-4 w-4" /></button>
+      <Button variant="ghost" onClick={onOpenToday} className="rounded-md px-2.5 py-1 text-[11px] font-semibold" >Open Today</Button>
+      <Button variant="ghost" aria-label="Dismiss summary" onClick={onDismiss}><X className="h-4 w-4" /></Button>
     </div>
   );
 }
 
-const dlg = "bg-[#111327] border-[#1e2240] text-[#c4c9e8]";
-const fld = "mt-1 bg-[#0d0f1a] border-[#1e2240] text-[#c4c9e8]";
+const dlg = "bg-popover border-border text-popover-foreground";
+const fld = "mt-1 bg-background border-border text-foreground";
 
-export function TemplateDialog({ open, onOpenChange, templates, clientName, onApply, onSave, onDelete }: {
+export function TemplateDialog({ open, onOpenChange, templates, clientName, onApply, onSave, onUpdate, onDelete }: {
   open: boolean; onOpenChange: (v: boolean) => void; templates: TaskTemplate[]; clientName: string;
-  onApply: (t: TaskTemplate) => Promise<any>; onSave: (name: string, items: string[]) => Promise<any>; onDelete: (id: string) => void;
+  onApply: (t: TaskTemplate) => Promise<any>; onSave: (name: string, items: string[]) => Promise<any>; onUpdate?: (id: string, name: string, items: string[]) => Promise<any>; onDelete: (id: string) => void;
 }) {
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [items, setItems] = useState("");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={dlg}>
-        <DialogHeader><DialogTitle className="text-[#e9d5ff]">Task templates · {clientName}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-foreground">Task templates · {clientName}</DialogTitle></DialogHeader>
         {!creating ? (
           <div className="space-y-2 max-h-[50vh] overflow-y-auto">
             {templates.map(t => (
-              <div key={t.id} className="rounded-lg border border-[#1e2240] p-3">
+              <div key={t.id} className="rounded-lg border border-border p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[#e9d5ff]">{t.name}</div>
+                  <div className="text-sm font-semibold text-foreground">{t.name}</div>
                   <div className="flex gap-1">
-                    {!t.builtin && <Button size="sm" variant="ghost" className="text-red-400" onClick={() => onDelete(t.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
-                    <Button size="sm" style={{ background: "#7c3aed", color: "#fff" }}
+                    {!t.builtin && <Button size="sm" variant="ghost" aria-label="Edit template" onClick={() => { setEditingId(t.id); setName(t.name); setItems(t.items.join("\n")); setCreating(true); }}><Pencil className="h-3.5 w-3.5" /></Button>}
+                    {!t.builtin && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => onDelete(t.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                    <Button size="sm" 
                       onClick={async () => { const e = await onApply(t); if (e) toast.error("Failed"); else { toast.success(`${t.items.length} tasks added`); onOpenChange(false); } }}>
                       Apply
                     </Button>
                   </div>
                 </div>
-                <div className="mt-1 text-[11px] text-[#8b92b8]">{t.items.join(" · ")}</div>
+                <div className="mt-1 text-[11px] text-muted-foreground">{t.items.join(" · ")}</div>
               </div>
             ))}
-            <Button variant="ghost" className="w-full text-[#a78bfa]" onClick={() => setCreating(true)}><Plus className="h-4 w-4 mr-1" /> New template</Button>
+            <Button variant="ghost" className="w-full text-primary" onClick={() => { setEditingId(null); setName(""); setItems(""); setCreating(true); }}><Plus className="h-4 w-4 mr-1" /> New template</Button>
           </div>
         ) : (
           <div className="space-y-3">
-            <div><Label className="text-xs text-[#8b92b8]">Name</Label><Input value={name} onChange={e => setName(e.target.value)} className={fld} /></div>
-            <div><Label className="text-xs text-[#8b92b8]">Tasks (one per line)</Label><Textarea rows={6} value={items} onChange={e => setItems(e.target.value)} className={fld} /></div>
+            <div><Label className="text-xs text-muted-foreground">Name</Label><Input value={name} onChange={e => setName(e.target.value)} className={fld} /></div>
+            <div><Label className="text-xs text-muted-foreground">Tasks (one per line)</Label><Textarea rows={6} value={items} onChange={e => setItems(e.target.value)} className={fld} /></div>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setCreating(false)}>Back</Button>
-              <Button style={{ background: "#7c3aed", color: "#fff" }} onClick={async () => {
+              <Button  onClick={async () => {
                 const list = items.split("\n").map(s => s.trim()).filter(Boolean);
                 if (!name.trim() || !list.length) { toast.error("Name and at least one task required"); return; }
-                await onSave(name.trim(), list); setName(""); setItems(""); setCreating(false);
+                const error = editingId && onUpdate ? await onUpdate(editingId, name.trim(), list) : await onSave(name.trim(), list); if (error) { toast.error("Failed to save template"); return; } setName(""); setItems(""); setCreating(false);
               }}>Save template</Button>
             </DialogFooter>
           </div>
@@ -254,17 +258,17 @@ export function PersonalTaskModal({ open, onOpenChange, task, onSave }: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={dlg}>
-        <DialogHeader><DialogTitle className="text-[#e9d5ff]">{task ? "Edit personal task" : "Add personal task"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-foreground">{task ? "Edit personal task" : "Add personal task"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div><Label className="text-xs text-[#8b92b8]">Title</Label><Input value={title} onChange={e => setTitle(e.target.value)} className={fld} /></div>
+          <div><Label className="text-xs text-muted-foreground">Title</Label><Input value={title} onChange={e => setTitle(e.target.value)} className={fld} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label className="text-xs text-[#8b92b8]">Category</Label>
+            <div><Label className="text-xs text-muted-foreground">Category</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className={fld}><SelectValue /></SelectTrigger>
                 <SelectContent className={dlg}>{PERSONAL_CATEGORIES.map(c => <SelectItem key={c} value={c} className="capitalize">{c[0].toUpperCase() + c.slice(1)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label className="text-xs text-[#8b92b8]">Priority</Label>
+            <div><Label className="text-xs text-muted-foreground">Priority</Label>
               <Select value={priority} onValueChange={setPriority}>
                 <SelectTrigger className={fld}><SelectValue /></SelectTrigger>
                 <SelectContent className={dlg}>
@@ -275,15 +279,15 @@ export function PersonalTaskModal({ open, onOpenChange, task, onSave }: {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label className="text-xs text-[#8b92b8]">Due date</Label>
+            <div><Label className="text-xs text-muted-foreground">Due date</Label>
               <Input type="date" value={due} onChange={e => setDue(e.target.value)} className={fld} /><DueShortcuts onPick={setDue} /></div>
-            <div><Label className="text-xs text-[#8b92b8]">Repeat</Label><RecurrenceSelect value={rec} onChange={setRec} triggerClass={fld} contentClass={dlg} /></div>
+            <div><Label className="text-xs text-muted-foreground">Repeat</Label><RecurrenceSelect value={rec} onChange={setRec} triggerClass={fld} contentClass={dlg} /></div>
           </div>
-          <div><Label className="text-xs text-[#8b92b8]">Notes</Label><Textarea value={notes} onChange={e => setNotes(e.target.value)} className={fld} /></div>
+          <div><Label className="text-xs text-muted-foreground">Notes</Label><Textarea value={notes} onChange={e => setNotes(e.target.value)} className={fld} /></div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button style={{ background: "#7c3aed", color: "#fff" }} onClick={async () => {
+          <Button  onClick={async () => {
             if (!title.trim()) { toast.error("Title required"); return; }
             const e = await onSave({ title: title.trim(), category, priority, due_date: due || null, notes: notes.trim() || null, recurrence: rec });
             if (e) toast.error("Failed to save"); else { toast.success("Saved"); onOpenChange(false); }
