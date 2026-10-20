@@ -74,6 +74,7 @@ export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minut
   const [editingNotes, setEditingNotes] = useState(false);
   const [newSub, setNewSub] = useState("");
   const [manual, setManual] = useState("");
+  const [logging, setLogging] = useState(false);
   const timerKey = `adliq_timer_${taskId}`;
   const [startedAt, setStartedAt] = useState<number | null>(() => Number(localStorage.getItem(timerKey)) || null);
   const [, tick] = useState(0);
@@ -86,9 +87,12 @@ export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minut
   }, [startedAt]);
 
   const startStop = async () => {
+    if (logging) return;
     if (startedAt) {
       const mins = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+      setLogging(true);
       const error = await onAddMinutes(mins);
+      setLogging(false);
       if (error) { toast.error("Failed to log time"); return; }
       localStorage.removeItem(timerKey); setStartedAt(null);
       toast.success(`Logged ${formatMinutes(mins)}`);
@@ -141,12 +145,12 @@ export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minut
       {/* Time */}
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         <Clock className="h-3.5 w-3.5" /> {formatMinutes(minutes)} logged
-        <Button variant="ghost" onClick={startStop} className="flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
+        <Button variant="ghost" disabled={logging} onClick={startStop} className="flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
           >
           {startedAt ? <><Square className="h-3 w-3" /> Stop {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</> : <><Play className="h-3 w-3" /> Start timer</>}
         </Button>
         <input value={manual} onChange={e => setManual(e.target.value.replace(/\D/g, ""))} placeholder="min"
-          aria-label="Manual minutes" onKeyDown={async e => { if (e.key === "Enter" && Number(manual) > 0) { const error = await onAddMinutes(Number(manual)); if (error) toast.error("Failed to log time"); else setManual(""); } }}
+          aria-label="Manual minutes" disabled={logging} onKeyDown={async e => { if (e.key === "Enter" && Number(manual) > 0 && !logging) { setLogging(true); const error = await onAddMinutes(Number(manual)); setLogging(false); if (error) toast.error("Failed to log time"); else setManual(""); } }}
           className="w-14 rounded-md border bg-background px-2 py-0.5 outline-none" style={box} />
 
       </div>

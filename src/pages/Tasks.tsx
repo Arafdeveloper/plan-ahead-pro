@@ -389,7 +389,7 @@ export default function Tasks() {
   const [date, setDate] = useState(localTaskDate());
   useEffect(() => { const timer = window.setInterval(() => setDate(localTaskDate()), 30000); return () => window.clearInterval(timer); }, []);
   const visibleTasks = tasks.filter(t => clients.some(c => c.id === t.client_id));
-  const combined = [...visibleTasks, ...personal.personalTasks];
+  const combined = [...visibleTasks, ...personal.personalTasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   const overdueCount = combined.filter(t => taskSection(t, date) === "overdue").length;
   const todayCount = combined.filter(t => taskSection(t, date) === "today").length;
   useEffect(() => {
@@ -536,9 +536,13 @@ export default function Tasks() {
   const taskList = (items: (Task | PersonalTask)[], parentType?: "client" | "personal") => <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={event => {
     if (!event.over || event.active.id === event.over.id) return;
     const from = items.findIndex(t => t.id === event.active.id), to = items.findIndex(t => t.id === event.over?.id);
-    if (from < 0 || to < 0 || !parentType) return;
+    if (from < 0 || to < 0) return;
     const ordered = arrayMove(items, from, to);
-    void (parentType === "personal" ? personal.reorderPersonal(ordered as PersonalTask[]) : reorderTasks(ordered as Task[]));
+    if (parentType) void (parentType === "personal" ? personal.reorderPersonal(ordered as PersonalTask[]) : reorderTasks(ordered as Task[]));
+    else {
+      void personal.reorderPersonal(ordered.filter((task): task is PersonalTask => "user_id" in task));
+      void reorderTasks(ordered.filter((task): task is Task => !("user_id" in task)));
+    }
   }}><SortableContext items={items.map(t => t.id)} strategy={verticalListSortingStrategy}>{items.map(t => renderTask(t, parentType ?? ("user_id" in t ? "personal" : "client")))}</SortableContext></DndContext>;
   const monthlyTime = activeClient ? clientMonthTime(time.entries, activeClient.id, Number(activeClient.monthly_value ?? 0)) : null;
   return (
