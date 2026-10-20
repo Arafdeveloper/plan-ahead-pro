@@ -162,7 +162,7 @@ export function TaskDetails({ theme, taskId, parentType, notes, createdAt, minut
   );
 }
 
-export function QuickAddTask({ theme, onAdd, placeholder = "Add task" }: { theme: T; onAdd: (title: string) => Promise<any> | void; placeholder?: string }) {
+export function QuickAddTask({ theme, onAdd, placeholder = "Add task" }: { theme?: T; onAdd: (title: string) => Promise<any> | void; placeholder?: string }) {
   const [v, setV] = useState("");
   return (
     <input value={v} onChange={e => setV(e.target.value)} placeholder={placeholder}
@@ -174,7 +174,7 @@ export function QuickAddTask({ theme, onAdd, placeholder = "Add task" }: { theme
 
 export function OverdueSummary({ theme, overdue, today, onOpenToday, onDismiss }: { theme?: T; overdue: number; today: number; onOpenToday: () => void; onDismiss: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-300"
+    <div className="flex flex-wrap items-center gap-3 border-l-2 border-destructive bg-destructive/10 px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-300"
       >
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <div className="flex-1 text-[12px]">

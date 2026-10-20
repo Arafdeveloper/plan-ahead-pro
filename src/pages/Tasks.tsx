@@ -393,10 +393,10 @@ export default function Tasks() {
   const overdueCount = combined.filter(t => taskSection(t, date) === "overdue").length;
   const todayCount = combined.filter(t => taskSection(t, date) === "today").length;
   useEffect(() => {
-    if (loading || !workspaceId || !user) return;
+    if (loading || personal.personalLoading || !workspaceId || !user) return;
     const key = `adliq_task_summary_${user.id}_${workspaceId}`;
     if (localStorage.getItem(key) !== date && (overdueCount || todayCount)) { setSummary(true); localStorage.setItem(key, date); }
-  }, [loading, workspaceId, user, date, overdueCount, todayCount]);
+  }, [loading, personal.personalLoading, workspaceId, user, date, overdueCount, todayCount]);
   const report = async (action: Promise<any>) => { const error = await action; if (error) toast.error(error.message || "Unable to save"); return error; };
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const [platformFilter, setPlatformFilter] = useState<"all" | "facebook" | "google" | "routine">("all");
@@ -425,7 +425,7 @@ export default function Tasks() {
     const map = new Map<string, number>();
     tasks.forEach(t => { if (classifyTask(t) === "overdue") map.set(t.client_id, (map.get(t.client_id) ?? 0) + 1); });
     return map;
-  }, [tasks]);
+  }, [tasks, date]);
 
   const totalByClient = useMemo(() => {
     const map = new Map<string, number>();
@@ -456,7 +456,7 @@ export default function Tasks() {
       else upcoming.push(t);
     });
     return { overdue, today, upcoming, done };
-  }, [filteredTasks, sevenDaysAgo]);
+  }, [filteredTasks, sevenDaysAgo, date]);
 
   const headerStats = useMemo(() => {
     if (!effectiveClientId) return { overdue: 0, today: 0, done: 0 };
@@ -469,7 +469,7 @@ export default function Tasks() {
       else if (c === "done" && t.completed_at && t.completed_at >= sevenDaysAgo) done++;
     });
     return { overdue, today, done };
-  }, [tasks, effectiveClientId, sevenDaysAgo]);
+  }, [tasks, effectiveClientId, sevenDaysAgo, date]);
 
   const platformTabs = isDark
     ? [
@@ -499,7 +499,9 @@ export default function Tasks() {
     const newIdx = list.findIndex(c => c.id === over.id);
     if (oldIdx < 0 || newIdx < 0) return;
     const newList = arrayMove(list, oldIdx, newIdx);
-    const merged = group === "pinned" ? [...newList, ...unpinned] : [...pinned, ...newList];
+    const reordered = new Map(newList.map((client, index) => [client.id, index]));
+    const remaining = clients.filter(client => !reordered.has(client.id));
+    const merged = [...newList, ...remaining];
     reorderClients(merged);
   };
 
