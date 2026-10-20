@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { nextDueDate } from "@/hooks/useTasksData";
+import { toast } from "sonner";
 
 const db = supabase as any;
 
@@ -51,13 +52,16 @@ export const DEFAULT_TEMPLATES: TaskTemplate[] = [
 export function usePersonalTasks(workspaceId: string | null) {
   const { user } = useAuth();
   const [items, setItems] = useState<PersonalTask[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const fetch = useCallback(async () => {
-    if (!workspaceId || !user) return;
+    if (!workspaceId || !user) { setItems([]); setLoading(false); return; }
+    setLoading(true);
     const { data } = await db.from("personal_tasks").select("*")
       .eq("workspace_id", workspaceId).eq("user_id", user.id)
       .order("position").order("due_date", { ascending: true });
     setItems((data ?? []) as PersonalTask[]);
+    setLoading(false);
   }, [workspaceId, user]);
 
   useEffect(() => { fetch(); }, [fetch]);
@@ -104,7 +108,7 @@ export function usePersonalTasks(workspaceId: string | null) {
     for (const t of ordered) await db.from("personal_tasks").update({ position: pos.get(t.id) }).eq("id", t.id);
   };
 
-  return { personalLoading: !workspaceId || !user, personalTasks: items, addPersonal: add, updatePersonal: update, removePersonal: remove, togglePersonal: toggle, reorderPersonal: reorder };
+  return { personalLoading: loading, personalTasks: items, addPersonal: add, updatePersonal: update, removePersonal: remove, togglePersonal: toggle, reorderPersonal: reorder };
 }
 
 export function useSubtasks(workspaceId: string | null) {
@@ -118,19 +122,22 @@ export function useSubtasks(workspaceId: string | null) {
 
   const addSubtask = async (parentId: string, parentType: "client" | "personal", title: string) => {
     if (!workspaceId) return;
-    const position = subtasks.filter(s => s.parent_id === parentId).length;
+    const position = subtasks.filter(s => s.parent_id === parentId && s.parent_type === parentType).length;
     const { data, error } = await db.from("task_subtasks")
       .insert({ workspace_id: workspaceId, parent_id: parentId, parent_type: parentType, title, position })
       .select().single();
     if (!error && data) setSubtasks(prev => [...prev, data as Subtask]);
+    if (error) toast.error("Failed to add step");
   };
   const toggleSubtask = async (s: Subtask) => {
-    setSubtasks(prev => prev.map(x => x.id === s.id ? { ...x, done: !x.done } : x));
-    await db.from("task_subtasks").update({ done: !s.done }).eq("id", s.id);
+    const { error } = await db.from("task_subtasks").update({ done: !s.done }).eq("id", s.id);
+    if (error) toast.error("Failed to save step");
+    else setSubtasks(prev => prev.map(x => x.id === s.id ? { ...x, done: !s.done } : x));
   };
   const deleteSubtask = async (id: string) => {
-    setSubtasks(prev => prev.filter(x => x.id !== id));
-    await db.from("task_subtasks").delete().eq("id", id);
+    const { error } = await db.from("task_subtasks").delete().eq("id", id);
+    if (error) toast.error("Failed to delete step");
+    else setSubtasks(prev => prev.filter(x => x.id !== id));
   };
 
   return { subtasks, addSubtask, toggleSubtask, deleteSubtask };
@@ -158,8 +165,9 @@ export function useTaskTemplates(workspaceId: string | null) {
     return error;
   };
   const deleteTemplate = async (id: string) => {
-    await db.from("task_templates").delete().eq("id", id);
-    setCustom(prev => prev.filter(t => t.id !== id));
+    const { error } = await db.from("task_templates").delete().eq("id", id);
+    if (error) toast.error("Failed to delete template");
+    else setCustom(prev => prev.filter(t => t.id !== id));
   };
 
   return { templates: [...DEFAULT_TEMPLATES, ...custom], saveTemplate, updateTemplate, deleteTemplate };
