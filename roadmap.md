@@ -5,4 +5,5 @@
 - [x] Organize sidebar into Media Buying, Client Management and Outreach; preserve remaining links; four navigation tests pass and build logs are clean.
 - [x] Show only pinned clients on the Clients page and pin newly added clients.
 - [x] Keep one Active Clients list with profile view/edit and remove duplicate list.
-- [ ] Verify authenticated Clients editing and sidebar appearance in preview — blocked by external Supabase; browser redirects to login and no managed session is available.
+- [ ] Verify authenticated Clients editing and sidebar appearance in preview — blocked by external Supabase; browser redirects to login and no managed session is available.- [ ] Add Team member login provisioning for invited emails, using the selected portal-style credential flow; confirm profile-data needs first.
+- [ ] Plan and build the uploaded Profit & Loss module brief, including courier integrations, cost tracking, currency conversion, reporting, and workspace-scoped access.
