@@ -283,6 +283,62 @@ export type Database = {
         }
         Relationships: []
       }
+      business_costs: {
+        Row: {
+          amount: number
+          amount_bdt: number
+          category: string
+          cost_date: string
+          created_at: string
+          currency: string
+          id: string
+          is_recurring: boolean
+          note: string | null
+          quantity: number
+          unit_cost: number | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          amount?: number
+          amount_bdt?: number
+          category: string
+          cost_date: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_recurring?: boolean
+          note?: string | null
+          quantity?: number
+          unit_cost?: number | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          amount?: number
+          amount_bdt?: number
+          category?: string
+          cost_date?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_recurring?: boolean
+          note?: string | null
+          quantity?: number
+          unit_cost?: number | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_costs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checklist_progress: {
         Row: {
           channel: string
@@ -1013,6 +1069,130 @@ export type Database = {
           },
         ]
       }
+      courier_connections: {
+        Row: {
+          config: Json
+          courier: string
+          created_at: string
+          credentials_ciphertext: string
+          credentials_iv: string
+          id: string
+          is_enabled: boolean
+          last_sync_error: string | null
+          last_synced_at: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          config?: Json
+          courier: string
+          created_at?: string
+          credentials_ciphertext: string
+          credentials_iv: string
+          id?: string
+          is_enabled?: boolean
+          last_sync_error?: string | null
+          last_synced_at?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          config?: Json
+          courier?: string
+          created_at?: string
+          credentials_ciphertext?: string
+          credentials_iv?: string
+          id?: string
+          is_enabled?: boolean
+          last_sync_error?: string | null
+          last_synced_at?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courier_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courier_orders: {
+        Row: {
+          campaign_ref: string | null
+          cod_amount: number
+          cod_fee: number
+          consignment_id: string
+          courier: string
+          created_at: string
+          customer_name: string | null
+          delivered_date: string | null
+          delivery_charge: number
+          id: string
+          order_date: string | null
+          order_ref: string | null
+          raw_data: Json
+          return_charge: number
+          returned_date: string | null
+          status: string
+          synced_at: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          campaign_ref?: string | null
+          cod_amount?: number
+          cod_fee?: number
+          consignment_id: string
+          courier: string
+          created_at?: string
+          customer_name?: string | null
+          delivered_date?: string | null
+          delivery_charge?: number
+          id?: string
+          order_date?: string | null
+          order_ref?: string | null
+          raw_data?: Json
+          return_charge?: number
+          returned_date?: string | null
+          status?: string
+          synced_at?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          campaign_ref?: string | null
+          cod_amount?: number
+          cod_fee?: number
+          consignment_id?: string
+          courier?: string
+          created_at?: string
+          customer_name?: string | null
+          delivered_date?: string | null
+          delivery_charge?: number
+          id?: string
+          order_date?: string | null
+          order_ref?: string | null
+          raw_data?: Json
+          return_charge?: number
+          returned_date?: string | null
+          status?: string
+          synced_at?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courier_orders_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       csv_uploads: {
         Row: {
           created_at: string
@@ -1238,6 +1418,44 @@ export type Database = {
           },
           {
             foreignKeyName: "events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exchange_rates: {
+        Row: {
+          created_at: string
+          id: string
+          is_override: boolean
+          rate_date: string
+          source: string
+          usd_to_bdt: number
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_override?: boolean
+          rate_date: string
+          source?: string
+          usd_to_bdt: number
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_override?: boolean
+          rate_date?: string
+          source?: string
+          usd_to_bdt?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exchange_rates_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -2077,6 +2295,47 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: []
+      }
+      pnl_preferences: {
+        Row: {
+          ad_cost_extra_pct: number
+          created_at: string
+          display_currency: string
+          id: string
+          monthly_rate_overrides: Json
+          product_cost_per_unit: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          ad_cost_extra_pct?: number
+          created_at?: string
+          display_currency?: string
+          id?: string
+          monthly_rate_overrides?: Json
+          product_cost_per_unit?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          ad_cost_extra_pct?: number
+          created_at?: string
+          display_currency?: string
+          id?: string
+          monthly_rate_overrides?: Json
+          product_cost_per_unit?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pnl_preferences_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       product_research_queries: {
         Row: {
@@ -3018,6 +3277,7 @@ export type Database = {
         Row: {
           assigned_clients: string[]
           avatar_url: string | null
+          client_ad_accounts: Json
           created_at: string
           department: string | null
           email: string
@@ -3026,6 +3286,7 @@ export type Database = {
           invited_user_id: string | null
           is_active: boolean
           joined_at: string
+          login_pending: boolean
           permissions: string[]
           role: string
           status: string
@@ -3035,6 +3296,7 @@ export type Database = {
         Insert: {
           assigned_clients?: string[]
           avatar_url?: string | null
+          client_ad_accounts?: Json
           created_at?: string
           department?: string | null
           email: string
@@ -3043,6 +3305,7 @@ export type Database = {
           invited_user_id?: string | null
           is_active?: boolean
           joined_at?: string
+          login_pending?: boolean
           permissions?: string[]
           role?: string
           status?: string
@@ -3052,6 +3315,7 @@ export type Database = {
         Update: {
           assigned_clients?: string[]
           avatar_url?: string | null
+          client_ad_accounts?: Json
           created_at?: string
           department?: string | null
           email?: string
@@ -3060,6 +3324,7 @@ export type Database = {
           invited_user_id?: string | null
           is_active?: boolean
           joined_at?: string
+          login_pending?: boolean
           permissions?: string[]
           role?: string
           status?: string
@@ -3427,6 +3692,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      team_member_can_view_assigned_ads: {
+        Args: { _account_id: string; _workspace_id: string }
+        Returns: boolean
       }
     }
     Enums: {
