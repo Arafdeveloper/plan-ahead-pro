@@ -145,24 +145,54 @@ async function fetchSteadfastOrders(creds: Record<string, string>): Promise<Norm
     "Secret-Key": creds.secret_key ?? "",
     "Content-Type": "application/json",
   };
+
+  // 1. Verify credentials with /get_balance
+  const balRes = await fetch("https://portal.packzy.com/api/v1/get_balance", { headers });
+  if (!balRes.ok) {
+    throw new Error(`Steadfast auth failed (${balRes.status}): Check API Key & Secret Key`);
+  }
+
+  // 2. Fetch payment statements from /payments, then /payments/{id} for consignments
+  const payRes = await fetch("https://portal.packzy.com/api/v1/payments", { headers });
+  if (!payRes.ok) {
+    throw new Error(`Steadfast /payments error (${payRes.status})`);
+  }
+  const payJson = await payRes.json();
+  const payments = Array.isArray(payJson)
+    ? payJson
+    : Array.isArray(payJson?.data)
+      ? payJson.data
+      : Array.isArray(payJson?.payments)
+        ? payJson.payments
+        : [];
+
   const results: NormalizedCourierOrder[] = [];
-  // Steadfast official API: /get_consignments or /consignments (paginated)
-  const endpoints = [
-    "https://portal.packzy.com/api/v1/get_consignments",
-    "https://portal.packzy.com/api/v1/consignments",
-  ];
-  for (const url of endpoints) {
-    const res = await fetch(url, { headers });
-    if (!res.ok) continue;
-    const json = await res.json();
-    const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.consignments) ? json.consignments : [];
+  const seen = new Set<string>();
+
+  for (const payment of payments.slice(0, 20)) {
+    const paymentId = payment?.id ?? payment?.payment_id;
+    if (!paymentId) continue;
+    const detailRes = await fetch(`https://portal.packzy.com/api/v1/payments/${paymentId}`, { headers });
+    if (!detailRes.ok) continue;
+    const detailJson = await detailRes.json();
+    const list = Array.isArray(detailJson?.consignments)
+      ? detailJson.consignments
+      : Array.isArray(detailJson?.data?.consignments)
+        ? detailJson.data.consignments
+        : Array.isArray(detailJson?.data)
+          ? detailJson.data
+          : [];
+
     for (const item of list) {
-      const status = normalizeCourierStatus(item.delivery_status ?? item.status);
+      const cid = String(item.consignment_id ?? item.tracking_code ?? item.id ?? "");
+      if (!cid || seen.has(cid)) continue;
+      seen.add(cid);
+      const status = normalizeCourierStatus(item.delivery_status ?? item.status ?? "delivered");
       const cod = num(item.cod_amount);
       const deliveryCharge = num(item.delivery_charge ?? item.charge);
       const returnCharge = status === "returned" ? num(item.return_charge ?? deliveryCharge) : num(item.return_charge);
       results.push({
-        consignment_id: String(item.consignment_id ?? item.tracking_code ?? item.id),
+        consignment_id: cid,
         order_ref: item.invoice ? String(item.invoice) : null,
         customer_name: item.recipient_name ? String(item.recipient_name) : null,
         status,
@@ -170,15 +200,18 @@ async function fetchSteadfastOrders(creds: Record<string, string>): Promise<Norm
         delivery_charge: deliveryCharge,
         return_charge: returnCharge,
         cod_fee: num(item.cod_charge ?? item.cod_fee),
-        order_date: toDateOnly(item.created_at),
-        delivered_date: status === "delivered" ? toDateOnly(item.updated_at ?? item.delivered_at) : null,
+        order_date: toDateOnly(item.created_at ?? payment?.created_at),
+        delivered_date: status === "delivered" ? toDateOnly(item.updated_at ?? item.delivered_at ?? payment?.created_at) : null,
         returned_date: status === "returned" ? toDateOnly(item.updated_at ?? item.returned_at) : null,
-        campaign_ref: item.note && typeof item.note === "string" && item.note.includes("cmp:") ? item.note.split("cmp:")[1].trim().split(/\s+/)[0] : null,
+        campaign_ref:
+          item.note && typeof item.note === "string" && item.note.includes("cmp:")
+            ? item.note.split("cmp:")[1].trim().split(/\s+/)[0]
+            : null,
         raw_data: item,
       });
     }
-    if (results.length > 0) break;
   }
+
   return results;
 }
 
