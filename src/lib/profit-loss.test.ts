@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePnl, convertBdt, periodChange } from "./profit-loss";
+import { calculateCampaignPnl, calculatePnl, convertBdt, generatePnlInsights, periodChange } from "./profit-loss";
 
 describe("calculatePnl", () => {
   it("counts delivered COD as revenue and keeps returned/cancelled orders at zero revenue", () => {
@@ -56,5 +56,39 @@ describe("P&L display helpers", () => {
   it("handles previous-period comparisons without dividing by zero", () => {
     expect(periodChange(120, 100)).toBe(20);
     expect(periodChange(50, 0)).toBeNull();
+  });
+
+  it("multiplies productCostPerUnit by delivered orders and computes campaign P&L", () => {
+    const totals = calculatePnl({
+      from: new Date("2026-10-01T00:00:00"),
+      to: new Date("2026-10-01T23:59:59"),
+      orders: [
+        { id: "1", courier: "steadfast", status: "delivered", cod_amount: 1000, delivery_charge: 60, return_charge: 0, cod_fee: 10, order_date: "2026-10-01", campaign_ref: "camp_1" },
+        { id: "2", courier: "steadfast", status: "returned", cod_amount: 1000, delivery_charge: 0, return_charge: 40, cod_fee: 0, order_date: "2026-10-01", campaign_ref: "camp_1" },
+      ],
+      costs: [],
+      adSpend: [{ date: "2026-10-01", spend: 2, campaign_id: "camp_1", campaign_name: "Eid Sale" }],
+      usdToBdtByDay: { "2026-10-01": 120 },
+      productCostPerUnit: 300,
+    });
+    expect(totals.productCost).toBe(300);
+    expect(totals.totalCost).toBe(650);
+    expect(totals.netProfit).toBe(350);
+
+    const campaigns = calculateCampaignPnl({
+      orders: [
+        { id: "1", courier: "steadfast", status: "delivered", cod_amount: 1000, delivery_charge: 60, return_charge: 0, cod_fee: 10, order_date: "2026-10-01", campaign_ref: "camp_1" },
+      ],
+      adSpend: [{ date: "2026-10-01", spend: 2, campaign_id: "camp_1", campaign_name: "Eid Sale" }],
+      usdToBdtByDay: { "2026-10-01": 120 },
+      productCostPerUnit: 300,
+    });
+    expect(campaigns).toHaveLength(1);
+    expect(campaigns[0].campaignName).toBe("Eid Sale");
+    expect(campaigns[0].netProfit).toBe(390);
+
+    const health = generatePnlInsights(totals, null, (v) => `৳${v}`, "en");
+    expect(health.status).toBe("profitable");
+    expect(health.insights).toHaveLength(3);
   });
 });

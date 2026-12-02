@@ -36,7 +36,7 @@ import TeamMemberProfile from "./pages/TeamMemberProfile";
 import TeamTasks from "./pages/TeamTasks";
 import Clients from "./pages/Clients";
 import ProfitLoss from "./pages/ProfitLoss";
-import SettingsPage from "./pages/SettingsPage";
+import Settings from "./pages/Settings";
 import PortalLayout, { PortalSection } from "@/components/portal/PortalLayout";
 import PortalInvoices from "./pages/portal/PortalInvoices";
 
@@ -85,7 +85,7 @@ const App = () => (
                 <Route path="team/members/:id" element={<TeamMemberProfile />} />
                 <Route path="team/tasks" element={<TeamTasks />} />
                 <Route path="leads" element={<Navigate to="/admin/team/members" replace />} />
-                <Route path="settings" element={<SettingsPage />} />
+                <Route path="settings" element={<Settings />} />
                 <Route path="settings/signal-rules" element={<SignalRules />} />
               </Route>
 

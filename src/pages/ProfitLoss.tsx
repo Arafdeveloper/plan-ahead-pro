@@ -1,378 +1,1060 @@
-import { useEffect, useMemo, useState } from "react";
-import { addDays, differenceInCalendarDays, endOfDay, endOfMonth, format, startOfDay, startOfMonth, subDays, subMonths } from "date-fns";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CalendarDays, Download, FileSpreadsheet, Plus, Settings2, Wallet } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, LineChart, Pie, PieChart, ReferenceLine,
-  ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
+  endOfDay,
+  endOfMonth,
+  format,
+  formatDistanceToNow,
+  startOfDay,
+  startOfMonth,
+  subDays,
+  subMonths,
+} from "date-fns";
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  CalendarIcon,
+  CheckCircle2,
+  Coins,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Flame,
+  Megaphone,
+  Package,
+  Percent,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  ShieldAlert,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+  Users,
+  Wallet,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AddBusinessCostDialog } from "@/components/profit-loss/AddBusinessCostDialog";
-import { useCourierConnections } from "@/hooks/useCourierConnections";
-import { usePnlData } from "@/hooks/usePnlData";
-import { calculatePnl, convertBdt, periodChange } from "@/lib/profit-loss";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useDateRange } from "@/contexts/DateRangeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { toast } from "sonner";
+import { useDesignVariant } from "@/contexts/DesignVariantContext";
+import { usePnlData } from "@/hooks/usePnlData";
+import {
+  calculateCampaignPnl,
+  calculatePnl,
+  convertBdt,
+  generatePnlInsights,
+  periodChange,
+  type OrderSourceMode,
+} from "@/lib/profit-loss";
+import { AddBusinessCostDialog } from "@/components/profit-loss/AddBusinessCostDialog";
+import { AddManualWithdrawDialog } from "@/components/profit-loss/AddManualWithdrawDialog";
+import { AddStockPurchaseDialog } from "@/components/profit-loss/AddStockPurchaseDialog";
+import { CourierSettings } from "@/components/profit-loss/CourierSettings";
+import { PnlCharts } from "@/components/profit-loss/PnlCharts";
+import { exportPnlCsv, exportPnlPdf } from "@/components/profit-loss/PnlExport";
+import { cn } from "@/lib/utils";
+import type { DateRange } from "react-day-picker";
 
-type Preset = "today" | "7d" | "30d" | "month" | "last-month" | "custom";
-const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
-const presetOptions: { id: Preset; en: string; bn: string }[] = [
-  { id: "today", en: "Today", bn: "আজ" },
-  { id: "7d", en: "7 days", bn: "৭ দিন" },
-  { id: "30d", en: "30 days", bn: "৩০ দিন" },
-  { id: "month", en: "This month", bn: "এই মাস" },
-  { id: "last-month", en: "Last month", bn: "গত মাস" },
-  { id: "custom", en: "Custom", bn: "নির্বাচিত" },
-];
+type PresetId = "today" | "7d" | "30d" | "this_month" | "last_month" | "custom";
 
-export default function ProfitLoss() {
-  const { lang } = useLanguage();
-  const isBn = lang === "bn";
-  const today = new Date();
-  const [preset, setPreset] = useState<Preset>("month");
-  const [from, setFrom] = useState(startOfMonth(today));
-  const [to, setTo] = useState(endOfDay(today));
-  const [currency, setCurrency] = useState<"BDT" | "USD">("BDT");
-  const [addCostOpen, setAddCostOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [rateInput, setRateInput] = useState("");
-  const [feeInput, setFeeInput] = useState("0");
-  const [savingSettings, setSavingSettings] = useState(false);
-  const { connections } = useCourierConnections();
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("adliq_pnl_currency");
-    if (saved === "USD" || saved === "BDT") setCurrency(saved);
-  }, []);
-
-  useEffect(() => {
-    const monthKey = format(from, "yyyy-MM");
-    setRateInput(String(Number(pnl.preferences.monthly_rate_overrides?.[monthKey]) || ""));
-    setFeeInput(String(Number(pnl.preferences.ad_cost_extra_pct) || 0));
-  }, [from]);
-
-  const duration = Math.max(1, differenceInCalendarDays(to, from) + 1);
-  const previousTo = endOfDay(subDays(startOfDay(from), 1));
-  const previousFrom = startOfDay(subDays(previousTo, duration - 1));
-  const pnl = usePnlData(from, to, previousFrom);
-
-  const current = useMemo(() => calculatePnl({
-    from, to, orders: pnl.orders, costs: pnl.costs, adSpend: pnl.adSpend,
-    usdToBdtByDay: pnl.usdToBdtByDay, adCostExtraPct: pnl.preferences.ad_cost_extra_pct,
-  }), [from, to, pnl.orders, pnl.costs, pnl.adSpend, pnl.usdToBdtByDay, pnl.preferences.ad_cost_extra_pct]);
-  const previous = useMemo(() => calculatePnl({
-    from: previousFrom, to: previousTo, orders: pnl.orders, costs: pnl.costs, adSpend: pnl.adSpend,
-    usdToBdtByDay: pnl.usdToBdtByDay, adCostExtraPct: pnl.preferences.ad_cost_extra_pct,
-  }), [previousFrom, previousTo, pnl.orders, pnl.costs, pnl.adSpend, pnl.usdToBdtByDay, pnl.preferences.ad_cost_extra_pct]);
-
-  const displayRate = useMemo(() => {
-    const todayKey = format(new Date(), "yyyy-MM-dd");
-    if (pnl.usdToBdtByDay[todayKey] > 0) return pnl.usdToBdtByDay[todayKey];
-    const latest = [...pnl.rates].sort((a, b) => b.rate_date.localeCompare(a.rate_date))[0];
-    return Number(latest?.usd_to_bdt) || 0;
-  }, [pnl.usdToBdtByDay, pnl.rates]);
-
-  const showMoney = (value: number) => {
-    if (currency === "USD" && displayRate <= 0) return isBn ? "রেট দরকার" : "Rate needed";
-    const converted = convertBdt(value, currency, displayRate);
-    const formatted = converted.toLocaleString(isBn ? "bn-BD" : "en-US", { maximumFractionDigits: 0 });
-    return `${currency === "BDT" ? "৳" : "$"}${formatted}`;
+function KpiCard({
+  label,
+  value,
+  sub,
+  delta,
+  icon: Icon,
+  accent,
+  isDark,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  delta?: number | null;
+  icon: React.ComponentType<{ className?: string }>;
+  accent: "purple" | "green" | "red" | "amber" | "blue" | "cyan" | "pink" | "teal";
+  isDark: boolean;
+}) {
+  const palette: Record<typeof accent, string> = {
+    purple: isDark
+      ? "border-violet-500/40 bg-[#1a1535] hover:border-violet-400 text-violet-100"
+      : "border-violet-200 bg-violet-50/60 hover:border-violet-500 text-violet-950",
+    green: isDark
+      ? "border-emerald-500/40 bg-[#0c1f14] hover:border-emerald-400 text-emerald-100"
+      : "border-emerald-200 bg-emerald-50/60 hover:border-emerald-500 text-emerald-950",
+    red: isDark
+      ? "border-rose-500/40 bg-[#1f0c0c] hover:border-rose-400 text-rose-100"
+      : "border-rose-200 bg-rose-50/60 hover:border-rose-500 text-rose-950",
+    amber: isDark
+      ? "border-amber-500/40 bg-[#1f1a0c] hover:border-amber-400 text-amber-100"
+      : "border-amber-200 bg-amber-50/60 hover:border-amber-500 text-amber-950",
+    blue: isDark
+      ? "border-sky-500/40 bg-[#0c1f2e] hover:border-sky-400 text-sky-100"
+      : "border-sky-200 bg-sky-50/60 hover:border-sky-500 text-sky-950",
+    cyan: isDark
+      ? "border-cyan-500/40 bg-[#0c1c20] hover:border-cyan-400 text-cyan-100"
+      : "border-cyan-200 bg-cyan-50/60 hover:border-cyan-500 text-cyan-950",
+    pink: isDark
+      ? "border-pink-500/40 bg-[#1f0c18] hover:border-pink-400 text-pink-100"
+      : "border-pink-200 bg-pink-50/60 hover:border-pink-500 text-pink-950",
+    teal: isDark
+      ? "border-teal-500/40 bg-[#041f18] hover:border-teal-400 text-teal-100"
+      : "border-teal-200 bg-teal-50/60 hover:border-teal-500 text-teal-950",
   };
 
-  const chartValue = (value: number) => currency === "USD" && displayRate > 0 ? value / displayRate : value;
+  return (
+    <Card
+      className={cn(
+        "relative overflow-hidden border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg",
+        palette[accent],
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-medium opacity-80">{label}</span>
+        <Icon className="h-4 w-4 shrink-0 opacity-80" />
+      </div>
+      <div className="mt-2 text-2xl font-bold tracking-tight">{value}</div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+        <span className="opacity-70">{sub ?? ""}</span>
+        {delta !== undefined && delta !== null && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 font-semibold",
+              delta >= 0 ? "text-emerald-500" : "text-rose-500",
+            )}
+          >
+            {delta >= 0 ? "+" : ""}
+            {delta.toFixed(1)}%
+          </span>
+        )}
+      </div>
+    </Card>
+  );
+}
 
-  const setRange = (next: Preset) => {
-    setPreset(next);
+export default function ProfitLoss() {
+  const { from, to, setRange } = useDateRange();
+  const { lang } = useLanguage();
+  const { isDark } = useDesignVariant();
+  const {
+    workspaceId,
+    orders,
+    prevOrders,
+    costs,
+    purchases,
+    withdrawals,
+    adSpend,
+    prevAdSpend,
+    prevFrom,
+    prevTo,
+    usdToBdtByDay,
+    activeRate,
+    preferences,
+    lastSyncedAt,
+    syncing,
+    loading,
+    error,
+    reload,
+    savePreferences,
+    overrideExchangeRate,
+    syncCouriers,
+    deleteCost,
+    deletePurchase,
+    deleteWithdrawal,
+  } = usePnlData(from, to);
+
+  const [preset, setPreset] = useState<PresetId>("7d");
+  const [sourceMode, setSourceMode] = useState<OrderSourceMode>("auto");
+  const [addCostOpen, setAddCostOpen] = useState(false);
+  const [addPurchaseOpen, setAddPurchaseOpen] = useState(false);
+  const [addWithdrawOpen, setAddWithdrawOpen] = useState(false);
+  const [courierModalOpen, setCourierModalOpen] = useState(false);
+  const [rateDraft, setRateDraft] = useState<string>("");
+  const [extraPctDraft, setExtraPctDraft] = useState<string>("");
+  const [unitCostDraft, setUnitCostDraft] = useState<string>("");
+
+  const currency = preferences.display_currency;
+  const sym = currency === "BDT" ? "৳" : "$";
+  const formatMoney = (bdt: number) => {
+    const val = convertBdt(bdt, currency, activeRate);
+    const abs = Math.abs(val).toLocaleString("en-US", {
+      minimumFractionDigits: currency === "USD" ? 2 : 0,
+      maximumFractionDigits: currency === "USD" ? 2 : 0,
+    });
+    return `${val < 0 ? "-" : ""}${sym}${abs}`;
+  };
+
+  const totals = useMemo(
+    () =>
+      calculatePnl({
+        from,
+        to,
+        orders,
+        costs,
+        adSpend,
+        purchases,
+        withdrawals,
+        sourceMode,
+        usdToBdtByDay,
+        adCostExtraPct: preferences.ad_cost_extra_pct,
+        productCostPerUnit: preferences.product_cost_per_unit,
+      }),
+    [from, to, orders, costs, adSpend, purchases, withdrawals, sourceMode, usdToBdtByDay, preferences.ad_cost_extra_pct, preferences.product_cost_per_unit],
+  );
+
+  const prevTotals = useMemo(
+    () =>
+      calculatePnl({
+        from: prevFrom,
+        to: prevTo,
+        orders: prevOrders,
+        costs,
+        adSpend: prevAdSpend,
+        purchases,
+        withdrawals,
+        sourceMode,
+        usdToBdtByDay,
+        adCostExtraPct: preferences.ad_cost_extra_pct,
+        productCostPerUnit: preferences.product_cost_per_unit,
+      }),
+    [prevFrom, prevTo, prevOrders, costs, prevAdSpend, purchases, withdrawals, sourceMode, usdToBdtByDay, preferences.ad_cost_extra_pct, preferences.product_cost_per_unit],
+  );
+
+  const campaignRows = useMemo(
+    () =>
+      calculateCampaignPnl({
+        orders,
+        adSpend,
+        usdToBdtByDay,
+        adCostExtraPct: preferences.ad_cost_extra_pct,
+        productCostPerUnit: preferences.product_cost_per_unit,
+      }),
+    [orders, adSpend, usdToBdtByDay, preferences.ad_cost_extra_pct, preferences.product_cost_per_unit],
+  );
+
+  const health = useMemo(
+    () => generatePnlInsights(totals, prevTotals, formatMoney, lang),
+    [totals, prevTotals, currency, activeRate, lang],
+  );
+
+  const returnedOrders = useMemo(
+    () => orders.filter((o) => o.status.toLowerCase() === "returned"),
+    [orders],
+  );
+
+  const existingCategories = useMemo(
+    () => [...new Set(costs.map((c) => c.category))],
+    [costs],
+  );
+
+  const applyPreset = (id: PresetId) => {
+    setPreset(id);
     const now = new Date();
-    if (next === "today") { setFrom(startOfDay(now)); setTo(endOfDay(now)); }
-    if (next === "7d") { setFrom(startOfDay(subDays(now, 6))); setTo(endOfDay(now)); }
-    if (next === "30d") { setFrom(startOfDay(subDays(now, 29))); setTo(endOfDay(now)); }
-    if (next === "month") { setFrom(startOfMonth(now)); setTo(endOfDay(now)); }
-    if (next === "last-month") {
-      const last = subMonths(now, 1);
-      setFrom(startOfMonth(last));
-      setTo(endOfDay(endOfMonth(last)));
+    if (id === "today") setRange(startOfDay(now), endOfDay(now));
+    else if (id === "7d") setRange(startOfDay(subDays(now, 6)), endOfDay(now));
+    else if (id === "30d") setRange(startOfDay(subDays(now, 29)), endOfDay(now));
+    else if (id === "this_month") setRange(startOfMonth(now), endOfDay(now));
+    else if (id === "last_month") {
+      const prev = subMonths(now, 1);
+      setRange(startOfMonth(prev), endOfMonth(prev));
     }
   };
 
-  const changeCurrency = (next: "BDT" | "USD") => {
-    setCurrency(next);
-    window.localStorage.setItem("adliq_pnl_currency", next);
+  const handleSyncNow = async () => {
+    const res = await syncCouriers();
+    if (res.error) {
+      toast.error(lang === "bn" ? "কুরিয়ার সিঙ্ক ব্যর্থ হয়েছে" : "Courier sync failed");
+      return;
+    }
+    const list = Array.isArray(res.data?.results) ? res.data.results : [];
+    const totalSynced = list.reduce((sum: number, item: { synced?: number }) => sum + (item.synced ?? 0), 0);
+    toast.success(
+      lang === "bn" ? `${totalSynced}টি অর্ডার সিঙ্ক হয়েছে` : `Synced ${totalSynced} orders`,
+    );
   };
 
-  const saveSettings = async () => {
-    const rate = Number(rateInput);
-    const extra = Number(feeInput);
-    if (rateInput && (!Number.isFinite(rate) || rate <= 0)) return toast.error("Enter a valid exchange rate");
-    if (!Number.isFinite(extra) || extra < 0 || extra > 100) return toast.error("Ad cost extra must be between 0 and 100%");
-    const monthKey = format(from, "yyyy-MM");
-    const monthly = { ...pnl.preferences.monthly_rate_overrides };
-    if (rateInput) monthly[monthKey] = rate;
-    else delete monthly[monthKey];
-    setSavingSettings(true);
-    const result = await pnl.savePreferences({ monthly_rate_overrides: monthly, ad_cost_extra_pct: extra });
-    setSavingSettings(false);
-    if (result.error) return toast.error("Settings could not be saved");
-    toast.success("Profit & Loss settings saved");
-    setSettingsOpen(false);
-    await pnl.reload();
+  const handleSaveRate = async () => {
+    const val = Number(rateDraft);
+    if (!Number.isFinite(val) || val <= 0) return toast.error("Enter a valid rate");
+    const monthKey = format(to, "yyyy-MM");
+    await Promise.all([
+      overrideExchangeRate(val),
+      savePreferences({
+        monthly_rate_overrides: {
+          ...preferences.monthly_rate_overrides,
+          [monthKey]: val,
+        },
+      }),
+    ]);
+    setRateDraft("");
+    toast.success(`1 USD = ৳${val} saved for ${monthKey}`);
   };
 
-  const exportCsv = () => {
-    const rows = [
-      ["Date", "Orders", "Delivered", "Returned", "Cancelled", "Revenue (BDT)", "Ad spend (BDT)", "Total cost (BDT)", "Net profit (BDT)"],
-      ...current.days.map((day) => [day.date, day.orders, day.delivered, day.returned, day.cancelled, day.revenue, day.adSpend, day.totalCost, day.netProfit]),
-    ];
-    const csv = rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `adliq-profit-loss-${format(from, "yyyy-MM-dd")}-${format(to, "yyyy-MM-dd")}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleSaveExtraPct = async () => {
+    const val = Number(extraPctDraft);
+    if (!Number.isFinite(val) || val < 0) return toast.error("Enter a valid percentage");
+    await savePreferences({ ad_cost_extra_pct: val });
+    setExtraPctDraft("");
+    toast.success(`Ad cost extra ${val}% saved`);
   };
 
-  const exportPdf = () => {
-    const document = new jsPDF();
-    document.setFontSize(16);
-    document.text("AdliQ — Profit & Loss", 14, 18);
-    document.setFontSize(10);
-    document.text(`${format(from, "MMM d, yyyy")} – ${format(to, "MMM d, yyyy")}`, 14, 25);
-    autoTable(document, {
-      startY: 32,
-      head: [["Date", "Orders", "Delivered", "Revenue (BDT)", "Total cost (BDT)", "Net profit (BDT)"]],
-      body: current.days.map((day) => [day.date, day.orders, day.delivered, day.revenue.toFixed(2), day.totalCost.toFixed(2), day.netProfit.toFixed(2)]),
-    });
-    document.save(`adliq-profit-loss-${format(from, "yyyy-MM-dd")}.pdf`);
+  const handleSaveUnitCost = async () => {
+    const val = Number(unitCostDraft);
+    if (!Number.isFinite(val) || val < 0) return toast.error("Enter a valid unit cost");
+    await savePreferences({ product_cost_per_unit: val });
+    setUnitCostDraft("");
+    toast.success(`Product cost per unit ৳${val} saved`);
   };
 
-  const changeLabel = (now: number, before: number) => {
-    const delta = periodChange(now, before);
-    if (delta === null) return isBn ? "আগের সময়ে ডেটা নেই" : "No previous data";
-    const Icon = delta >= 0 ? ArrowUpRight : ArrowDownRight;
-    return <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5" />{Math.abs(delta).toFixed(1)}% {isBn ? "আগের সময়ের তুলনায়" : "vs previous"}</span>;
-  };
+  const fromStr = format(from, "yyyy-MM-dd");
+  const toStr = format(to, "yyyy-MM-dd");
 
-  const metrics = [
-    { label: isBn ? "মোট অর্ডার" : "Total orders", value: current.totalOrders, previous: previous.totalOrders, icon: CalendarDays, color: "border-l-chart-1" },
-    { label: isBn ? "ডেলিভার হয়েছে" : "Delivered", value: current.deliveredOrders, previous: previous.deliveredOrders, icon: Wallet, color: "border-l-chart-2" },
-    { label: isBn ? "ফেরত" : "Returned", value: current.returnedOrders, previous: previous.returnedOrders, icon: ArrowDownRight, color: "border-l-chart-4" },
-    { label: isBn ? "বাতিল" : "Cancelled", value: current.cancelledOrders, previous: previous.cancelledOrders, icon: AlertCircle, color: "border-l-chart-5" },
-    { label: isBn ? "আয়" : "Revenue", value: current.revenue, previous: previous.revenue, icon: ArrowUpRight, color: "border-l-chart-2", money: true },
-    { label: isBn ? "মোট বিনিয়োগ" : "Total invested", value: current.totalCost, previous: previous.totalCost, icon: Wallet, color: "border-l-chart-3", money: true },
-    { label: isBn ? "নিট লাভ / ক্ষতি" : "Net profit / loss", value: current.netProfit, previous: previous.netProfit, icon: current.netProfit >= 0 ? ArrowUpRight : ArrowDownRight, color: current.netProfit >= 0 ? "border-l-chart-2" : "border-l-destructive", money: true, strong: true },
-    { label: "ROI", value: current.roiPct, previous: previous.roiPct, icon: ArrowUpRight, color: "border-l-chart-1", percent: true },
+  const deliveredPct = totals.totalOrders > 0 ? (totals.deliveredOrders / totals.totalOrders) * 100 : 0;
+  const returnedPct = totals.totalOrders > 0 ? (totals.returnedOrders / totals.totalOrders) * 100 : 0;
+  const cancelledPct = totals.totalOrders > 0 ? (totals.cancelledOrders / totals.totalOrders) * 100 : 0;
+
+  const costCards = [
+    { label: lang === "bn" ? "বিজ্ঞাপন খরচ" : "Ad Spend", val: totals.adSpend, icon: Megaphone, color: "border-violet-500/30 text-violet-400" },
+    { label: lang === "bn" ? "প্রোডাক্ট" : "Product", val: totals.productCost, icon: Package, color: "border-sky-500/30 text-sky-400" },
+    { label: lang === "bn" ? "প্যাকেজিং" : "Packaging", val: totals.packagingCost, icon: ShoppingBag, color: "border-cyan-500/30 text-cyan-400" },
+    { label: lang === "bn" ? "ডেলিভারি" : "Delivery", val: totals.deliveryCost, icon: Truck, color: "border-emerald-500/30 text-emerald-400" },
+    { label: lang === "bn" ? "রিটার্ন চার্জ" : "Return Charges", val: totals.returnCost, icon: RotateCcw, color: "border-amber-500/30 text-amber-400" },
+    { label: lang === "bn" ? "অফিস" : "Office", val: totals.officeCost, icon: Building2, color: "border-indigo-500/30 text-indigo-400" },
+    { label: lang === "bn" ? "কর্মচারী" : "Employee", val: totals.employeeCost, icon: Users, color: "border-teal-500/30 text-teal-400" },
+    { label: lang === "bn" ? "ড্যামেজ" : "Damage", val: totals.damageCost, icon: ShieldAlert, color: "border-rose-500/30 text-rose-400" },
+    { label: lang === "bn" ? "অন্যান্য" : "Other", val: totals.otherCost + totals.codFeeCost, icon: Coins, color: "border-slate-500/30 text-slate-400" },
   ];
-
-  const health = current.netProfit > 0 ? (isBn ? "লাভ হচ্ছে" : "Profitable") : current.netProfit === 0 ? (isBn ? "ব্রেক-ইভেন" : "Break-even") : (isBn ? "ক্ষতি হচ্ছে" : "Loss");
-  const returnCost = current.costsByCategory.find((item) => item.category === "Return charges")?.value ?? 0;
-  const costCardNames = ["Ad spend", "Product cost", "Packaging", "Delivery", "Return charges", "COD fees", "Office rent", "Employee salary", "Damage charge", "Software/tools", "Other"];
-  const costLookup = new Map(current.costsByCategory.map((row) => [row.category.toLowerCase(), row.value]));
-  const costChart = current.costsByCategory.filter((row) => row.value > 0);
-  const statusChart = [
-    { name: isBn ? "ডেলিভারি" : "Delivered", value: current.deliveredOrders },
-    { name: isBn ? "ফেরত" : "Returned", value: current.returnedOrders },
-    { name: isBn ? "বাতিল" : "Cancelled", value: current.cancelledOrders },
-  ].filter((row) => row.value > 0);
-  const lastSync = connections.map((row) => row.last_synced_at).filter((value): value is string => Boolean(value)).sort().at(-1);
-
-  if (pnl.loading) return <div className="space-y-5"><Skeleton className="h-24" /><Skeleton className="h-44" /><Skeleton className="h-72" /></div>;
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary"><Wallet className="h-5 w-5" /></div>
-            <div>
-              <h1 className="text-2xl font-bold">{isBn ? "লাভ-ক্ষতি" : "Profit & Loss"}</h1>
-              <p className="text-sm text-muted-foreground">{isBn ? "কুরিয়ার, বিজ্ঞাপন ও ব্যবসার খরচ এক রিপোর্টে" : "Courier revenue, ad spend and operating costs in one report"}</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight">
+              {lang === "bn" ? "লাভ ও ক্ষতি (Profit & Loss)" : "Profit & Loss"}
+            </h1>
+            <Badge variant="outline" className="border-violet-500/40 bg-violet-500/10 text-violet-400">
+              {lastSyncedAt
+                ? `${lang === "bn" ? "সর্বশেষ সিঙ্ক:" : "Last synced:"} ${formatDistanceToNow(new Date(lastSyncedAt), { addSuffix: true })}`
+                : lang === "bn"
+                  ? "এখনো সিঙ্ক হয়নি"
+                  : "Not synced yet"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {lang === "bn"
+              ? "কুরিয়ার ডেলিভারি, বিজ্ঞাপন খরচ ও ব্যবসার সব খরচের বাস্তব হিসাব"
+              : "Real business profit from courier deliveries, ad spend, and operating costs"}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Currency toggle [BDT] [USD] */}
+          <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5">
+            {(["BDT", "USD"] as const).map((curr) => (
+              <button
+                key={curr}
+                type="button"
+                onClick={() => void savePreferences({ display_currency: curr })}
+                className={cn(
+                  "rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  currency === curr
+                    ? "bg-violet-600 text-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {curr === "BDT" ? "৳ BDT" : "$ USD"}
+              </button>
+            ))}
+          </div>
+
+          <Button variant="outline" size="sm" onClick={() => setCourierModalOpen(true)}>
+            <Settings className="mr-1.5 h-3.5 w-3.5" />
+            {lang === "bn" ? "কুরিয়ার সেটিংস" : "Courier Settings"}
+          </Button>
+
+          <Button variant="outline" size="sm" onClick={() => void handleSyncNow()} disabled={syncing}>
+            <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", syncing && "animate-spin")} />
+            {lang === "bn" ? "সিঙ্ক করুন" : "Sync Now"}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setAddPurchaseOpen(true)}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {lang === "bn" ? "মাল কেনা" : "Add Purchase"}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setAddWithdrawOpen(true)}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {lang === "bn" ? "ম্যানুয়াল COD" : "Manual COD"}
+          </Button>
+
+          <Button
+            size="sm"
+            className="bg-violet-600 text-white hover:bg-violet-700"
+            onClick={() => setAddCostOpen(true)}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {lang === "bn" ? "খরচ যোগ করুন" : "Add Cost"}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportPnlCsv(totals, currency, activeRate, fromStr, toStr)}
+          >
+            <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
+            CSV
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportPnlPdf(totals, currency, activeRate, fromStr, toStr)}
+          >
+            <Download className="mr-1.5 h-3.5 w-3.5" />
+            PDF
+          </Button>
+        </div>
+      </div>
+
+      {/* Date Filter + Exchange Rate & Cost Settings Bar */}
+      <Card className="border-violet-500/20 bg-card/70 p-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "today", label: lang === "bn" ? "আজ" : "Today" },
+                { id: "7d", label: "7d" },
+                { id: "30d", label: "30d" },
+                { id: "this_month", label: lang === "bn" ? "এই মাস" : "This month" },
+                { id: "last_month", label: lang === "bn" ? "গত মাস" : "Last month" },
+              ] as { id: PresetId; label: string }[]
+            ).map((item) => (
+              <Button
+                key={item.id}
+                size="sm"
+                variant={preset === item.id ? "default" : "outline"}
+                className={preset === item.id ? "bg-violet-600 text-white hover:bg-violet-700" : ""}
+                onClick={() => applyPreset(item.id)}
+              >
+                {item.label}
+              </Button>
+            ))}
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant={preset === "custom" ? "default" : "outline"} className="gap-1.5">
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  {format(from, "MMM d")} – {format(to, "MMM d")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="range"
+                  selected={{ from, to }}
+                  onSelect={(range: DateRange | undefined) => {
+                    if (range?.from) {
+                      setPreset("custom");
+                      setRange(range.from, range.to || range.from);
+                    }
+                  }}
+                  numberOfMonths={2}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground">1 USD = ৳</Label>
+              <Input
+                type="number"
+                placeholder={String(activeRate)}
+                value={rateDraft}
+                onChange={(e) => setRateDraft(e.target.value)}
+                className="h-8 w-20 text-xs"
+              />
+              <Button size="sm" variant="secondary" className="h-8" onClick={() => void handleSaveRate()}>
+                Set
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground">Ad VAT/Fee %</Label>
+              <Input
+                type="number"
+                placeholder={String(preferences.ad_cost_extra_pct)}
+                value={extraPctDraft}
+                onChange={(e) => setExtraPctDraft(e.target.value)}
+                className="h-8 w-16 text-xs"
+              />
+              <Button size="sm" variant="secondary" className="h-8" onClick={() => void handleSaveExtraPct()}>
+                Set
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground">Unit Cost ৳</Label>
+              <Input
+                type="number"
+                placeholder={String(preferences.product_cost_per_unit)}
+                value={unitCostDraft}
+                onChange={(e) => setUnitCostDraft(e.target.value)}
+                className="h-8 w-20 text-xs"
+              />
+              <Button size="sm" variant="secondary" className="h-8" onClick={() => void handleSaveUnitCost()}>
+                Set
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground">
+                {lang === "bn" ? "ডেটা সোর্স" : "Source"}
+              </Label>
+              <Select value={sourceMode} onValueChange={(v) => setSourceMode(v as OrderSourceMode)}>
+                <SelectTrigger className="h-8 w-44 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">
+                    {lang === "bn" ? "অটো (ডাবল ছাড়া)" : "Auto (No Double-Count)"}
+                  </SelectItem>
+                  <SelectItem value="courier">
+                    {lang === "bn" ? "শুধু কুরিয়ার" : "Courier Only"}
+                  </SelectItem>
+                  <SelectItem value="manual">
+                    {lang === "bn" ? "শুধু ম্যানুয়াল" : "Manual Only"}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-border p-1" aria-label={isBn ? "প্রদর্শন মুদ্রা" : "Display currency"}>
-            {(["BDT", "USD"] as const).map((value) => (
-              <Button key={value} variant={currency === value ? "default" : "ghost"} size="sm" onClick={() => changeCurrency(value)}>{value === "BDT" ? "৳ BDT" : "$ USD"}</Button>
-            ))}
-          </div>
-          <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings2 className="mr-2 h-4 w-4" />{isBn ? "রেট ও ফি" : "Rates & fees"}</Button>
-          <Button onClick={() => setAddCostOpen(true)}><Plus className="mr-2 h-4 w-4" />{isBn ? "খরচ যোগ" : "Add cost"}</Button>
-        </div>
-      </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
-        <div className="flex flex-wrap gap-1" role="group" aria-label={isBn ? "তারিখের পরিসর" : "Date range"}>
-          {presetOptions.map((option) => (
-            <Button key={option.id} size="sm" variant={preset === option.id ? "secondary" : "ghost"} onClick={() => setRange(option.id)}>{isBn ? option.bn : option.en}</Button>
-          ))}
-        </div>
-        {preset === "custom" && (
-          <div className="flex items-center gap-2">
-            <Input aria-label="Start date" type="date" className="w-36" value={format(from, "yyyy-MM-dd")} onChange={(event) => { setPreset("custom"); setFrom(startOfDay(new Date(`${event.target.value}T00:00:00`))); }} />
-            <span className="text-muted-foreground">–</span>
-            <Input aria-label="End date" type="date" className="w-36" value={format(to, "yyyy-MM-dd")} onChange={(event) => { setPreset("custom"); setTo(endOfDay(new Date(`${event.target.value}T00:00:00`))); }} />
-          </div>
-        )}
-        <div className="text-sm text-muted-foreground">{format(from, "MMM d, yyyy")} – {format(to, "MMM d, yyyy")}</div>
-      </div>
-
-      {pnl.error && <div className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>{pnl.error}</span><Button variant="outline" size="sm" onClick={() => void pnl.reload()}>{isBn ? "আবার চেষ্টা" : "Retry"}</Button></div>}
-
-      <Card className="rounded-md border-l-4 border-l-primary p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase text-muted-foreground">{isBn ? "ব্যবসার অবস্থা" : "Business health"}</p>
-            <div className="mt-1 flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-primary" /><h2 className="text-lg font-semibold">{health}</h2></div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={exportCsv}><FileSpreadsheet className="mr-2 h-4 w-4" />CSV</Button>
-            <Button variant="outline" size="sm" onClick={exportPdf}><Download className="mr-2 h-4 w-4" />PDF</Button>
-            <Button variant="outline" size="sm" asChild><a href="/admin/settings">{isBn ? "কুরিয়ার সেটিংস" : "Courier settings"}</a></Button>
-          </div>
-        </div>
-        <div className="mt-3 grid gap-2 text-sm text-muted-foreground md:grid-cols-3">
-          <p>{current.returnRatePct > 20 ? (isBn ? `সতর্কতা: রিটার্ন রেট ${current.returnRatePct.toFixed(1)}%; রিটার্ন চার্জ ${showMoney(returnCost)}।` : `Return rate is ${current.returnRatePct.toFixed(1)}%, with ${showMoney(returnCost)} in return charges.`) : (isBn ? `রিটার্ন রেট ${current.returnRatePct.toFixed(1)}%` : `Return rate is ${current.returnRatePct.toFixed(1)}%`)}</p>
-          <p>{current.revenue > 0 ? (isBn ? `বিজ্ঞাপন খরচ আয়ের ${(current.adSpend / current.revenue * 100).toFixed(1)}%।` : `Ad cost is ${(current.adSpend / current.revenue * 100).toFixed(1)}% of revenue.`) : (isBn ? "বিজ্ঞাপন খরচের অনুপাত দেখাতে বিক্রির তথ্য দরকার।" : "Revenue is needed to compare ad cost share.")}</p>
-          <p>{previous.revenue > 0 ? (isBn ? `আগের সময়ের তুলনায় লাভের মার্জিন ${Math.abs(current.marginPct - previous.marginPct).toFixed(1)} পয়েন্ট ${current.marginPct >= previous.marginPct ? "বেড়েছে" : "কমেছে"}।` : `Profit margin ${Math.abs(current.marginPct - previous.marginPct).toFixed(1)} points ${current.marginPct >= previous.marginPct ? "higher" : "lower"} than the previous period.`) : (isBn ? "আগের সময়ে তুলনার জন্য ডেটা নেই।" : "No previous-period margin data yet.")}</p>
-        </div>
-        {lastSync ? <p className="mt-3 text-xs text-muted-foreground">{isBn ? "সর্বশেষ sync:" : "Last synced:"} {new Date(lastSync).toLocaleString(isBn ? "bn-BD" : "en-US")}</p> : <p className="mt-3 text-xs text-muted-foreground">{isBn ? "কুরিয়ার সংযুক্ত নয়" : "No courier sync yet"}</p>}
-        {current.missingRateDays.length > 0 && <p className="mt-2 text-xs text-destructive">{isBn ? `${current.missingRateDays.length} দিনের বিজ্ঞাপন খরচের জন্য exchange rate নেই।` : `Exchange rates are missing for ad spend on ${current.missingRateDays.length} day(s).`}</p>}
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {metrics.map((metric) => {
-          const value = metric.money ? showMoney(metric.value) : metric.percent ? `${metric.value.toFixed(1)}%` : metric.value.toLocaleString(isBn ? "bn-BD" : "en-US");
-          return (
-            <Card key={metric.label} className={`rounded-md border-l-4 p-4 ${metric.color}`}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">{metric.label}</p>
-                <metric.icon className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <p className={`mt-2 text-2xl font-semibold ${metric.strong ? (current.netProfit >= 0 ? "text-primary" : "text-destructive") : ""}`}>{value}</p>
-              <div className="mt-1">{changeLabel(metric.value, metric.previous)}</div>
-            </Card>
-          );
-        })}
-      </div>
-
-      <Card className="rounded-md p-4">
-        <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">{isBn ? "অর্ডার ফানেল" : "Order funnel"}</h2><span className="text-xs text-muted-foreground">{current.totalOrders.toLocaleString()} {isBn ? "মোট" : "total"}</span></div>
-        <div className="grid gap-2 sm:grid-cols-4">
-          {[
-            { label: isBn ? "সব অর্ডার" : "All orders", value: current.totalOrders, rate: 100 },
-            { label: isBn ? "ডেলিভারি" : "Delivered", value: current.deliveredOrders, rate: current.totalOrders ? current.deliveredOrders / current.totalOrders * 100 : 0 },
-            { label: isBn ? "ফেরত" : "Returned", value: current.returnedOrders, rate: current.totalOrders ? current.returnedOrders / current.totalOrders * 100 : 0 },
-            { label: isBn ? "বাতিল" : "Cancelled", value: current.cancelledOrders, rate: current.totalOrders ? current.cancelledOrders / current.totalOrders * 100 : 0 },
-          ].map((item) => <div key={item.label} className="border-l-2 border-primary/40 pl-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="text-xl font-semibold">{item.value.toLocaleString()}</p><p className="text-xs text-muted-foreground">{item.rate.toFixed(1)}%</p></div>)}
-        </div>
-      </Card>
-
-      <section aria-labelledby="cost-breakdown-heading">
-        <div className="mb-3 flex items-center justify-between"><h2 id="cost-breakdown-heading" className="font-semibold">{isBn ? "খরচের বিস্তারিত" : "Cost breakdown"}</h2><span className="text-sm text-muted-foreground">{showMoney(current.totalCost)}</span></div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
-          {costCardNames.map((name, index) => {
-            const value = costLookup.get(name.toLowerCase()) ?? 0;
-            return <Card key={name} className="rounded-md border-t-2 p-3" style={{ borderTopColor: CHART_COLORS[index % CHART_COLORS.length] }}><p className="text-xs text-muted-foreground">{name}</p><p className="mt-1 font-semibold">{showMoney(value)}</p></Card>;
-          })}
-        </div>
-      </section>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title={isBn ? "আয় বনাম খরচ বনাম নিট লাভ" : "Revenue vs total cost vs net profit"}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={current.days} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-              <YAxis tickFormatter={(value: number) => `${Math.round(chartValue(value) / 1000)}k`} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-              <Tooltip formatter={(value: number) => showMoney(value)} labelFormatter={(value) => String(value)} />
-              <Legend />
-              <Bar dataKey="revenue" name={isBn ? "আয়" : "Revenue"} fill={CHART_COLORS[1]} radius={[3, 3, 0, 0]} />
-              <Bar dataKey="totalCost" name={isBn ? "মোট খরচ" : "Total cost"} fill={CHART_COLORS[3]} radius={[3, 3, 0, 0]} />
-              <Line dataKey="netProfit" name={isBn ? "নিট লাভ" : "Net profit"} stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title={isBn ? "খরচের ভাগ" : "Cost breakdown mix"}>
-          {costChart.length === 0 ? <EmptyChart text={isBn ? "এখনো কোনো খরচ নেই" : "No costs recorded yet"} /> : (
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart><Pie data={costChart} dataKey="value" nameKey="category" innerRadius="55%" outerRadius="82%" paddingAngle={2}>
-                {costChart.map((entry, index) => <Cell key={entry.category} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
-              </Pie><Tooltip formatter={(value: number) => showMoney(value)} /><Legend /></PieChart>
-            </ResponsiveContainer>
-          )}
-        </ChartCard>
-        <ChartCard title={isBn ? "অর্ডার স্ট্যাটাস" : "Order status"}>
-          {statusChart.length === 0 ? <EmptyChart text={isBn ? "এখনো কুরিয়ার অর্ডার নেই" : "No courier orders yet"} /> : (
-            <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusChart} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="82%" paddingAngle={3}>
-              {statusChart.map((entry, index) => <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
-            </Pie><Tooltip /><Legend /></PieChart></ResponsiveContainer>
-          )}
-        </ChartCard>
-        <ChartCard title={isBn ? "লাভের প্রবণতা" : "Profit trend"}>
-          <ResponsiveContainer width="100%" height="100%"><LineChart data={current.days} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" /><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-            <YAxis tickFormatter={(value: number) => `${Math.round(chartValue(value) / 1000)}k`} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} /><Tooltip formatter={(value: number) => showMoney(value)} /><ReferenceLine y={0} stroke="hsl(var(--border))" />
-            <Line dataKey="netProfit" name={isBn ? "নিট লাভ" : "Net profit"} stroke={CHART_COLORS[2]} strokeWidth={2} dot={false} />
-          </LineChart></ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title={isBn ? "বিজ্ঞাপন খরচ বনাম আয়" : "Ad spend vs revenue"}>
-          <ResponsiveContainer width="100%" height="100%"><ComposedChart data={current.days} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" /><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-            <YAxis tickFormatter={(value: number) => `${Math.round(chartValue(value) / 1000)}k`} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} /><Tooltip formatter={(value: number) => showMoney(value)} /><Legend />
-            <Bar dataKey="adSpend" name={isBn ? "বিজ্ঞাপন" : "Ad spend"} fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} /><Line dataKey="revenue" name={isBn ? "আয়" : "Revenue"} stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
-          </ComposedChart></ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title={isBn ? "রিটার্ন রেট ট্রেন্ড" : "Return-rate trend"}>
-          <ResponsiveContainer width="100%" height="100%"><LineChart data={current.days.map((day) => ({ date: day.date, rate: day.orders > 0 ? day.returned / day.orders * 100 : 0 }))} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" /><XAxis dataKey="date" tickFormatter={(value: string) => value.slice(5)} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-            <YAxis unit="%" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} /><Tooltip formatter={(value: number) => `${value.toFixed(1)}%`} /><ReferenceLine y={20} stroke="hsl(var(--destructive))" strokeDasharray="4 4" />
-            <Line dataKey="rate" name={isBn ? "রিটার্ন রেট" : "Return rate"} stroke={CHART_COLORS[3]} strokeWidth={2} dot={false} />
-          </LineChart></ResponsiveContainer>
-        </ChartCard>
-      </div>
-
-      <Card className="overflow-hidden rounded-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4"><div><h2 className="font-semibold">{isBn ? "দিনভিত্তিক রিপোর্ট" : "Daily report"}</h2><p className="text-xs text-muted-foreground">{isBn ? "নির্বাচিত সময়ের অর্ডার, আয়, খরচ ও লাভ" : "Orders, revenue, costs and profit for the selected period"}</p></div><div className="flex gap-2"><Button variant="outline" size="sm" onClick={exportCsv}><FileSpreadsheet className="mr-2 h-4 w-4" />CSV</Button><Button variant="outline" size="sm" onClick={exportPdf}><Download className="mr-2 h-4 w-4" />PDF</Button></div></div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr>{["Date", "Orders", "Delivered", "Revenue", "Ad spend", "Costs", "Net profit"].map((heading) => <th key={heading} className="px-4 py-3 font-medium">{heading}</th>)}</tr></thead>
-            <tbody className="divide-y divide-border">
-              {[...current.days].reverse().map((day) => <tr key={day.date} className="hover:bg-muted/30"><td className="px-4 py-3">{format(new Date(`${day.date}T00:00:00`), "MMM d, yyyy")}</td><td className="px-4 py-3">{day.orders}</td><td className="px-4 py-3">{day.delivered}</td><td className="px-4 py-3">{showMoney(day.revenue)}</td><td className="px-4 py-3">{showMoney(day.adSpend)}</td><td className="px-4 py-3">{showMoney(day.totalCost)}</td><td className={`px-4 py-3 font-medium ${day.netProfit >= 0 ? "text-primary" : "text-destructive"}`}>{showMoney(day.netProfit)}</td></tr>)}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      {current.totalOrders === 0 && current.adSpend === 0 && current.totalCost === 0 && (
-        <div className="rounded-md border border-dashed border-border p-5 text-sm text-muted-foreground">{isBn ? "এই সময়ে রিপোর্টের কোনো ডেটা নেই। কুরিয়ার সেটিংসে সংযোগ দিন অথবা ব্যবসার খরচ যোগ করুন।" : "There is no report data for this period. Connect a courier or add a business cost."}</div>
+      {error && (
+        <Card className="border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          {error}
+        </Card>
       )}
 
-      <AddBusinessCostDialog open={addCostOpen} onOpenChange={setAddCostOpen} workspaceId={pnl.workspaceId} ratesByDate={pnl.usdToBdtByDay} onCreated={() => void pnl.reload()} />
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>{isBn ? "মুদ্রা ও বিজ্ঞাপন ফি" : "Currency and ad fees"}</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2"><Label htmlFor="monthly-rate">{isBn ? `${format(from, "MMMM yyyy")} মাসের 1 USD = BDT` : `1 USD = BDT for ${format(from, "MMMM yyyy")}`}</Label><Input id="monthly-rate" type="number" min="0" step="0.01" value={rateInput} onChange={(event) => setRateInput(event.target.value)} placeholder={displayRate > 0 ? String(displayRate) : ""} /><p className="text-xs text-muted-foreground">{isBn ? "খালি রাখলে daily rate ব্যবহার হবে।" : "Leave empty to use the cached daily rate."}</p></div>
-            <div className="space-y-2"><Label htmlFor="ad-extra">{isBn ? "বিজ্ঞাপন খরচ অতিরিক্ত (%)" : "Ad cost extra (%)"}</Label><Input id="ad-extra" type="number" min="0" max="100" step="0.1" value={feeInput} onChange={(event) => setFeeInput(event.target.value)} /><p className="text-xs text-muted-foreground">{isBn ? "কার্ড ফি ও VAT যোগ করতে ব্যবহার করুন।" : "Use this for card fees or VAT added to ad spend."}</p></div>
+      {/* Investment & Stock Summary (Excel-style: Purchases + Ad Spend - Sold COGS = Remaining Investment) */}
+      <Card className="border-violet-500/20 bg-card/70 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">
+            {lang === "bn" ? "ইনভেস্টমেন্ট ও স্টক হিসাব (মাল কেনা + বিজ্ঞাপন)" : "Investment & Stock Summary (Purchases + Ads)"}
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            {lang === "bn"
+              ? "অবিক্রীত স্টক লোকসান ধরা হয় না — আলাদা বাকি ইনভেস্টমেন্ট হিসেবে দেখায়"
+              : "Unsold stock is tracked separately as remaining investment, not counted as loss"}
+          </span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="rounded-md border border-border/60 bg-background/40 p-3">
+            <div className="text-xs text-muted-foreground">{lang === "bn" ? "মাল কেনা (Purchases)" : "Stock Purchases"}</div>
+            <div className="mt-1 text-lg font-bold">{formatMoney(totals.totalPurchases)}</div>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setSettingsOpen(false)}>{isBn ? "বাতিল" : "Cancel"}</Button><Button onClick={saveSettings} disabled={savingSettings}>{savingSettings ? (isBn ? "সংরক্ষণ হচ্ছে…" : "Saving…") : (isBn ? "সংরক্ষণ" : "Save")}</Button></DialogFooter>
+          <div className="rounded-md border border-border/60 bg-background/40 p-3">
+            <div className="text-xs text-muted-foreground">{lang === "bn" ? "বিজ্ঞাপন খরচ (Ad Spend)" : "Ad Spend"}</div>
+            <div className="mt-1 text-lg font-bold">{formatMoney(totals.adSpend)}</div>
+          </div>
+          <div className="rounded-md border border-violet-500/30 bg-violet-500/10 p-3">
+            <div className="text-xs text-violet-400">{lang === "bn" ? "মোট ইনভেস্টমেন্ট" : "Total Investment"}</div>
+            <div className="mt-1 text-lg font-bold">{formatMoney(totals.totalInvestment)}</div>
+          </div>
+          <div className="rounded-md border border-border/60 bg-background/40 p-3">
+            <div className="text-xs text-muted-foreground">{lang === "bn" ? "বিক্রিত পণ্যের কেনা দাম" : "Sold Product COGS"}</div>
+            <div className="mt-1 text-lg font-bold">{formatMoney(totals.soldBuyingPrice)}</div>
+          </div>
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
+            <div className="text-xs text-amber-400">{lang === "bn" ? "অবশিষ্ট ইনভেস্টমেন্ট / স্টক" : "Remaining Investment"}</div>
+            <div className="mt-1 text-lg font-bold">{formatMoney(totals.remainingInvestment)}</div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Business Health Summary Card */}
+      <Card
+        className={cn(
+          "border p-5",
+          isDark
+            ? "border-violet-500/30 bg-gradient-to-r from-[#1a1535] via-[#131026] to-[#1a1535]"
+            : "border-violet-200 bg-gradient-to-r from-violet-50 via-white to-violet-50",
+        )}
+      >
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="h-5 w-5 text-violet-500" />
+              <h2 className="text-base font-semibold">
+                {lang === "bn" ? "ব্যবসার স্বাস্থ্য সারসংক্ষেপ" : "Business Health Summary"}
+              </h2>
+              <Badge
+                className={cn(
+                  health.status === "profitable"
+                    ? "bg-emerald-600 text-white"
+                    : health.status === "break_even"
+                      ? "bg-amber-500 text-black"
+                      : "bg-rose-600 text-white",
+                )}
+              >
+                {health.status === "profitable"
+                  ? lang === "bn" ? "লাভজনক" : "Profitable"
+                  : health.status === "break_even"
+                    ? lang === "bn" ? "ব্রেক-ইভেন" : "Break-even"
+                    : lang === "bn" ? "লোকসান" : "Loss"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {lang === "bn"
+                ? `প্রফিট মার্জিন ${totals.marginPct.toFixed(1)}% · অর্ডার প্রতি খরচ ${formatMoney(totals.costPerOrder)} · ব্রেক-ইভেন আয় ${formatMoney(totals.breakEvenRevenue)}`
+                : `Profit Margin ${totals.marginPct.toFixed(1)}% · Cost/Order ${formatMoney(totals.costPerOrder)} · Break-even ${formatMoney(totals.breakEvenRevenue)}`}
+            </p>
+          </div>
+          <ul className="space-y-1.5 text-xs md:max-w-xl">
+            {health.insights.map((insight) => (
+              <li key={insight} className="flex items-start gap-2">
+                <Activity className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-400" />
+                <span>{insight}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Card>
+
+      {/* Top 8 KPI Cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
+          label={lang === "bn" ? "মোট অর্ডার" : "Total Orders"}
+          value={totals.totalOrders.toLocaleString("en-US")}
+          delta={periodChange(totals.totalOrders, prevTotals.totalOrders)}
+          icon={ShoppingBag}
+          accent="purple"
+          isDark={isDark}
+        />
+        <KpiCard
+          label={lang === "bn" ? "কনফার্মড / ডেলিভারড" : "Confirmed / Delivered"}
+          value={totals.deliveredOrders.toLocaleString("en-US")}
+          sub={`${deliveredPct.toFixed(1)}%`}
+          delta={periodChange(totals.deliveredOrders, prevTotals.deliveredOrders)}
+          icon={CheckCircle2}
+          accent="green"
+          isDark={isDark}
+        />
+        <KpiCard
+          label={lang === "bn" ? "রিটার্নড" : "Returned"}
+          value={totals.returnedOrders.toLocaleString("en-US")}
+          sub={`${returnedPct.toFixed(1)}%`}
+          delta={periodChange(totals.returnedOrders, prevTotals.returnedOrders)}
+          icon={RotateCcw}
+          accent="amber"
+          isDark={isDark}
+        />
+        <KpiCard
+          label={lang === "bn" ? "বাতিল" : "Cancelled"}
+          value={totals.cancelledOrders.toLocaleString("en-US")}
+          sub={`${cancelledPct.toFixed(1)}%`}
+          delta={periodChange(totals.cancelledOrders, prevTotals.cancelledOrders)}
+          icon={XCircle}
+          accent="red"
+          isDark={isDark}
+        />
+        <KpiCard
+          label={lang === "bn" ? "মোট আয় (ডেলিভারড)" : "Revenue (Delivered COD)"}
+          value={formatMoney(totals.revenue)}
+          delta={periodChange(totals.revenue, prevTotals.revenue)}
+          icon={Wallet}
+          accent="blue"
+          isDark={isDark}
+        />
+        <KpiCard
+          label={lang === "bn" ? "মোট বিনিয়োগ / খরচ" : "Total Invested"}
+          value={formatMoney(totals.totalCost)}
+          sub={`${lang === "bn" ? "অর্ডার প্রতি" : "Cost/order"} ${formatMoney(totals.costPerOrder)}`}
+          delta={periodChange(totals.totalCost, prevTotals.totalCost)}
+          icon={Flame}
+          accent="cyan"
+          isDark={isDark}
+        />
+        <KpiCard
+          label={lang === "bn" ? "নিট লাভ / ক্ষতি" : "Net Profit / Loss"}
+          value={formatMoney(totals.netProfit)}
+          sub={`${lang === "bn" ? "মার্জিন" : "Margin"} ${totals.marginPct.toFixed(1)}%`}
+          delta={periodChange(totals.netProfit, prevTotals.netProfit)}
+          icon={totals.netProfit >= 0 ? TrendingUp : TrendingDown}
+          accent={totals.netProfit >= 0 ? "green" : "red"}
+          isDark={isDark}
+        />
+        <KpiCard
+          label="ROI %"
+          value={`${totals.roiPct.toFixed(1)}%`}
+          sub={`ROAS ${totals.roas.toFixed(2)}x`}
+          delta={periodChange(totals.roiPct, prevTotals.roiPct)}
+          icon={Percent}
+          accent="teal"
+          isDark={isDark}
+        />
+      </div>
+
+      {/* Order Funnel Row */}
+      <Card className="border-violet-500/20 bg-card/70 p-4">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {lang === "bn" ? "অর্ডার ফানেল" : "Order Funnel"}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div className="rounded-md border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 font-semibold">
+            {lang === "bn" ? "মোট:" : "Total:"} {totals.totalOrders} (100%)
+          </div>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-semibold text-emerald-500">
+            {lang === "bn" ? "ডেলিভারড:" : "Delivered:"} {deliveredPct.toFixed(1)}%
+          </div>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 font-semibold text-amber-500">
+            {lang === "bn" ? "রিটার্নড:" : "Returned:"} {returnedPct.toFixed(1)}%
+          </div>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+          <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-semibold text-rose-500">
+            {lang === "bn" ? "বাতিল:" : "Cancelled:"} {cancelledPct.toFixed(1)}%
+          </div>
+        </div>
+      </Card>
+
+      {/* Cost Breakdown Cards */}
+      <div>
+        <h3 className="mb-2.5 text-sm font-semibold text-muted-foreground">
+          {lang === "bn" ? "খরচের বিস্তারিত" : "Cost Breakdown"}
+        </h3>
+        <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
+          {costCards.map((c) => (
+            <Card key={c.label} className={cn("border bg-card/70 p-3", c.color)}>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="truncate">{c.label}</span>
+                <c.icon className="h-3.5 w-3.5 shrink-0" />
+              </div>
+              <div className="mt-1.5 text-sm font-bold text-foreground">{formatMoney(c.val)}</div>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      {/* Tabbed Views (same URL, no new routes) */}
+      <Tabs defaultValue="charts" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="charts">
+            {lang === "bn" ? "ভিজ্যুয়াল রিপোর্ট" : "Visual Report"}
+          </TabsTrigger>
+          <TabsTrigger value="daily">
+            {lang === "bn" ? "তারিখ-ভিত্তিক টেবিল" : "Date-wise Table"}
+          </TabsTrigger>
+          <TabsTrigger value="campaigns">
+            {lang === "bn" ? "ক্যাম্পেইন ভিত্তিক লাভ" : "Per-Campaign Profit"}
+          </TabsTrigger>
+          <TabsTrigger value="costs">
+            {lang === "bn" ? "ম্যানুয়াল খরচ" : "Manual Costs"} ({costs.length})
+          </TabsTrigger>
+          <TabsTrigger value="purchases">
+            {lang === "bn" ? "মাল কেনা" : "Purchases"} ({purchases.length})
+          </TabsTrigger>
+          <TabsTrigger value="withdrawals">
+            {lang === "bn" ? "ম্যানুয়াল COD" : "Manual COD"} ({withdrawals.length})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="charts">
+          {loading ? (
+            <Card className="p-8 text-center text-sm text-muted-foreground">Loading charts…</Card>
+          ) : (
+            <PnlCharts totals={totals} currency={currency} rate={activeRate} lang={lang} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="daily">
+          <Card className="overflow-hidden border-violet-500/20">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{lang === "bn" ? "তারিখ" : "Date"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "অর্ডার" : "Orders"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "ডেলিভারড" : "Delivered"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "রিটার্নড" : "Returned"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "আয়" : "Revenue"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "বিজ্ঞাপন" : "Ad Spend"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "কুরিয়ার" : "Courier"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "অন্যান্য খরচ" : "Other Costs"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "মোট খরচ" : "Total Cost"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "নিট লাভ" : "Net Profit"}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {totals.days.map((d) => (
+                  <TableRow key={d.date}>
+                    <TableCell className="font-medium">{d.date}</TableCell>
+                    <TableCell className="text-right">{d.orders}</TableCell>
+                    <TableCell className="text-right text-emerald-500">{d.delivered}</TableCell>
+                    <TableCell className="text-right text-amber-500">{d.returned}</TableCell>
+                    <TableCell className="text-right font-medium">{formatMoney(d.revenue)}</TableCell>
+                    <TableCell className="text-right">{formatMoney(d.adSpend)}</TableCell>
+                    <TableCell className="text-right">{formatMoney(d.delivery + d.returns + d.codFees)}</TableCell>
+                    <TableCell className="text-right">{formatMoney(d.manualCosts + d.autoProductCost)}</TableCell>
+                    <TableCell className="text-right">{formatMoney(d.totalCost)}</TableCell>
+                    <TableCell
+                      className={cn(
+                        "text-right font-semibold",
+                        d.netProfit >= 0 ? "text-emerald-500" : "text-rose-500",
+                      )}
+                    >
+                      {formatMoney(d.netProfit)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="campaigns">
+          <Card className="overflow-hidden border-violet-500/20">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{lang === "bn" ? "ক্যাম্পেইন" : "Campaign"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "অর্ডার" : "Orders"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "ডেলিভারড" : "Delivered"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "আয়" : "Revenue"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "বিজ্ঞাপন খরচ" : "Ad Spend"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "কুরিয়ার/পণ্য" : "Courier & Product"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "নিট লাভ" : "Net Profit"}</TableHead>
+                  <TableHead className="text-right">ROAS</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {campaignRows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
+                      {lang === "bn"
+                        ? "ক্যাম্পেইন তথ্য পাওয়া যায়নি (অর্ডারে cmp:<id> বা ad_metrics চেক করুন)"
+                        : "No campaign data yet. Tag courier orders with cmp:<campaign_id> to match orders to campaigns."}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  campaignRows.map((c) => (
+                    <TableRow key={c.campaignKey}>
+                      <TableCell className="font-medium">{c.campaignName}</TableCell>
+                      <TableCell className="text-right">{c.orders}</TableCell>
+                      <TableCell className="text-right">{c.delivered}</TableCell>
+                      <TableCell className="text-right">{formatMoney(c.revenue)}</TableCell>
+                      <TableCell className="text-right">{formatMoney(c.adSpend)}</TableCell>
+                      <TableCell className="text-right">{formatMoney(c.courierCost)}</TableCell>
+                      <TableCell className={cn("text-right font-semibold", c.netProfit >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                        {formatMoney(c.netProfit)}
+                      </TableCell>
+                      <TableCell className="text-right">{c.roas.toFixed(2)}x</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="costs">
+          <Card className="overflow-hidden border-violet-500/20">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{lang === "bn" ? "তারিখ" : "Date"}</TableHead>
+                  <TableHead>{lang === "bn" ? "ক্যাটাগরি" : "Category"}</TableHead>
+                  <TableHead>{lang === "bn" ? "নোট" : "Note"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "পরিমাণ" : "Amount"}</TableHead>
+                  <TableHead className="text-right" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {costs.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+                      {lang === "bn" ? "কোনো ম্যানুয়াল খরচ যোগ করা হয়নি" : "No manual costs recorded yet."}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  costs.map((cost) => (
+                    <TableRow key={cost.id}>
+                      <TableCell>{cost.cost_date}</TableCell>
+                      <TableCell className="font-medium">
+                        {cost.category}
+                        {cost.is_recurring && (
+                          <Badge variant="secondary" className="ml-2 text-[10px]">Monthly</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {cost.note || (cost.unit_cost ? `${cost.quantity} × ৳${cost.unit_cost}` : "—")}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {formatMoney(Number(cost.amount_bdt ?? 0))}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Delete cost"
+                          onClick={() => void deleteCost(cost.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="purchases">
+          <Card className="overflow-hidden border-violet-500/20">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{lang === "bn" ? "তারিখ" : "Date"}</TableHead>
+                  <TableHead>{lang === "bn" ? "পণ্য / বিবরণ" : "Description"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "পরিমাণ" : "Qty"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "টাকা" : "Amount"}</TableHead>
+                  <TableHead className="text-right" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {purchases.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+                      {lang === "bn" ? "কোনো মাল কেনার হিসাব নেই" : "No stock purchases recorded yet."}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  purchases.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell>{p.purchase_date}</TableCell>
+                      <TableCell className="font-medium">{p.description}</TableCell>
+                      <TableCell className="text-right">{p.quantity}</TableCell>
+                      <TableCell className="text-right font-semibold">{formatMoney(Number(p.amount_bdt ?? 0))}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" aria-label="Delete purchase" onClick={() => void deletePurchase(p.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="withdrawals">
+          <Card className="overflow-hidden border-violet-500/20">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{lang === "bn" ? "তারিখ" : "Date"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "ডেলিভারড" : "Delivered"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "পিস" : "Pieces"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "প্রতি পিস কেনা" : "Unit Cost"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "মোট কেনা" : "Total COGS"}</TableHead>
+                  <TableHead className="text-right">{lang === "bn" ? "COD পেয়েছি" : "COD Received"}</TableHead>
+                  <TableHead>{lang === "bn" ? "নোট" : "Note"}</TableHead>
+                  <TableHead className="text-right" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {withdrawals.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
+                      {lang === "bn" ? "কোনো ম্যানুয়াল COD এন্ট্রি নেই" : "No manual COD entries recorded yet."}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  withdrawals.map((w) => (
+                    <TableRow key={w.id}>
+                      <TableCell>{w.withdraw_date}</TableCell>
+                      <TableCell className="text-right">{w.delivered_orders}</TableCell>
+                      <TableCell className="text-right">{w.delivered_pieces}</TableCell>
+                      <TableCell className="text-right">{formatMoney(Number(w.buying_price_per_unit ?? 0))}</TableCell>
+                      <TableCell className="text-right">{formatMoney(Number(w.total_buying_price ?? 0))}</TableCell>
+                      <TableCell className="text-right font-semibold text-emerald-500">{formatMoney(Number(w.cod_received ?? 0))}</TableCell>
+                      <TableCell className="text-muted-foreground">{w.note || "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" aria-label="Delete withdrawal" onClick={() => void deleteWithdrawal(w.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <AddBusinessCostDialog
+        open={addCostOpen}
+        onOpenChange={setAddCostOpen}
+        workspaceId={workspaceId}
+        rate={activeRate}
+        deliveredCount={totals.deliveredOrders}
+        returnedOrders={returnedOrders}
+        existingCategories={existingCategories}
+        onCreated={() => void reload()}
+      />
+
+      <AddStockPurchaseDialog
+        open={addPurchaseOpen}
+        onOpenChange={setAddPurchaseOpen}
+        workspaceId={workspaceId}
+        onCreated={() => void reload()}
+      />
+
+      <AddManualWithdrawDialog
+        open={addWithdrawOpen}
+        onOpenChange={setAddWithdrawOpen}
+        workspaceId={workspaceId}
+        defaultUnitCost={preferences.product_cost_per_unit}
+        onCreated={() => void reload()}
+      />
+
+      <Dialog open={courierModalOpen} onOpenChange={setCourierModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{lang === "bn" ? "কুরিয়ার ইন্টিগ্রেশন" : "Courier Integrations"}</DialogTitle>
+          </DialogHeader>
+          <CourierSettings />
         </DialogContent>
       </Dialog>
     </div>
   );
-}
-
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return <Card className="rounded-md p-4"><h2 className="mb-3 font-semibold">{title}</h2><div className="h-64 min-w-0">{children}</div></Card>;
-}
-
-function EmptyChart({ text }: { text: string }) {
-  return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{text}</div>;
 }

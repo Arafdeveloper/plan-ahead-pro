@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, KeyRound, Loader2, LockKeyhole, Trash2 } from "lucide-react";
+import { CheckCircle2, KeyRound, Loader2, LockKeyhole, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCourierConnections, type CourierId } from "@/hooks/useCourierConnections";
+import { supabase } from "@/integrations/supabase/client";
 
 const providers: { id: CourierId; name: string; fields: { key: string; label: string }[] }[] = [
   { id: "steadfast", name: "Steadfast", fields: [{ key: "api_key", label: "API key" }, { key: "secret_key", label: "Secret key" }] },
@@ -16,10 +17,11 @@ const providers: { id: CourierId; name: string; fields: { key: string; label: st
 ];
 
 export function CourierSettings() {
-  const { connections, loading, save, remove } = useCourierConnections();
+  const { workspaceId, connections, loading, reload, save, remove } = useCourierConnections();
   const [selected, setSelected] = useState<CourierId | null>(null);
   const [credentials, setCredentials] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [syncingCourier, setSyncingCourier] = useState<CourierId | null>(null);
   const provider = useMemo(() => providers.find((item) => item.id === selected) ?? null, [selected]);
 
   const saveCredentials = async () => {
@@ -38,6 +40,20 @@ export function CourierSettings() {
     const result = await remove(id);
     if (result.error) return toast.error("Could not remove courier credentials");
     toast.success("Courier credentials removed");
+  };
+
+  const syncCourier = async (id: CourierId) => {
+    if (!workspaceId) return;
+    setSyncingCourier(id);
+    const { data, error } = await supabase.functions.invoke("courier-sync", {
+      body: { workspace_id: workspaceId, courier: id },
+    });
+    setSyncingCourier(null);
+    if (error) return toast.error("Courier sync failed");
+    const first = Array.isArray(data?.results) ? data.results[0] : null;
+    if (first?.error) return toast.error(first.error);
+    toast.success(`Synced ${first?.synced ?? 0} orders from ${id}`);
+    await reload();
   };
 
   return (
@@ -86,9 +102,22 @@ export function CourierSettings() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between border-t border-border pt-3">
-                  <Button variant="outline" size="sm" onClick={() => { setSelected(item.id); setCredentials({}); }}>
-                    <KeyRound className="mr-2 h-4 w-4" />{connection ? "Replace credentials" : "Connect"}
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { setSelected(item.id); setCredentials({}); }}>
+                      <KeyRound className="mr-2 h-4 w-4" />{connection ? "Replace credentials" : "Connect"}
+                    </Button>
+                    {connection && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={syncingCourier === item.id}
+                        onClick={() => void syncCourier(item.id)}
+                      >
+                        <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncingCourier === item.id ? "animate-spin" : ""}`} />
+                        Sync Now
+                      </Button>
+                    )}
+                  </div>
                   {connection && (
                     <Button variant="ghost" size="icon" aria-label={`Remove ${item.name} credentials`} onClick={() => void removeConnection(item.id)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
@@ -101,8 +130,8 @@ export function CourierSettings() {
         })}
       </div>
       {!loading && connections.length > 0 && (
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-300">
-          Live order sync will be enabled after the official order-list API endpoints are verified for each courier. Credentials are encrypted, but no courier endpoint is called from this screen.
+        <p className="rounded-md border border-violet-500/30 bg-violet-500/5 p-3 text-xs text-muted-foreground">
+          Credentials are encrypted with AES-GCM and only decrypted inside secure Edge Functions. Orders sync automatically every 6 hours or when you click Sync Now.
         </p>
       )}
     </div>
