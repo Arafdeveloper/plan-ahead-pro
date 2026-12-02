@@ -15,13 +15,13 @@ export function AddBusinessCostDialog({
   open,
   onOpenChange,
   workspaceId,
-  rate,
+  ratesByDate,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workspaceId: string | null;
-  rate: number;
+  ratesByDate: Record<string, number>;
   onCreated: () => void;
 }) {
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
@@ -34,6 +34,7 @@ export function AddBusinessCostDialog({
   const [recurring, setRecurring] = useState(false);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const rate = Number(ratesByDate[date]) || 0;
 
   const save = async () => {
     if (!workspaceId) return toast.error("Workspace not available");

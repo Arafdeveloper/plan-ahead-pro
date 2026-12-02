@@ -50,7 +50,7 @@ const mainNav: { titleKey: TranslationKey; url: string; icon: any; label?: strin
   { titleKey: "tasks", url: "/admin/tasks", icon: ListTodo },
   { titleKey: "dashboard", url: "/admin/progress", icon: TrendingUp, label: "Progress Tracker" },
   { titleKey: "dashboard", url: "/admin/linkedin-tracker", icon: Linkedin, label: "LinkedIn" },
-  { titleKey: "orders", url: "/admin/orders", icon: ShoppingCart },
+  { titleKey: "orders", url: "/admin/orders", icon: ShoppingCart, label: "Profit & Loss", bn: "লাভ-ক্ষতি" },
   { titleKey: "cro", url: "/admin/cro", icon: Target },
   { titleKey: "dashboard", url: "/admin/competitor-spy", icon: Eye, label: "Ads Spy" },
   { titleKey: "dashboard", url: "/admin/job-search", icon: Briefcase, label: "Job Search" },
@@ -98,7 +98,7 @@ export function AppSidebar() {
       <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.label ?? t(item.titleKey)}>
         <NavLink to={item.url} end={item.url === "/admin"} className="flex items-center gap-2" activeClassName="bg-sidebar-accent text-sidebar-primary font-medium">
           <item.icon className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>{item.label ?? t(item.titleKey)}</span>}
+          {!collapsed && <span>{lang === "bn" ? item.bn ?? item.label ?? t(item.titleKey) : item.label ?? t(item.titleKey)}</span>}
         </NavLink>
       </SidebarMenuButton>
     </SidebarMenuItem>

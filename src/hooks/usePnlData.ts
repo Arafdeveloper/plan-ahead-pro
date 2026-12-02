@@ -30,7 +30,7 @@ async function fetchAll<T>(makeQuery: (start: number, end: number) => any): Prom
   return all;
 }
 
-export function usePnlData(from: Date, to: Date) {
+export function usePnlData(from: Date, to: Date, queryFrom: Date = from) {
   const { workspaceId, loading: workspaceLoading } = useWorkspaceId();
   const [orders, setOrders] = useState<PnlOrder[]>([]);
   const [costs, setCosts] = useState<PnlCost[]>([]);
@@ -40,8 +40,8 @@ export function usePnlData(from: Date, to: Date) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fromStr = format(from, "yyyy-MM-dd");
   const toStr = format(to, "yyyy-MM-dd");
+  const queryFromStr = format(queryFrom, "yyyy-MM-dd");
 
   const reload = useCallback(async () => {
     if (!workspaceId) {
@@ -53,14 +53,14 @@ export function usePnlData(from: Date, to: Date) {
     try {
       const today = format(new Date(), "yyyy-MM-dd");
       const [{ data: rateRows, error: rateError }, { data: prefRow, error: prefError }] = await Promise.all([
-        supabase.from("exchange_rates").select("rate_date, usd_to_bdt").eq("workspace_id", workspaceId).gte("rate_date", fromStr).lte("rate_date", toStr),
+        supabase.from("exchange_rates").select("rate_date, usd_to_bdt").eq("workspace_id", workspaceId).gte("rate_date", queryFromStr).lte("rate_date", toStr),
         supabase.from("pnl_preferences").select("display_currency, monthly_rate_overrides, ad_cost_extra_pct, product_cost_per_unit").eq("workspace_id", workspaceId).maybeSingle(),
       ]);
       if (rateError) throw rateError;
       if (prefError) throw prefError;
 
       let nextRates = (rateRows ?? []) as { rate_date: string; usd_to_bdt: number }[];
-      if (today >= fromStr && today <= toStr && !nextRates.some((row) => row.rate_date === today)) {
+      if (today >= queryFromStr && today <= toStr && !nextRates.some((row) => row.rate_date === today)) {
         const { data: freshRate } = await supabase.functions.invoke("exchange-rate", { body: { workspace_id: workspaceId } });
         if (freshRate?.rate_date && freshRate?.usd_to_bdt) {
           nextRates = [...nextRates, freshRate as { rate_date: string; usd_to_bdt: number }];
@@ -68,9 +68,9 @@ export function usePnlData(from: Date, to: Date) {
       }
 
       const [nextOrders, nextCosts, nextAdSpend] = await Promise.all([
-        fetchAll<PnlOrder>((start, end) => supabase.from("courier_orders").select("id, courier, status, cod_amount, delivery_charge, return_charge, cod_fee, order_date, delivered_date, returned_date, campaign_ref").eq("workspace_id", workspaceId).gte("order_date", fromStr).lte("order_date", toStr).order("order_date", { ascending: true }).range(start, end)),
+        fetchAll<PnlOrder>((start, end) => supabase.from("courier_orders").select("id, courier, status, cod_amount, delivery_charge, return_charge, cod_fee, order_date, delivered_date, returned_date, campaign_ref").eq("workspace_id", workspaceId).gte("order_date", queryFromStr).lte("order_date", toStr).order("order_date", { ascending: true }).range(start, end)),
         fetchAll<PnlCost>((start, end) => supabase.from("business_costs").select("id, cost_date, category, amount_bdt, is_recurring, quantity, unit_cost, note").eq("workspace_id", workspaceId).lte("cost_date", toStr).order("cost_date", { ascending: true }).range(start, end)),
-        fetchAll<PnlAdSpend>((start, end) => supabase.from("ad_metrics").select("date, spend, campaign_id, campaign_name").eq("workspace_id", workspaceId).eq("level", "campaign").gte("date", fromStr).lte("date", toStr).order("date", { ascending: true }).range(start, end)),
+        fetchAll<PnlAdSpend>((start, end) => supabase.from("ad_metrics").select("date, spend, campaign_id, campaign_name").eq("workspace_id", workspaceId).eq("level", "campaign").gte("date", queryFromStr).lte("date", toStr).order("date", { ascending: true }).range(start, end)),
       ]);
       setOrders(nextOrders);
       setCosts(nextCosts);
@@ -82,7 +82,7 @@ export function usePnlData(from: Date, to: Date) {
     } finally {
       setLoading(false);
     }
-  }, [workspaceId, fromStr, toStr]);
+  }, [workspaceId, toStr, queryFromStr]);
 
   useEffect(() => {
     if (workspaceLoading) return;
@@ -92,12 +92,12 @@ export function usePnlData(from: Date, to: Date) {
   const usdToBdtByDay = useMemo(() => {
     const daily: Record<string, number> = {};
     for (const rate of rates) daily[rate.rate_date] = Number(rate.usd_to_bdt) || 0;
-    for (const day of eachDate(fromStr, toStr)) {
+    for (const day of eachDate(queryFromStr, toStr)) {
       const monthly = Number(preferences.monthly_rate_overrides?.[day.slice(0, 7)]) || 0;
       if (monthly > 0) daily[day] = monthly;
     }
     return daily;
-  }, [rates, preferences.monthly_rate_overrides, fromStr, toStr]);
+  }, [rates, preferences.monthly_rate_overrides, queryFromStr, toStr]);
 
   const savePreferences = useCallback(async (patch: Partial<PnlPreferences>) => {
     if (!workspaceId) return { error: new Error("Workspace not found") };

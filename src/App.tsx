@@ -35,6 +35,8 @@ import TeamMembers from "./pages/TeamMembers";
 import TeamMemberProfile from "./pages/TeamMemberProfile";
 import TeamTasks from "./pages/TeamTasks";
 import Clients from "./pages/Clients";
+import ProfitLoss from "./pages/ProfitLoss";
+import SettingsPage from "./pages/SettingsPage";
 import PortalLayout, { PortalSection } from "@/components/portal/PortalLayout";
 import PortalInvoices from "./pages/portal/PortalInvoices";
 
@@ -75,7 +77,7 @@ const App = () => (
                 <Route path="competitor-spy" element={<CompetitorSpy />} />
                 <Route path="job-search" element={<JobSearch />} />
                 <Route path="proposals" element={<Proposals />} />
-                <Route path="orders" element={<PlaceholderPage title="Orders & Profit" />} />
+                <Route path="orders" element={<ProfitLoss />} />
                 <Route path="insights" element={<PlaceholderPage title="AI Insights" />} />
                 <Route path="team" element={<Navigate to="/admin/team/members" replace />} />
                 <Route path="clients" element={<Clients />} />
@@ -83,7 +85,7 @@ const App = () => (
                 <Route path="team/members/:id" element={<TeamMemberProfile />} />
                 <Route path="team/tasks" element={<TeamTasks />} />
                 <Route path="leads" element={<Navigate to="/admin/team/members" replace />} />
-                <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+                <Route path="settings" element={<SettingsPage />} />
                 <Route path="settings/signal-rules" element={<SignalRules />} />
               </Route>
 
